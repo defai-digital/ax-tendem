@@ -1,0 +1,106 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -118,6 +118,12 @@
+     }
+
+     pub(crate) fn propose(&self, hidden: &MlxArray, anchor: u32) -> Result<u32, String> {
++        let row = self.draft_logits(hidden, anchor);
++        try_eval(&[&row]).map_err(|e| e.to_string())?;
++        greedy_id(row.data_f32())
++    }
++
++    fn draft_logits(&self, hidden: &MlxArray, anchor: u32) -> MlxArray {
+         let rows = hidden.shape()[1];
+         let last = slice(
+             hidden,
+@@ -141,9 +147,45 @@
+             None,
+         );
+         let logits = qw_with_policy(&h, &self.target.lm_head, ProjectionBatchPolicy::Shared);
+-        let row = astype(&logits, MlxDtype::Float32, None);
+-        try_eval(&[&row]).map_err(|e| e.to_string())?;
+-        greedy_id(row.data_f32())
++        astype(&logits, MlxDtype::Float32, None)
++    }
++
++    /// Score every direct anchor without feeding any student prediction to the target.
++    pub fn score_direct(&self, req: &Qwen4MoeRequest) -> Result<serde_json::Value, String> {
++        req.validate()?;
++        if !req.media.is_empty() { return Err("expected text".into()); }
++        let forward = |tokens: &[u32], state: &Qwen4ExpState| qwen4_exp::forward_with_rows(
++            &self.target, tokens, state, 0, ProjectionBatchPolicy::Shared, LogitRows::Last);
++        let target_id = |output: &qwen4_exp::Qwen4ExpOutput| {
++            let row = astype(&output.logits, MlxDtype::Float32, None);
++            try_eval(&[&row]).map_err(|e| e.to_string())?;
++            greedy_id(row.data_f32())
++        };
++        let mut out = forward(&req.token_ids, &Qwen4ExpState::new(&self.target, 0))?;
++        let first = target_id(&out)?;
++        let mut anchor = first;
++        let mut history = req.token_ids.clone();
++        let mut anchors = Vec::new();
++        for _ in 1..req.max_new_tokens {
++            if [248044, 248046].contains(&anchor) { break; }
++            history.push(anchor);
++            let copy = prefix_copy(&history, 234);
++            let scores = self.draft_logits(&out.hidden, anchor);
++            out = forward(&[anchor], &out.state)?;
++            let gold = target_id(&out)?;
++            try_eval(&[&scores]).map_err(|e| e.to_string())?;
++            let values = scores.data_f32();
++            let best = greedy_id(values)? as usize;
++            let runner = values.iter().enumerate().filter(|(i, _)| *i != best)
++                .map(|(_, &v)| v).fold(f32::NEG_INFINITY, f32::max);
++            let score = values[gold as usize];
++            let rank = 1 + values.iter().enumerate()
++                .filter(|&(i, v)| *v > score || (*v == score && i < gold as usize)).count();
++            anchors.push(serde_json::json!({"anchor":anchor, "gold":gold, "best":best,
++                "rank":rank, "margin":values[best]-runner, "copy":copy}));
++            anchor = gold;
++        }
++        Ok(serde_json::json!({"first":first, "anchors":anchors}))
+     }
+
+     pub fn generate(&self, req: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -8,6 +8,8 @@
+
+ enum Session {
+     Direct(Qwen4MoeSession),
++    FeatureScores(ax_engine_mlx::feature_student_probe::FeatureStudent),
++    MtpScores(NativeMtpProbe),
+     Mtp(NativeMtpProbe),
+     FeatureSpan(ax_engine_mlx::feature_student_probe::FeatureStudent, usize),
+     SpanCost(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+@@ -19,6 +21,15 @@
+ fn main() -> Result<(), String> {
+     let args: Vec<_> = std::env::args_os().skip(1).collect();
+     let mut session = match args.as_slice() {
++        [target, mode, bundle] if mode == "student-scores" => Session::FeatureScores(
++            ax_engine_mlx::feature_student_probe::FeatureStudent::open_pair(
++                Path::new(target), Path::new(bundle), PairMode::Conditional12)?),
++        [target, mode, bundle] if mode == "mtp-scores" => {
++            let mut model = NativeMtpProbe::open_original_affine4(Path::new(target), Path::new(bundle))?;
++            model.quantize_draft_readout(4)?;
++            model.share_prompt_projections();
++            Session::MtpScores(model)
++        }
+         [target, mode, bundle, policy] if mode == "feature-prefix" => {
+             let mut model = ax_engine_mlx::feature_student_probe::FeatureStudent::open_pair(
+                 Path::new(target), Path::new(bundle), PairMode::parse("conditional12")?,
+@@ -132,6 +143,14 @@
+     for request in requests {
+         let started = Instant::now();
+         let (ids, ns, stats) = match &mut session {
++            Session::FeatureScores(model) => {
++                println!("{}", model.score_direct(&request)?);
++                continue;
++            }
++            Session::MtpScores(model) => {
++                println!("{}", model.score_prefixes(&request)?);
++                continue;
++            }
+             Session::Direct(target) => {
+                 let ids = target.generate(&request)?;
+                 (ids, started.elapsed().as_nanos(), None)

@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+The independent feature student and native MTP were compared on identical direct prefixes across 31 requests. [Prediction gaps and controlled retraining](student-misses.md)
+
 The buffered CLI supports verified single-token copying with the standalone target or the independent 1.5 MiB feature student. [Build, usage and eight-task crossover](prefix-copy-cli.md)
 
 On a held-out set of four topics in twelve languages, fitting the native Qwen MTP at 384 routed expert channels saved 125 verification rounds per pass relative to width 256. The wider checkpoint produced 47.42 tokens/s and direct decoding produced 48.85 on the M2 Ultra. [Width, precision and memory study](compact-width.md)

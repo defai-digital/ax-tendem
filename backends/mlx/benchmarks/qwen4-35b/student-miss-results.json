@@ -1,0 +1,797 @@
+{
+  "audit": {
+    "engine": "31963ad63f849cdbacd73f4f379cdd5b7347578abe1614c6646ac8780e52d8d8",
+    "panels": {
+      "historical": {
+        "requests": 5,
+        "matched_live_counters": [
+          "copy",
+          "feature-copy",
+          "mtp"
+        ],
+        "sha256": "08e1b46d510d9f13848bf3f5b25ff723ead41db3cce7e4c567fcd7ebe6a63ed1",
+        "feature_schedule_abstentions": {
+          "mtp_only": 24,
+          "mtp_only_student_outside16": 16,
+          "mtp_only_student_top16": 2,
+          "mtp_only_student_top5": 6,
+          "neither": 5,
+          "both": 3
+        },
+        "counts": {
+          "copy": {
+            "mtp_only": 283,
+            "mtp_only_student_outside16": 224,
+            "both": 67,
+            "mtp_only_student_top5": 23,
+            "mtp_only_student_top16": 36
+          },
+          "abstain": {
+            "mtp_only": 30,
+            "mtp_only_student_outside16": 18,
+            "mtp_only_student_top16": 4,
+            "mtp_only_student_top5": 8,
+            "both": 5,
+            "neither": 5
+          }
+        }
+      },
+      "six_edits": {
+        "requests": 6,
+        "matched_live_counters": [
+          "copy",
+          "mtp"
+        ],
+        "sha256": "b2278a08b8596666ee2042feb5e5788093f4a370909bd6b403f7c9aaf997a99e",
+        "feature_schedule_abstentions": {
+          "mtp_only": 20,
+          "mtp_only_student_outside16": 18,
+          "mtp_only_student_top5": 1,
+          "both": 5,
+          "mtp_only_student_top16": 1
+        },
+        "counts": {
+          "copy": {
+            "mtp_only": 176,
+            "mtp_only_student_outside16": 116,
+            "mtp_only_student_top16": 31,
+            "mtp_only_student_top5": 29,
+            "both": 49
+          },
+          "abstain": {
+            "mtp_only": 22,
+            "mtp_only_student_outside16": 18,
+            "mtp_only_student_top5": 3,
+            "both": 6,
+            "mtp_only_student_top16": 1
+          }
+        }
+      },
+      "eight_edits": {
+        "requests": 8,
+        "matched_live_counters": [
+          "copy",
+          "mtp"
+        ],
+        "sha256": "50778abbb207d7bdad92ecf3e297e4fb0c8a15aded100efb4a16620ce3a90189",
+        "feature_schedule_abstentions": {
+          "mtp_only": 91,
+          "mtp_only_student_outside16": 69,
+          "mtp_only_student_top16": 7,
+          "both": 18,
+          "mtp_only_student_top5": 15,
+          "neither": 8,
+          "student_only": 1
+        },
+        "counts": {
+          "copy": {
+            "mtp_only": 233,
+            "mtp_only_student_outside16": 169,
+            "mtp_only_student_top16": 30,
+            "both": 63,
+            "mtp_only_student_top5": 34,
+            "neither": 8
+          },
+          "abstain": {
+            "mtp_only": 102,
+            "mtp_only_student_outside16": 74,
+            "mtp_only_student_top16": 10,
+            "both": 22,
+            "mtp_only_student_top5": 18,
+            "neither": 8,
+            "student_only": 1
+          }
+        }
+      },
+      "workflows": {
+        "requests": 12,
+        "matched_live_counters": [
+          "copy",
+          "feature-copy",
+          "mtp"
+        ],
+        "sha256": "f6e7e742165de5d0b08c0fde44c57c050f13a7776e15df1de7ef7805f999d41a",
+        "feature_schedule_abstentions": {
+          "mtp_only": 53,
+          "mtp_only_student_outside16": 40,
+          "both": 8,
+          "mtp_only_student_top5": 4,
+          "mtp_only_student_top16": 9,
+          "neither": 3
+        },
+        "counts": {
+          "copy": {
+            "mtp_only": 214,
+            "mtp_only_student_outside16": 174,
+            "mtp_only_student_top5": 21,
+            "mtp_only_student_top16": 19,
+            "both": 10,
+            "neither": 1
+          },
+          "abstain": {
+            "mtp_only": 59,
+            "mtp_only_student_outside16": 43,
+            "both": 10,
+            "mtp_only_student_top5": 6,
+            "mtp_only_student_top16": 10,
+            "neither": 3
+          }
+        }
+      }
+    }
+  },
+  "training": {
+    "parent": "9f12228d6b4e5139e60afe5f54421267225117ce9a3b66f6b273d4b1b54cbbb8",
+    "training_requests": 96,
+    "transitions": 2967,
+    "upweighted": 2059,
+    "validation": {
+      "parent": {
+        "rounds": 272,
+        "proposed": 264,
+        "accepted": 100,
+        "copied": 65,
+        "copy_accepted": 28
+      },
+      "uniform-7351": {
+        "rounds": 272,
+        "proposed": 264,
+        "accepted": 100,
+        "copied": 66,
+        "copy_accepted": 28
+      },
+      "abstention-7351": {
+        "rounds": 272,
+        "proposed": 264,
+        "accepted": 100,
+        "copied": 66,
+        "copy_accepted": 29
+      },
+      "uniform-7352": {
+        "rounds": 273,
+        "proposed": 265,
+        "accepted": 99,
+        "copied": 68,
+        "copy_accepted": 30
+      },
+      "abstention-7352": {
+        "rounds": 272,
+        "proposed": 264,
+        "accepted": 100,
+        "copied": 67,
+        "copy_accepted": 30
+      }
+    },
+    "winner": "parent",
+    "confirmation": {
+      "confirmation": {
+        "parent": {
+          "rounds": 294,
+          "proposed": 284,
+          "accepted": 78,
+          "copied": 55,
+          "copy_accepted": 19
+        },
+        "uniform-7351": {
+          "rounds": 295,
+          "proposed": 285,
+          "accepted": 77,
+          "copied": 55,
+          "copy_accepted": 19
+        },
+        "abstention-7351": {
+          "rounds": 292,
+          "proposed": 282,
+          "accepted": 80,
+          "copied": 54,
+          "copy_accepted": 19
+        },
+        "uniform-7352": {
+          "rounds": 296,
+          "proposed": 287,
+          "accepted": 76,
+          "copied": 55,
+          "copy_accepted": 19
+        },
+        "abstention-7352": {
+          "rounds": 295,
+          "proposed": 286,
+          "accepted": 77,
+          "copied": 55,
+          "copy_accepted": 19
+        }
+      },
+      "evolution-panel": {
+        "parent": {
+          "rounds": 375,
+          "proposed": 368,
+          "accepted": 116,
+          "copied": 119,
+          "copy_accepted": 58
+        },
+        "uniform-7351": {
+          "rounds": 373,
+          "proposed": 366,
+          "accepted": 118,
+          "copied": 117,
+          "copy_accepted": 58
+        },
+        "abstention-7351": {
+          "rounds": 374,
+          "proposed": 367,
+          "accepted": 117,
+          "copied": 116,
+          "copy_accepted": 59
+        },
+        "uniform-7352": {
+          "rounds": 374,
+          "proposed": 367,
+          "accepted": 117,
+          "copied": 118,
+          "copy_accepted": 59
+        },
+        "abstention-7352": {
+          "rounds": 374,
+          "proposed": 367,
+          "accepted": 117,
+          "copied": 118,
+          "copy_accepted": 59
+        }
+      },
+      "ranked-head-holdout": {
+        "parent": {
+          "rounds": 769,
+          "proposed": 741,
+          "accepted": 326,
+          "copied": 297,
+          "copy_accepted": 208
+        },
+        "uniform-7351": {
+          "rounds": 769,
+          "proposed": 741,
+          "accepted": 326,
+          "copied": 298,
+          "copy_accepted": 209
+        },
+        "abstention-7351": {
+          "rounds": 768,
+          "proposed": 740,
+          "accepted": 327,
+          "copied": 298,
+          "copy_accepted": 208
+        },
+        "uniform-7352": {
+          "rounds": 768,
+          "proposed": 740,
+          "accepted": 327,
+          "copied": 297,
+          "copy_accepted": 208
+        },
+        "abstention-7352": {
+          "rounds": 769,
+          "proposed": 741,
+          "accepted": 326,
+          "copied": 298,
+          "copy_accepted": 208
+        }
+      }
+    }
+  },
+  "student_checkpoints": {
+    "uniform-7352": "263a45ad6715808ea8e15bc6ac38770a7a954ac16676110f35c61066998cb8e2",
+    "abstention-7352": "48309e8c6c71812096a5116f1a3be961876df831e662d25a885c4f8cca701e86",
+    "uniform-7351": "3970c47b1618456933a43a509d25b5f6b72149c283a531e0ccddfcde60336d2b",
+    "abstention-7351": "cd2a8c2c2a8b7d8f2fde3dad9a207322cc0fcaa7d59ac608341dffd5f9c6365e"
+  },
+  "readout": {
+    "coordinate_sha256": "2e5017c83bfdab7b5e22edd936e882bb320b496a476cd194174aa247d65366ac",
+    "radius": 37.284427642822266,
+    "panels": {
+      "historical": {
+        "positions": 30,
+        "expressible_positions": 28,
+        "distinct": 22,
+        "expressible_distinct": 20
+      },
+      "six_edits": {
+        "positions": 22,
+        "expressible_positions": 19,
+        "distinct": 22,
+        "expressible_distinct": 19
+      },
+      "eight_edits": {
+        "positions": 102,
+        "expressible_positions": 93,
+        "distinct": 68,
+        "expressible_distinct": 61
+      },
+      "workflows": {
+        "positions": 59,
+        "expressible_positions": 53,
+        "distinct": 43,
+        "expressible_distinct": 37
+      }
+    }
+  },
+  "serving": {
+    "engine": "31963ad63f849cdbacd73f4f379cdd5b7347578abe1614c6646ac8780e52d8d8",
+    "alternate_binaries": {},
+    "launch_order": [
+      "parent",
+      "mtp",
+      "uniform",
+      "copy",
+      "abstention",
+      "direct",
+      "direct",
+      "abstention",
+      "copy",
+      "uniform",
+      "mtp",
+      "parent"
+    ],
+    "peak_rss_bytes": {
+      "parent": [
+        25425690624,
+        25425772544
+      ],
+      "mtp": [
+        25424101376,
+        25424232448
+      ],
+      "uniform": [
+        25426018304,
+        25425625088
+      ],
+      "copy": [
+        25424756736,
+        25424379904
+      ],
+      "abstention": [
+        25426477056,
+        25426231296
+      ],
+      "direct": [
+        25424609280,
+        25424183296
+      ]
+    },
+    "peak_footprint_bytes": {
+      "parent": [
+        23334715088,
+        23325884136
+      ],
+      "mtp": [
+        24589418792,
+        24595267712
+      ],
+      "uniform": [
+        23342120680,
+        23337107272
+      ],
+      "copy": [
+        23329668864,
+        23333207784
+      ],
+      "abstention": [
+        23333388032,
+        23329324872
+      ],
+      "direct": [
+        23292116760,
+        23301127888
+      ]
+    },
+    "panels": {
+      "gated-span-edits": {
+        "prompts": 8,
+        "direct_stream_sha256": "f60ab85906e71f5fed00bf02fb4d0f120495e92d5de4f32216f26e1d327db0fb",
+        "arms": {
+          "parent": {
+            "tokens_per_second": 40.311631890334766,
+            "tps_by_launch": [
+              40.34439853974853,
+              40.27891842213413
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1115.1416245,
+              3143.7215417499997
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                153,
+                153
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                173,
+                173
+              ],
+              "draft_us": [
+                237197,
+                238670
+              ],
+              "proposed": [
+                292,
+                292
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                292,
+                292
+              ],
+              "verify_us": [
+                7995148,
+                8018574
+              ]
+            }
+          },
+          "mtp": {
+            "tokens_per_second": 44.48178168957649,
+            "tps_by_launch": [
+              44.471181436066566,
+              44.49238699769307
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1115.284417,
+              2456.372927
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                216,
+                216
+              ],
+              "accepted_verify_us": [
+                6420729,
+                6419651
+              ],
+              "draft_us": [
+                474538,
+                466684
+              ],
+              "proposed": [
+                228,
+                228
+              ],
+              "rejected_verify_us": [
+                303137,
+                295859
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                229,
+                229
+              ],
+              "verify_us": [
+                6741899,
+                6733502
+              ]
+            }
+          },
+          "uniform": {
+            "tokens_per_second": 40.39153677818,
+            "tps_by_launch": [
+              40.51272532748061,
+              40.27107110605662
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1114.223958,
+              3154.32225
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                153,
+                153
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                173,
+                173
+              ],
+              "draft_us": [
+                237159,
+                239931
+              ],
+              "proposed": [
+                292,
+                292
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                292,
+                292
+              ],
+              "verify_us": [
+                7966526,
+                8027025
+              ]
+            }
+          },
+          "copy": {
+            "tokens_per_second": 43.467113016974785,
+            "tps_by_launch": [
+              43.56057764730327,
+              43.37404860787057
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1085.0216245,
+              2695.06971875
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                135,
+                135
+              ],
+              "accepted_verify_us": [
+                3994027,
+                4004828
+              ],
+              "copied": [
+                177,
+                177
+              ],
+              "draft_us": [
+                179,
+                181
+              ],
+              "proposed": [
+                177,
+                177
+              ],
+              "rejected_verify_us": [
+                1037477,
+                1045007
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                310,
+                310
+              ],
+              "verify_us": [
+                7449474,
+                7475834
+              ]
+            }
+          },
+          "abstention": {
+            "tokens_per_second": 40.31878014958601,
+            "tps_by_launch": [
+              40.240501656485186,
+              40.39736378129717
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1114.3993755000001,
+              3152.9243957500003
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                152,
+                152
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                174,
+                174
+              ],
+              "draft_us": [
+                237787,
+                237629
+              ],
+              "proposed": [
+                293,
+                293
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                293,
+                293
+              ],
+              "verify_us": [
+                8026304,
+                7994626
+              ]
+            }
+          },
+          "direct": {
+            "tokens_per_second": 41.90335161976917,
+            "tps_by_launch": [
+              41.841006798329225,
+              41.96588251115853
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1194.97575,
+              2565.190927
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ]
+          }
+        },
+        "comparisons": {
+          "abstention_vs_uniform": {
+            "pct": -0.18012839915833023,
+            "paired_95_pct": [
+              -0.4797361441374326,
+              0.08284970834895322
+            ]
+          },
+          "abstention_vs_parent": {
+            "pct": 0.017732497832612104,
+            "paired_95_pct": [
+              -0.2850656204093671,
+              0.4235033136243651
+            ]
+          },
+          "uniform_vs_parent": {
+            "pct": 0.19821794379997204,
+            "paired_95_pct": [
+              -0.26080541195465656,
+              0.7790434435573923
+            ]
+          },
+          "parent_vs_mtp": {
+            "pct": -9.374961255697468,
+            "paired_95_pct": [
+              -15.323955654025612,
+              -3.1668432314020833
+            ]
+          },
+          "parent_vs_copy": {
+            "pct": -7.259467923272799,
+            "paired_95_pct": [
+              -10.702297476453548,
+              -4.0055109592089355
+            ]
+          },
+          "parent_vs_direct": {
+            "pct": -3.7985499200103634,
+            "paired_95_pct": [
+              -11.1367491830214,
+              3.4263706800813143
+            ]
+          }
+        }
+      }
+    },
+    "raw_sha256": {
+      "0-parent.json": "cabf29df1b1388898c68038fd2754c8a17852f1b2dfa4a6a7bb2cfd5b3c5332a",
+      "1-mtp.json": "b9f6c6d4fca81947aab21f238d76debe0b427d63e0a1fec4b0f6bde42aa013b7",
+      "10-mtp.json": "7972925c1f462bfb05cb2881e87f64d0f6d033657474860b944982150c4ea2b0",
+      "11-parent.json": "af36593a36637fe71c821ec28965a1f2f9e9d5e3d20b03379b184db286752033",
+      "2-uniform.json": "600d8a63e1633706f5e3e03ab052c667f6835a88123f976ea1995700bd4e7acb",
+      "3-copy.json": "5681ad229c4506a829b4e8a1771d13f55c5543178cd3f5ef98fff936e0d94088",
+      "4-abstention.json": "9a9309dd29439e6bf73272e1611e146aab9664e00a781ff9ba4ce84ae4ffe9ba",
+      "5-direct.json": "e01e57e8bdbe86fec0fcf6d2f4b0f0f9805ea817ccbfac2d6fdaa2639eb1ac31",
+      "6-direct.json": "fd0eaeeaadca1bb0ab205a275ecf0af8757745d9bf6c3984555d51f6a30dc5dd",
+      "7-abstention.json": "2c11c3e36619988bf4a1598aab3dd45eee3de32adbe3e9dd92c3296781811210",
+      "8-copy.json": "448faa538d82490b3243a8dbd33efaea4abdc9a74ce51afd970f4b43aa962c73",
+      "9-uniform.json": "318881d500cd28cf03b5dbdd8592f3046669076d319c773538e59878f139e661",
+      "plan.json": "e2296c8c55e51b6d3cafa578678d11a40cccbc1a4a3731cc7b08252bbf5a8611"
+    }
+  }
+}

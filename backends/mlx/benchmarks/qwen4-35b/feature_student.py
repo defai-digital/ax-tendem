@@ -105,7 +105,14 @@ def token_fit(
     steps=None,
     seed=SEED,
     negative_hidden=None,
+    transition_weights=None,
 ):
+    if transition_weights is not None and (
+        transition_weights.shape != (len(x),)
+        or not torch.isfinite(transition_weights).all()
+        or not (transition_weights > 0).all()
+    ):
+        raise ValueError("expected a finite positive weight for each transition")
     original = base["encoder"].float()
     decoder, bias = base["decoder"].float(), base["bias"].float()
     gold = torch.from_numpy(label.astype(np.int64))
@@ -151,7 +158,11 @@ def token_fit(
             loss = torch.nn.functional.cross_entropy(
                 scores.masked_fill(~keep[idx], -torch.inf),
                 torch.zeros(len(idx), dtype=torch.long),
+                reduction="mean" if transition_weights is None else "none",
             )
+            if transition_weights is not None:
+                weights = transition_weights[idx]
+                loss = (weights * loss).sum() / weights.sum()
             loss = loss + 0.1 * (coord - x[idx] @ original).square().mean()
             optim.zero_grad()
             loss.backward()
