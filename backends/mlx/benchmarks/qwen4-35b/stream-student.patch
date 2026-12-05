@@ -1,0 +1,169 @@
+--- a/crates/ax-engine-mlx/src/qwen4_moe.rs
++++ b/crates/ax-engine-mlx/src/qwen4_moe.rs
+@@ -244,6 +244,14 @@
+     }
+
+     pub fn generate(&mut self, request: &Qwen4MoeRequest) -> Result<Vec<u32>, String> {
++        self.generate_with_capture(request, None)
++    }
++
++    pub fn generate_with_capture(
++        &mut self,
++        request: &Qwen4MoeRequest,
++        mut capture: Option<&mut std::io::BufWriter<std::fs::File>>,
++    ) -> Result<Vec<u32>, String> {
+         self.draft_stats = None;
+         request.validate()?;
+         if let Some(drafter) = &self.drafter {
+@@ -300,6 +308,28 @@
+             let row = astype(&output.logits, MlxDtype::Float32, None);
+             try_eval(&[&row]).map_err(|e| e.to_string())?;
+             let next = greedy_id(row.data_f32())?;
++            if let Some(writer) = capture.as_deref_mut() {
++                use std::io::Write;
++                let last = |x: &mlx_sys::MlxArray, width| -> Result<mlx_sys::MlxArray, String> {
++                    let shape = x.shape();
++                    if shape.len() != 3 || shape[0] != 1 || shape[1] < 1 || shape[2] != width {
++                        return Err("unexpected capture tensor dimensions".into());
++                    }
++                    let row = mlx_sys::slice(x, &[0,shape[1]-1,0], &[1,shape[1],width], &[1,1,1], None);
++                    Ok(mlx_sys::contiguous(&astype(&row,MlxDtype::Float32,None),None))
++                };
++                let mixed = last(&output.hidden, 2048)?;
++                let streams = last(&output.stream_hidden, 8192)?;
++                let embedding = last(&crate::model::embed_tokens(&[next], &self.trunk.token_embedding, 2048),2048)?;
++                try_eval(&[&mixed,&embedding,&streams])?;
++                let mut bytes = Vec::with_capacity(8 + 12288*4);
++                bytes.extend_from_slice(&(step as u32).to_le_bytes());
++                bytes.extend_from_slice(&next.to_le_bytes());
++                for v in mixed.data_f32().iter().chain(embedding.data_f32()).chain(streams.data_f32()) {
++                    bytes.extend_from_slice(&v.to_le_bytes());
++                }
++                writer.write_all(&bytes).map_err(|e| e.to_string())?;
++            }
+             if matches!(next, 248044 | 248046) {
+                 break;
+             }
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -21,6 +21,7 @@
+ use folded_readout::FoldedReadout;
+
+ pub struct FeatureStudent {
++    stream_projection: Option<(MlxArray,bool)>,
+     folded: Option<FoldedReadout>,
+     temporal: Option<TemporalHead>,
+     copy_mask: Option<u8>,
+@@ -133,6 +134,7 @@
+         target.pair_mode = pair;
+         Ok(Self {
+             folded: None,
++            stream_projection: None,
+             temporal: None,
+             copy_mask: None,
+             target,
+@@ -147,6 +149,37 @@
+         model.set_copy_mask(234);
+         model.folded = Some(FoldedReadout::open(root, readout, &model.decoder, &model.bias)?);
+         Ok(model)
++    }
++
++    pub fn open_projected(root: &Path, bundle: &Path, adapter: &Path, streams: bool) -> Result<Self,String> {
++        let mut model = Self::open_folded(root,bundle,bundle)?;
++        let mut tensors = mlx_sys::load_safetensors(adapter,None)?;
++        let w=tensors.remove("projection").ok_or("missing projection")?;
++        if !tensors.is_empty() || w.dtype()!=MlxDtype::Bfloat16 || w.shape()!=[4,2048,32] {
++            return Err("invalid matched projection".into());
++        }
++        let w=astype(&w,MlxDtype::Float32,None);
++        let w=if streams {w} else {
++            mlx_sys::reshape(&mlx_sys::transpose(&w,&[1,0,2],None),&[2048,128],None)
++        };
++        model.stream_projection=Some((w,streams));
++        Ok(model)
++    }
++
++    pub fn generate_projected(&self, req: &Qwen4MoeRequest) -> Result<(Vec<u32>,NativeMtpStats),String> {
++        crate::native_mtp_probe::generate_copy(&self.target,req,234,None,false,Some(crate::native_mtp_probe::CopyFallback::Projected(self)))
++    }
++
++    pub(crate) fn projected_token(&self, hidden: &MlxArray, streams: &MlxArray, anchor: u32) -> Result<Option<u32>,String> {
++        let (w, separate)=self.stream_projection.as_ref().ok_or("missing fitted projection")?;
++        let (input,width)=if *separate {(streams,8192)} else {(hidden,2048)};
++        let n=input.shape()[1];
++        let row=slice(input,&[0,n-1,0],&[1,n,width],&[1,1,1],None);
++        let row=if *separate {mlx_sys::reshape(&row,&[4,1,2048],None)} else {row};
++        let norm=rms_norm(&astype(&row,MlxDtype::Float32,None),None,1e-6,None);
++        let correction=mlx_sys::reshape(&matmul(&norm,w,None),&[1,1,128],None);
++        let coord=add(&self.coordinates(hidden,anchor),&correction,None);
++        self.folded.as_ref().ok_or("missing folded readout")?.nominate_with_margin(&coord,1.5)
+     }
+
+     pub fn open_history(root: &Path, parent: &Path, bundle: &Path, clear: bool) -> Result<Self, String> {
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -479,6 +479,7 @@
+
+ /// Request-local copy proposals with singleton target steps on abstention.
+ pub(crate) enum CopyFallback<'a> {
++    Projected(&'a crate::feature_student_probe::FeatureStudent),
+     Gated(&'a crate::feature_student_probe::FeatureStudent, f32),
+     Feature(&'a crate::feature_student_probe::FeatureStudent),
+     Suffix(&'a SuffixTable),
+@@ -586,6 +587,7 @@
+             crate::feature_student_probe::prefix_copy(&history, mask)
+         } else { None };
+         let draft = match (copied, &fallback) {
++            (None, Some(CopyFallback::Projected(model))) if remaining > 1 => model.projected_token(&output.hidden,&output.stream_hidden,anchor)?,
+             (None, Some(CopyFallback::Gated(model,margin))) if remaining > 1 => model.gated_token(&output.hidden,anchor,*margin)?,
+             (None, Some(CopyFallback::Feature(model))) if remaining > 1 => Some(model.propose(&output.hidden, anchor)?),
+             (None, Some(CopyFallback::Suffix(table))) if remaining > 1 => table.lookup(&history),
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -7,7 +7,9 @@
+ use std::{io::Read, path::Path, time::Instant};
+
+ enum Session {
++    Projected(ax_engine_mlx::feature_student_probe::FeatureStudent),
+     Direct(Qwen4MoeSession),
++    Capture(Qwen4MoeSession,std::io::BufWriter<std::fs::File>),
+     FeatureScores(ax_engine_mlx::feature_student_probe::FeatureStudent),
+     MtpScores(NativeMtpProbe),
+     Mtp(NativeMtpProbe),
+@@ -22,6 +24,8 @@
+ fn main() -> Result<(), String> {
+     let args: Vec<_> = std::env::args_os().skip(1).collect();
+     let mut session = match args.as_slice() {
++        [target, mode, bundle, adapter] if mode == "stream-project" || mode == "mixed-project" => Session::Projected(
++            ax_engine_mlx::feature_student_probe::FeatureStudent::open_projected(Path::new(target),Path::new(bundle),Path::new(adapter),mode=="stream-project")?),
+         [target, mode, parent, adapter, state] if mode == "history-copy" || mode == "history-scores" => {
+             let clear = match state.to_str() {
+                 Some("trained") => false, Some("clear") => true, _ => return Err("expected trained or clear".into()),
+@@ -87,6 +91,10 @@
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target),
+                 mask.to_str().ok_or("invalid mask")?.parse::<u8>().map_err(|_| "invalid mask")?)?
+         ),
++        [target, mode, path] if mode == "capture-streams" => {
++            let file=std::fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(|e|e.to_string())?;
++            Session::Capture(Qwen4MoeSession::open(Path::new(target),false)?,std::io::BufWriter::new(file))
++        }
+         [target, mode] if mode == "direct" => {
+             Session::Direct(Qwen4MoeSession::open(Path::new(target), false)?)
+         }
+@@ -170,6 +178,16 @@
+                 println!("{}", model.score_prefixes(&request)?);
+                 continue;
+             }
++            Session::Capture(target,file) => {
++                use std::io::Write;
++                let ids=target.generate_with_capture(&request,Some(file))?;
++                file.flush().map_err(|e|e.to_string())?;
++                (ids,started.elapsed().as_nanos(),None)
++            }
++            Session::Projected(model) => {
++                let (ids,stats)=model.generate_projected(&request)?;
++                (ids,started.elapsed().as_nanos(),Some(stats))
++            }
+             Session::Direct(target) => {
+                 let ids = target.generate(&request)?;
+                 (ids, started.elapsed().as_nanos(), None)

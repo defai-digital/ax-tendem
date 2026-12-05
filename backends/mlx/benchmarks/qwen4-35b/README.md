@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+[Four-stream feature comparison](stream-student.md) reports matched two-seed training and live code and workflow measurements.
+
 [Suffix table and confidence model](cascade-student.md) compares the independent routes on 16 new Python requests and 12 longer retrieval tasks.
 
 The confidence-gated feature student reduced attempted pairs from 513 to 294 on 16 new Python requests and improved end-to-end throughput by 4.44%. [Measurements and opt-in CLI](confidence-student.md)

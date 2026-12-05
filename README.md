@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.31 compares Qwen4's four pre-mixer streams with its final mixed feature.** On 16 code and 18 workflow prompts the four-stream AX drafter reached 42.53 and 38.24 tokens/s, compared with 42.49 and 38.41 for the released feature model. [Training, raw measurements and scope](backends/mlx/benchmarks/qwen4-35b/stream-student.md)
+
 **v0.3.30 measures the independent drafter on Python generation and longer retrieval requests.** Adding a learned suffix table improved the gated student by 0.79% on 16 new Python tasks. The combined route remained 2.22% below direct decoding. On twelve longer retrieval requests all five routes matched direct, and three answers met the strict JSON requirement. [Results and reproducible experiment](backends/mlx/benchmarks/qwen4-35b/cascade-student.md)
 
 **v0.3.29 adds a PyTorch port of the independent Qwen4 feature head.** Its CPU proposals and abstentions matched MLX on all 653 recorded code positions at batch sizes 1 and 32. CUDA serving remains unverified. [Inputs, replay and measurements](backends/sglang/benchmarks/qwen4_35b/feature-readout.md)
