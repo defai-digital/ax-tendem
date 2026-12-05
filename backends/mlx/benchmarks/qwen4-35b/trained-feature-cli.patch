@@ -1,0 +1,136 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -23,6 +23,7 @@
+ pub struct FeatureStudent {
+     folded: Option<FoldedReadout>,
+     min_margin: Option<f32>,
++    _trained_snapshot: Option<tempfile::TempDir>,
+     copy_mask: Option<u8>,
+     target: Qwen4ExpWeights,
+     encoder: MlxArray,
+@@ -78,6 +79,57 @@
+         }
+         let mut model = Self::open_folded(root, bundle)?;
+         model.min_margin = Some(1.5);
++        Ok(model)
++    }
++
++    /// Load an explicitly selected trained bundle. Its manifest filename pins its contents.
++    pub fn open_trained(root: &Path, manifest: &Path) -> Result<Self, String> {
++        #[derive(serde::Deserialize)]
++        #[serde(deny_unknown_fields)]
++        struct Deployment {
++            schema: String,
++            margin: f32,
++            encoder_sha256: String,
++            readout_sha256: String,
++            ids_sha256: String,
++            readout_config_sha256: String,
++            student_config_sha256: String,
++        }
++
++        let raw = std::fs::read(manifest).map_err(|e| e.to_string())?;
++        let filename = format!("{:x}.json", Sha256::digest(&raw));
++        if manifest.file_name().and_then(|n| n.to_str()) != Some(filename.as_str()) {
++            return Err("trained feature manifest name differs from its digest".into());
++        }
++        let config: Deployment = serde_json::from_slice(&raw).map_err(|e| e.to_string())?;
++        if config.schema != "ax-tendem.trained-feature.v1"
++            || !config.margin.is_finite() || config.margin < 0.0 {
++            return Err("invalid trained feature deployment".into());
++        }
++        let bundle = manifest.parent().ok_or("missing trained feature directory")?;
++        let staged = tempfile::tempdir().map_err(|e| e.to_string())?;
++        for (file, hash) in [
++            ("token_fit.safetensors", &config.encoder_sha256),
++            ("readout.safetensors", &config.readout_sha256),
++            ("ids.json", &config.ids_sha256),
++            ("readout.json", &config.readout_config_sha256),
++            ("student.json", &config.student_config_sha256),
++        ] {
++            let copy = staged.path().join(file);
++            std::fs::copy(bundle.join(file), &copy).map_err(|e| e.to_string())?;
++            if file_hash(&copy)? != *hash {
++                return Err(format!("trained feature artifact differs: {file}"));
++            }
++        }
++        let bundle = staged.path();
++        let mut model = Self::open_selected(
++            root, bundle, true, Some(crate::native_mtp_probe::PairMode::Conditional12),
++            Some(&[config.encoder_sha256.as_str()]),
++        )?;
++        model.folded = Some(FoldedReadout::open(root, bundle, &model.decoder, &model.bias)?);
++        model.set_copy_mask(crate::native_mtp_probe::RELEASED_COPY_MASK);
++        model.min_margin = Some(config.margin);
++        model._trained_snapshot = Some(staged);
+         Ok(model)
+     }
+
+@@ -145,6 +197,7 @@
+         target.pair_mode = pair;
+         Ok(Self {
+             folded: None,
++            _trained_snapshot: None,
+             min_margin: None,
+             copy_mask: None,
+             target,
+--- a/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
+@@ -2,7 +2,7 @@
+ use ax_engine_mlx::qwen4_moe::{Qwen4MoeRequest, Qwen4MoeSession};
+ use std::{io::Read, path::Path, process::ExitCode};
+
+-const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR] | --try-suffix-copy TABLE_JSON [PUBLIC_DIR] | --try-folded-feature BUNDLE [PUBLIC_DIR] | --try-confident-feature BUNDLE [PUBLIC_DIR]] < request.json";
++const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR] | --try-suffix-copy TABLE_JSON [PUBLIC_DIR] | --try-folded-feature BUNDLE [PUBLIC_DIR] | --try-confident-feature BUNDLE [PUBLIC_DIR] | --try-trained-feature MANIFEST [PUBLIC_DIR]] < request.json";
+
+ enum Route<'a> {
+     Explicit {
+@@ -73,10 +73,10 @@
+                 public: public.first().map(Path::new),
+             },
+         ),
+-        [root, flag, student, public @ ..] if matches!(flag.to_str(), Some("--try-feature-copy" | "--try-suffix-copy" | "--try-folded-feature" | "--try-confident-feature")) && public.len() <= 1 => (
+-            root,
+-            Route::Try {
+-                primary: match flag.to_str() { Some("--try-suffix-copy") => "suffix-copy", Some("--try-confident-feature") => "confident-feature", Some("--try-folded-feature") => "folded-feature", _ => "feature-copy" },
++        [root, flag, student, public @ ..] if matches!(flag.to_str(), Some("--try-feature-copy" | "--try-suffix-copy" | "--try-folded-feature" | "--try-confident-feature" | "--try-trained-feature")) && public.len() <= 1 => (
++            root,
++            Route::Try {
++                primary: match flag.to_str() { Some("--try-trained-feature") => "trained-feature", Some("--try-suffix-copy") => "suffix-copy", Some("--try-confident-feature") => "confident-feature", Some("--try-folded-feature") => "folded-feature", _ => "feature-copy" },
+                 primary_dir: Path::new(student),
+                 public: public.first().map(Path::new),
+             },
+@@ -122,10 +122,12 @@
+                 primary,
+                 public.is_some(),
+                 |route| {
+-                    if matches!(route, "prefix-copy" | "feature-copy" | "suffix-copy" | "folded-feature" | "confident-feature") {
++                    if matches!(route, "prefix-copy" | "feature-copy" | "suffix-copy" | "folded-feature" | "confident-feature" | "trained-feature") {
+                         let (ids, stats) = if route == "prefix-copy" {
+                             use ax_engine_mlx::native_mtp_probe::{TargetCopyProbe, RELEASED_COPY_MASK};
+                             TargetCopyProbe::open(primary_dir, RELEASED_COPY_MASK)?.generate(&request)?
++                        } else if route == "trained-feature" {
++                            ax_engine_mlx::feature_student_probe::FeatureStudent::open_trained(root, primary_dir)?.generate(&request)?
+                         } else if route == "confident-feature" {
+                             ax_engine_mlx::feature_student_probe::FeatureStudent::open_confident(root, primary_dir)?.generate(&request)?
+                         } else if route == "folded-feature" {
+--- a/crates/ax-engine-mlx/Cargo.toml
++++ b/crates/ax-engine-mlx/Cargo.toml
+@@ -24,6 +24,7 @@
+ serde.workspace = true
+ serde_json.workspace = true
+ sha2.workspace = true
++tempfile = "3"
+ thiserror.workspace = true
+ tracing.workspace = true
+
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -207,6 +207,7 @@
+  "serde",
+  "serde_json",
+  "sha2",
++ "tempfile",
+  "thiserror",
+  "tracing",
+ ]

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -15,12 +16,30 @@ TILE_MODES = ("tiles3", "tiles12")
 ORDER = ("direct", "native", "pair", "pair", "native", "direct")
 
 
-def invoke(binary, target, args, plan, batched):
+def process_memory(stderr):
+    metrics = {}
+    for name, label in (
+        ("peak_rss_bytes", "maximum resident set size"),
+        ("peak_footprint_bytes", "peak memory footprint"),
+    ):
+        matches = re.findall(rf"^\s*(\d+)\s+{label}\s*$", stderr, re.MULTILINE)
+        if len(matches) != 1 or int(matches[0]) <= 0:
+            raise ValueError(f"missing or ambiguous {label}")
+        metrics[name] = int(matches[0])
+    return metrics
+
+
+def invoke(binary, target, args, plan, batched, *, memory=None):
     env = serving_env()
     if batched:
         env["AX_FLASH_NEXT_MTP_VERIFIER"] = "batched"
     proc = subprocess.run(
-        [binary, target, *args],
+        [
+            *(["/usr/bin/time", "-l"] if memory is not None else []),
+            binary,
+            target,
+            *args,
+        ],
         input=json.dumps(plan),
         env=env,
         text=True,
@@ -32,6 +51,8 @@ def invoke(binary, target, args, plan, batched):
     rows = [json.loads(line) for line in proc.stdout.splitlines()]
     if len(rows) != len(plan):
         raise ValueError("incomplete launch")
+    if memory is not None:
+        memory.append(process_memory(proc.stderr))
     return rows
 
 

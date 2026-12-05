@@ -59,11 +59,12 @@ def run(engine, comparator, target, public, tendem, four, models, live, output):
     )
 
 
-def crossover(arms, cases, refs, comparisons, target, output):
+def crossover(arms, cases, refs, comparisons, target, output, *, measure_memory=False):
     output.mkdir(parents=True, exist_ok=False)
     write(output / "plan.json", cases)
     order = [*arms, *reversed(arms)]
     batches = {a: [] for a in arms}
+    memory = {a: [] for a in arms}
     perm = list(range(len(cases)))
     random.Random(512).shuffle(perm)
     for i, arm in enumerate(order):
@@ -78,6 +79,7 @@ def crossover(arms, cases, refs, comparisons, target, output):
                 *[cases[k]["request"] for k in seq],
             ],
             batched,
+            **({"memory": memory[arm]} if measure_memory else {}),
         )
         validate(warm, arm, 4)
         if arm not in ("public", "tendem") and warm["token_ids"] != refs[0][:4]:
@@ -117,6 +119,7 @@ def crossover(arms, cases, refs, comparisons, target, output):
             "engine": digest(arms["direct"][0]),
             "comparator_engine": digest(arms["public"][0]),
             "order": order,
+            **({"process_memory": memory} if measure_memory else {}),
             "panels": panels,
             "raw_sha256": {p.name: digest(p) for p in sorted(output.glob("*.json"))},
         },

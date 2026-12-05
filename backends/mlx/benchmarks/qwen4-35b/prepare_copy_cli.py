@@ -82,6 +82,7 @@ def prepare(runtime_patch, output, upstream=UPSTREAM):
         apply("suffix-copy-cli")
         apply("folded-cli")
         apply("confidence-cli")
+        apply("trained-feature-cli")
         shutil.copyfile(HERE / "folded_readout.rs", src / "folded_readout.rs")
         tree.rename(output)
 

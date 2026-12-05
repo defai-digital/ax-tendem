@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.32 tests how much distinct chat training data helps the independent Qwen4 drafter.** On one M2 Ultra, the 1,024-request model reached 44.75 tokens/s on 32 held-out chat questions, compared with 44.73 for 128 training requests and 47.43 for direct decoding. The paired change from 128 to 1,024 requests was +0.03% (paired 95% interval -0.32% to +0.39%). The new opt-in inference command loads trained checkpoints and verifies their selected weights. [Data, code transfer and vocabulary results](backends/mlx/benchmarks/qwen4-35b/chat-scale.md)
+
 **v0.3.31 compares Qwen4's four pre-mixer streams with its final mixed feature.** On 16 code and 18 workflow prompts the four-stream AX drafter reached 42.53 and 38.24 tokens/s, compared with 42.49 and 38.41 for the released feature model. [Training, raw measurements and scope](backends/mlx/benchmarks/qwen4-35b/stream-student.md)
 
 **v0.3.30 measures the independent drafter on Python generation and longer retrieval requests.** Adding a learned suffix table improved the gated student by 0.79% on 16 new Python tasks. The combined route remained 2.22% below direct decoding. On twelve longer retrieval requests all five routes matched direct, and three answers met the strict JSON requirement. [Results and reproducible experiment](backends/mlx/benchmarks/qwen4-35b/cascade-student.md)

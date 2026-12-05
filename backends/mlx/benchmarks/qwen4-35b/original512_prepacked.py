@@ -3,7 +3,6 @@
 import argparse
 import json
 import random
-import re
 import subprocess
 from pathlib import Path
 
@@ -13,7 +12,7 @@ from compact_mtp import HERE, digest, serving_env, validate_target
 from compact_pair import aggregate, validate
 from compact_prepack import DISK_WEIGHT, ORIGINAL_PACKED
 from compact_prepacked_study import DISK, archived
-from native_pair import write
+from native_pair import process_memory, write
 
 ORIGINAL = "original512-prepacked"
 ARMS = ("direct", DISK, ORIGINAL)
@@ -124,18 +123,9 @@ def measure(
         )
         if proc.returncode:
             raise RuntimeError(proc.stderr[-2400:])
-        rss = re.findall(
-            r"^\s*(\d+)\s+maximum resident set size\s*$", proc.stderr, re.MULTILINE
-        )
-        if len(rss) != 1 or int(rss[0]) <= 0:
-            raise ValueError("missing peak RSS")
-        footprint = re.findall(
-            r"^\s*(\d+)\s+peak memory footprint\s*$", proc.stderr, re.MULTILINE
-        )
-        if len(footprint) != 1 or int(footprint[0]) <= 0:
-            raise ValueError("missing process footprint")
-        footprints[arm].append(int(footprint[0]))
-        peaks[arm].append(int(rss[0]))
+        memory = process_memory(proc.stderr)
+        peaks[arm].append(memory["peak_rss_bytes"])
+        footprints[arm].append(memory["peak_footprint_bytes"])
         warmup, *batch = map(json.loads, proc.stdout.splitlines())
         rows = [r for _, r in sorted(zip(perm, batch, strict=True))]
         if direct is None:
