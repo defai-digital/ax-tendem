@@ -112,6 +112,14 @@ class DeploymentManifestTests(unittest.TestCase):
             manifest = export(bundle, 1.5)
             self.assertEqual(manifest.stem, hash_of(manifest.name))
             self.assertEqual(export(bundle, 1.5), manifest)
+            self.assertNotIn("copy_mask", json.loads(manifest.read_bytes()))
+            for mask in (0, 128, 234, 255):
+                configured = export(bundle, 1.5, mask)
+                self.assertNotEqual(manifest, configured)
+                self.assertEqual(json.loads(configured.read_bytes())["copy_mask"], mask)
+            for invalid in (True, -1, 256, 1.5):
+                with self.assertRaisesRegex(ValueError, "copy mask"):
+                    export(bundle, 1.5, invalid)
             self.assertNotEqual(export(bundle, 2), manifest)
             for invalid in (-1, 1e39, float("nan"), float("inf")):
                 with self.assertRaises(ValueError):

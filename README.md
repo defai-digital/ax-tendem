@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.33 trains the independent Qwen4 drafter to rank newly covered tokens.** On 64 new chat questions on M2 Ultra, the fitted readout correctly proposed 28 tokens from the added rows. Its parent proposed zero correctly. End-to-end speed rose from 44.23 to 44.58 tokens/s, +0.81% (paired 95% interval +0.45% to +1.18%). Direct reached 47.22 and Qwen affine4 MTP 47.60. [Weights, timings and reproduction](backends/mlx/benchmarks/qwen4-35b/discriminant-student.md)
+
 **v0.3.32 tests how much distinct chat training data helps the independent Qwen4 drafter.** On one M2 Ultra, the 1,024-request model reached 44.75 tokens/s on 32 held-out chat questions, compared with 44.73 for 128 training requests and 47.43 for direct decoding. The paired change from 128 to 1,024 requests was +0.03% (paired 95% interval -0.32% to +0.39%). The new opt-in inference command loads trained checkpoints and verifies their selected weights. [Data, code transfer and vocabulary results](backends/mlx/benchmarks/qwen4-35b/chat-scale.md)
 
 **v0.3.31 compares Qwen4's four pre-mixer streams with its final mixed feature.** On 16 code and 18 workflow prompts the four-stream AX drafter reached 42.53 and 38.24 tokens/s, compared with 42.49 and 38.41 for the released feature model. [Training, raw measurements and scope](backends/mlx/benchmarks/qwen4-35b/stream-student.md)

@@ -11,7 +11,11 @@ from tempfile import NamedTemporaryFile
 from compact_mtp import digest
 
 
-def export(bundle, margin):
+def export(bundle, margin, copy_mask=None):
+    if copy_mask is not None and (
+        type(copy_mask) is not int or not 0 <= copy_mask <= 255
+    ):
+        raise ValueError("copy mask must be an integer in [0, 255]")
     if not math.isfinite(margin) or margin < 0:
         raise ValueError("margin must be finite and nonnegative")
     try:
@@ -36,7 +40,12 @@ def export(bundle, margin):
         raise ValueError("bundle contents disagree with the training metadata")
     raw = (
         json.dumps(
-            {"schema": "ax-tendem.trained-feature.v1", "margin": margin, **hashes},
+            {
+                "schema": "ax-tendem.trained-feature.v1",
+                "margin": margin,
+                **hashes,
+                **({"copy_mask": copy_mask} if copy_mask is not None else {}),
+            },
             sort_keys=True,
             indent=2,
             allow_nan=False,
@@ -63,5 +72,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--margin", type=float, required=True)
+    parser.add_argument(
+        "--copy-mask", type=int, help="suffix-copy buckets to admit (default 234)"
+    )
     args = parser.parse_args()
-    print(export(args.bundle, args.margin))
+    print(export(args.bundle, args.margin, args.copy_mask))

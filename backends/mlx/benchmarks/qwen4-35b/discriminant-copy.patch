@@ -1,0 +1,33 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -184,7 +184,7 @@
+     }
+
+     pub fn generate_gated(&self, req: &Qwen4MoeRequest, margin: f32) -> Result<(Vec<u32>,NativeMtpStats),String> {
+-        crate::native_mtp_probe::generate_copy(&self.target,req,234,None,false,Some(crate::native_mtp_probe::CopyFallback::Gated(self,margin)))
++        crate::native_mtp_probe::generate_copy(&self.target,req,self.copy_mask.unwrap_or(234),None,false,Some(crate::native_mtp_probe::CopyFallback::Gated(self,margin)))
+     }
+
+     pub(crate) fn gated_token(&self, hidden: &MlxArray, anchor: u32, margin: f32) -> Result<Option<u32>,String> {
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -30,10 +30,17 @@
+                 Path::new(target),Path::new(parent),Path::new(adapter),clear)?;
+             if mode=="history-scores" { Session::FeatureScores(model) } else { Session::Feature(model) }
+         }
+-        [target, mode, parent, readout, threshold] if mode == "gated-feature" => {
++        [target, mode, parent, readout, threshold, masks @ ..] if mode == "gated-feature" && masks.len() <= 1 => {
+             let margin: f32 = threshold.to_str().ok_or("invalid margin")?.parse().map_err(|_| "invalid margin")?;
+             if !margin.is_finite() || margin < 0. { return Err("invalid margin".into()); }
+-            Session::Gated(ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(Path::new(target),Path::new(parent),Path::new(readout))?,margin)
++            let mut model = ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(
++                Path::new(target), Path::new(parent), Path::new(readout),
++            )?;
++            if let Some(mask) = masks.first() {
++                model.set_copy_mask(mask.to_str().ok_or("invalid copy mask")?
++                    .parse::<u8>().map_err(|_| "invalid copy mask")?);
++            }
++            Session::Gated(model, margin)
+         },
+         [target, mode, parent, readout] if mode == "folded-feature" => Session::Feature(
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(

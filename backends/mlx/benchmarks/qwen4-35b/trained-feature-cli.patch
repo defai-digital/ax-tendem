@@ -8,7 +8,7 @@
      copy_mask: Option<u8>,
      target: Qwen4ExpWeights,
      encoder: MlxArray,
-@@ -78,6 +79,57 @@
+@@ -78,6 +79,62 @@
          }
          let mut model = Self::open_folded(root, bundle)?;
          model.min_margin = Some(1.5);
@@ -17,11 +17,16 @@
 +
 +    /// Load an explicitly selected trained bundle. Its manifest filename pins its contents.
 +    pub fn open_trained(root: &Path, manifest: &Path) -> Result<Self, String> {
++        fn default_copy_mask() -> u8 {
++            crate::native_mtp_probe::RELEASED_COPY_MASK
++        }
 +        #[derive(serde::Deserialize)]
 +        #[serde(deny_unknown_fields)]
 +        struct Deployment {
 +            schema: String,
 +            margin: f32,
++            #[serde(default = "default_copy_mask")]
++            copy_mask: u8,
 +            encoder_sha256: String,
 +            readout_sha256: String,
 +            ids_sha256: String,
@@ -60,13 +65,13 @@
 +            Some(&[config.encoder_sha256.as_str()]),
 +        )?;
 +        model.folded = Some(FoldedReadout::open(root, bundle, &model.decoder, &model.bias)?);
-+        model.set_copy_mask(crate::native_mtp_probe::RELEASED_COPY_MASK);
++        model.set_copy_mask(config.copy_mask);
 +        model.min_margin = Some(config.margin);
 +        model._trained_snapshot = Some(staged);
          Ok(model)
      }
 
-@@ -145,6 +197,7 @@
+@@ -145,6 +202,7 @@
          target.pair_mode = pair;
          Ok(Self {
              folded: None,
@@ -74,6 +79,15 @@
              min_margin: None,
              copy_mask: None,
              target,
+@@ -210,7 +268,7 @@
+         let row = astype(&output.logits, MlxDtype::Float32, None);
+         try_eval(&[&row]).map_err(|e| e.to_string())?;
+         let mut anchor = greedy_id(row.data_f32())?;
+-        let mut history = self.copy_mask.map(|_| req.token_ids.clone());
++        let mut history = self.copy_mask.filter(|mask| *mask != 0).map(|_| req.token_ids.clone());
+         let mut ids = Vec::new();
+         let mut stats = NativeMtpStats::default();
+         stats.copied = self.copy_mask.map(|_| 0);
 --- a/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
 +++ b/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
 @@ -2,7 +2,7 @@
