@@ -104,7 +104,7 @@ def plan():
     return rows
 
 
-def validate(row, arm, cap):
+def validate(row, arm, cap, *, proposal_width=1):
     ids = row["token_ids"]
     stats = row["stats"]
     if (
@@ -126,7 +126,7 @@ def validate(row, arm, cap):
     if any(type(stats[k]) is not int or stats[k] < 0 for k in keys):
         raise ValueError("invalid draft counters")
     if stats["accepted"] > stats[keys[-1]] or (
-        arm not in ("public", "tendem") and stats["proposed"] > stats["rounds"]
+        arm not in ("public", "tendem") and stats["proposed"] > proposal_width * stats["rounds"]
     ):
         raise ValueError("inconsistent speculative counts")
     if arm not in ("public", "tendem") and (

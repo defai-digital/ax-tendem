@@ -26,9 +26,8 @@ def reference_ast(text, expected):
         return False
 
 
-def prepare(tokenizer):
-    path = HERE / "repository-edits.json"
-    if digest(path) != PANEL:
+def prepare(tokenizer, *, path=HERE / "repository-edits.json", panel_digest=PANEL):
+    if digest(path) != panel_digest:
         raise ValueError("repository edit panel differs from the frozen tasks")
     cases = []
     for spec in json.loads(path.read_bytes()):
@@ -57,7 +56,7 @@ def prepare(tokenizer):
             {
                 **spec,
                 "domain": "code",
-                "panel": "repository-edits",
+                "panel": path.stem,
                 "request": {"token_ids": list(ids), "max_new_tokens": CAP},
             }
         )

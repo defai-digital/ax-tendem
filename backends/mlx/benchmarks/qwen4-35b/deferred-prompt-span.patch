@@ -1,0 +1,112 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -482,6 +482,7 @@
+     target: Qwen4ExpWeights,
+     mask: u8,
+     pub span_width: Option<usize>,
++    pub defer_second: bool,
+ }
+
+ impl TargetCopyProbe {
+@@ -489,11 +490,11 @@
+         let artifacts = NativeModelArtifacts::open_qwen4_35b(root).map_err(|e| e.to_string())?;
+         let mut target = load_probe_trunk(root, &artifacts, true, true)?;
+         target.pair_mode = Some(PairMode::Conditional12);
+-        Ok(Self { target, mask, span_width: None })
++        Ok(Self { target, mask, span_width: None, defer_second: false })
+     }
+
+     pub fn generate(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+-        generate_copy(&self.target, request, self.mask, self.span_width, None)
++        generate_copy(&self.target, request, self.mask, self.span_width, self.defer_second, None)
+     }
+ }
+
+@@ -502,6 +503,7 @@
+     request: &Qwen4MoeRequest,
+     mask: u8,
+     span_width: Option<usize>,
++    defer_second: bool,
+     fallback: Option<&crate::feature_student_probe::FeatureStudent>,
+ ) -> Result<(Vec<u32>, NativeMtpStats), String> {
+     request.validate()?;
+@@ -539,8 +541,8 @@
+         stats.draft_us += started.elapsed().as_micros() as u64;
+         let verify = std::time::Instant::now();
+         if let Some(&[a, b]) = span {
+-            let (accepted, committed, next) = qwen4_exp::prompt_span::verify_three(
+-                target, &output.state, [anchor, a, b], &end,
++            let (accepted, committed, next) = verify_span(
++                target, &output.state, [anchor, a, b], &end, defer_second,
+             )?;
+             let elapsed = verify.elapsed().as_micros() as u64;
+             stats.verify_us += elapsed;
+@@ -620,8 +622,8 @@
+             (1, [a, if b == 1 { 2 } else { 1 }], &second),
+             (2, [a, b], &third),
+         ] {
+-            let (accepted, result, next) = qwen4_exp::prompt_span::verify_three(
+-                &self.target, &prefill.state, [anchor,drafts[0],drafts[1]], &terminal)?;
++            let (accepted, result, next) = verify_span(
++                &self.target, &prefill.state, [anchor,drafts[0],drafts[1]], &terminal, self.defer_second)?;
+             if accepted != expected || next != greedy_id(reference.logits.data_f32())?
+                 || result.logits.data_f32() != reference.logits.data_f32() {
+                 return Err("span decision or full logits differ from singleton".into());
+@@ -637,3 +639,30 @@
+         Ok(serde_json::json!(rows))
+     }
+ }
++
++fn verify_span(
++    target: &Qwen4ExpWeights,
++    state: &Qwen4ExpState,
++    tokens: [u32; 3],
++    terminals: &[u32],
++    defer_second: bool,
++) -> Result<(usize, qwen4_exp::Qwen4ExpOutput, u32), String> {
++    if !defer_second {
++        return qwen4_exp::prompt_span::verify_three(target, state, tokens, terminals);
++    }
++    let [anchor, a, b] = tokens;
++    let step = crate::model::qwen4_exp_mtp::verify_one(
++        target, state, 0, anchor, a, 2, terminals,
++    )?;
++    let Some(after_first) = step.after_draft else {
++        return Ok((0, step.after_primary, step.next_primary));
++    };
++    if b != step.next_primary || terminals.contains(&b) {
++        return Ok((1, after_first, step.next_primary));
++    }
++    let after_second = qwen4_exp::forward_with_rows(
++        target, &[b], &after_first.state, 0, ProjectionBatchPolicy::Shared, LogitRows::Last,
++    )?;
++    let bonus = greedy_id(after_second.logits.data_f32())?;
++    Ok((2, after_second, bonus))
++}
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -114,7 +114,7 @@
+     }
+
+     pub fn generate_prompt_span(&self, req: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+-        crate::native_mtp_probe::generate_copy(&self.target, req, 234, Some(2), Some(self))
++        crate::native_mtp_probe::generate_copy(&self.target, req, 234, Some(2), false, Some(self))
+     }
+
+     pub(crate) fn propose(&self, hidden: &MlxArray, anchor: u32) -> Result<u32, String> {
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -32,6 +32,13 @@
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_pair(
+                 Path::new(target), Path::new(bundle), PairMode::parse("conditional12")?)?
+         ),
++        [target, mode] if mode == "prompt-span2-deferred" || mode == "prompt-span-audit-deferred" => {
++            let mut probe = ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target), 234)?;
++            probe.span_width = Some(2);
++            probe.defer_second = true;
++            if mode == "prompt-span-audit-deferred" { Session::SpanAudit(probe) }
++            else { Session::TargetCopy(probe) }
++        }
+         [target, mode] if mode == "prompt-span-audit" => Session::SpanAudit(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target), 234)?
+         ),

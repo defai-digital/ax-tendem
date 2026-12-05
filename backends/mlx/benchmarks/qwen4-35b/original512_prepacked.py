@@ -91,6 +91,7 @@ def measure(
     candidates=None,
     same_counts=(DISK,),
     counts_by_arm=None,
+    proposal_widths=None,
 ):
     expected = dict.fromkeys(same_counts, control) if control is not None else {}
     if counts_by_arm is not None:
@@ -148,6 +149,7 @@ def measure(
                 row,
                 "direct" if arm == "direct" else DISK,
                 case["request"]["max_new_tokens"],
+                proposal_width=(proposal_widths or {}).get(arm, 1),
             )
             if row["token_ids"] != direct[i]["token_ids"]:
                 raise ValueError(f"{arm} differs from direct on {case['id']}")

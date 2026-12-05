@@ -1,0 +1,197 @@
+[
+  {
+    "id": "retry_delay",
+    "instruction": "Cap the returned delay at the supplied ceiling. Keep the minimum attempt of zero and the existing exponential formula. Use min with ceiling as the first argument.",
+    "before": "def retry_delay(attempt, base, ceiling):\n    attempt = max(attempt, 0)\n    delay = base * (2 ** attempt)\n    return delay",
+    "expected": "def retry_delay(attempt, base, ceiling):\n    attempt = max(attempt, 0)\n    delay = base * (2 ** attempt)\n    return min(ceiling, delay)",
+    "tests": [
+      [
+        [
+          3,
+          2,
+          7
+        ],
+        7
+      ],
+      [
+        [
+          -2,
+          3,
+          12
+        ],
+        3
+      ],
+      [
+        [
+          1,
+          2,
+          10
+        ],
+        4
+      ]
+    ]
+  },
+  {
+    "id": "first_enabled",
+    "instruction": "忽略沒有 enabled 欄位的項目，視為 False。只修改條件，使用 get 並明確傳入 False。",
+    "before": "def first_enabled(items):\n    for item in items:\n        if item[\"enabled\"]:\n            return item[\"name\"]\n    return None",
+    "expected": "def first_enabled(items):\n    for item in items:\n        if item.get(\"enabled\", False):\n            return item[\"name\"]\n    return None",
+    "tests": [
+      [
+        [
+          [
+            {
+              "name": "skip"
+            },
+            {
+              "name": "pick",
+              "enabled": true
+            }
+          ]
+        ],
+        "pick"
+      ],
+      [
+        [
+          []
+        ],
+        null
+      ]
+    ]
+  },
+  {
+    "id": "count_labels",
+    "instruction": "Normalize each nonempty label to lowercase after stripping whitespace. Chain lower() onto the existing strip() call, preserving the rest.",
+    "before": "def count_labels(labels):\n    counts = {}\n    for label in labels:\n        key = label.strip()\n        if key:\n            counts[key] = counts.get(key, 0) + 1\n    return counts",
+    "expected": "def count_labels(labels):\n    counts = {}\n    for label in labels:\n        key = label.strip().lower()\n        if key:\n            counts[key] = counts.get(key, 0) + 1\n    return counts",
+    "tests": [
+      [
+        [
+          [
+            " AX ",
+            "ax",
+            " ",
+            "B"
+          ]
+        ],
+        {
+          "ax": 2,
+          "b": 1
+        }
+      ],
+      [
+        [
+          []
+        ],
+        {}
+      ]
+    ]
+  },
+  {
+    "id": "visible_files",
+    "instruction": "Keep directory entries with extensions even when the extension in the filename is uppercase. Lowercase the name only for the suffix check. Return the original names.",
+    "before": "def visible_files(names, extension):\n    return [\n        name for name in names\n        if not name.startswith(\".\") and name.endswith(extension)\n    ]",
+    "expected": "def visible_files(names, extension):\n    return [\n        name for name in names\n        if not name.startswith(\".\") and name.lower().endswith(extension)\n    ]",
+    "tests": [
+      [
+        [
+          [
+            "A.CSV",
+            ".x.csv",
+            "b.csv",
+            "c.txt"
+          ],
+          ".csv"
+        ],
+        [
+          "A.CSV",
+          "b.csv"
+        ]
+      ],
+      [
+        [
+          [],
+          ".txt"
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "merge_counts",
+    "instruction": "當右側同名鍵已存在時，把兩邊數值相加。使用 result.get(key, 0) 加上 value，保留輸入字典。",
+    "before": "def merge_counts(left, right):\n    result = dict(left)\n    for key, value in right.items():\n        result[key] = value\n    return result",
+    "expected": "def merge_counts(left, right):\n    result = dict(left)\n    for key, value in right.items():\n        result[key] = result.get(key, 0) + value\n    return result",
+    "tests": [
+      [
+        [
+          {
+            "a": 3,
+            "c": 1
+          },
+          {
+            "a": -1,
+            "b": 4
+          }
+        ],
+        {
+          "a": 2,
+          "b": 4,
+          "c": 1
+        }
+      ],
+      [
+        [
+          {},
+          {}
+        ],
+        {}
+      ]
+    ]
+  },
+  {
+    "id": "split_pages",
+    "instruction": "Return an empty list for zero or negative page size, before any call to range. Keep the slicing logic.",
+    "before": "def split_pages(rows, size):\n    pages = []\n    for offset in range(0, len(rows), size):\n        pages.append(rows[offset:offset + size])\n    return pages",
+    "expected": "def split_pages(rows, size):\n    if size <= 0:\n        return []\n    pages = []\n    for offset in range(0, len(rows), size):\n        pages.append(rows[offset:offset + size])\n    return pages",
+    "tests": [
+      [
+        [
+          [
+            1,
+            2,
+            3
+          ],
+          0
+        ],
+        []
+      ],
+      [
+        [
+          [
+            1,
+            2,
+            3
+          ],
+          2
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      ],
+      [
+        [
+          [],
+          1
+        ],
+        []
+      ]
+    ]
+  }
+]

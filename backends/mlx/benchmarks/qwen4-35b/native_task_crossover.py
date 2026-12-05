@@ -114,6 +114,8 @@ def measure_tasks(
     *,
     additional_native=(),
     grader=grade,
+    proposal_widths=None,
+    extra_comparisons=(),
 ):
     if next(iter(args), None) != "direct":
         raise ValueError("first crossover route must supply the direct reference")
@@ -145,7 +147,10 @@ def measure_tasks(
             raise ValueError(f"warmup output differs on {arm}")
         for i, row in enumerate(rows):
             validate(
-                row, DISK if native else arm, cases[i]["request"]["max_new_tokens"]
+                row,
+                DISK if native else arm,
+                cases[i]["request"]["max_new_tokens"],
+                proposal_width=(proposal_widths or {}).get(arm, 1),
             )
             if (native or arm == "direct") and row["token_ids"] != baseline[i][
                 "token_ids"
@@ -166,7 +171,8 @@ def measure_tasks(
         cases,
         arms,
         [(arm, ref) for arm in native_routes for ref in ("direct", "public", "tendem")]
-        + [(arm, Q4) for arm in (candidate, *additional_native)],
+        + [(arm, Q4) for arm in (candidate, *additional_native)]
+        + list(extra_comparisons),
     )
     grades = {
         arm: [

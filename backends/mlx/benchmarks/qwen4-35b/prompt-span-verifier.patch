@@ -1,0 +1,174 @@
+--- a/crates/ax-engine-mlx/src/model/qwen4_exp.rs
++++ b/crates/ax-engine-mlx/src/model/qwen4_exp.rs
+@@ -8,6 +8,7 @@
+
+ #[cfg(test)]
+ pub(crate) mod profiling;
++pub(crate) mod prompt_span;
+
+ /// The prompt a chunked prefill is working through, so the n-gram rows of the
+ /// next chunk can be read while this chunk computes. Row IDs depend only on
+--- a/crates/ax-engine-mlx/src/pair_probe.rs
++++ b/crates/ax-engine-mlx/src/pair_probe.rs
+@@ -11,7 +11,7 @@
+ use serde_json::{Value, json};
+ use std::time::Instant;
+
+-fn compare_state(actual: &Qwen4ExpState, reference: &Qwen4ExpState) -> Result<Value, String> {
++pub(crate) fn compare_state(actual: &Qwen4ExpState, reference: &Qwen4ExpState) -> Result<Value, String> {
+     use mlx_sys::{MlxDtype, astype, not_equal, reshape, stack, sum_axis, try_eval};
+     let left = actual.arrays();
+     let right = reference.arrays();
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -481,6 +481,7 @@
+ pub struct TargetCopyProbe {
+     target: Qwen4ExpWeights,
+     mask: u8,
++    pub span_width: Option<usize>,
+ }
+
+ impl TargetCopyProbe {
+@@ -488,7 +489,7 @@
+         let artifacts = NativeModelArtifacts::open_qwen4_35b(root).map_err(|e| e.to_string())?;
+         let mut target = load_probe_trunk(root, &artifacts, true, true)?;
+         target.pair_mode = Some(PairMode::Conditional12);
+-        Ok(Self { target, mask })
++        Ok(Self { target, mask, span_width: None })
+     }
+
+     pub fn generate(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+@@ -511,11 +512,33 @@
+             let remaining = request.max_new_tokens - ids.len();
+             if remaining == 0 { break; }
+             let started = std::time::Instant::now();
+-            let draft = if remaining > 1 && self.mask != 0 {
++            let span = self.span_width.map(|width| prompt_candidates(
++                &request.token_ids, &history, self.mask, width.min(remaining - 1),
++            ));
++            let draft = if let Some(span) = span {
++                span.first().copied()
++            } else if remaining > 1 && self.mask != 0 {
+                 crate::feature_student_probe::prefix_copy(&history, self.mask)
+             } else { None };
+             stats.draft_us += started.elapsed().as_micros() as u64;
+             let verify = std::time::Instant::now();
++            if let Some(&[a, b]) = span {
++                let (accepted, committed, next) = qwen4_exp::prompt_span::verify_three(
++                    &self.target, &output.state, [anchor, a, b], &end,
++                )?;
++                let elapsed = verify.elapsed().as_micros() as u64;
++                stats.verify_us += elapsed;
++                if accepted == 2 { stats.accepted_verify_us += elapsed; }
++                else { stats.rejected_verify_us += elapsed; }
++                stats.rounds += 1;
++                stats.proposed += 2;
++                stats.accepted += accepted;
++                ids.extend_from_slice(&[a,b][..accepted]);
++                history.extend_from_slice(&[a,b][..accepted]);
++                output = committed;
++                anchor = next;
++                continue;
++            }
+             let step = crate::model::qwen4_exp_mtp::verify_one(&self.target, &output.state, 0,
+                 anchor, draft.unwrap_or(0), if draft.is_some() { remaining } else { 1 }, &end)?;
+             let verify_us = verify.elapsed().as_micros() as u64;
+@@ -541,3 +564,62 @@
+         Ok((ids,stats))
+     }
+ }
++
++fn prompt_candidates<'a>(prompt: &'a [u32], history: &[u32], mask: u8, limit: usize) -> &'a [u32] {
++    if limit == 0 || mask == 0 { return &[]; }
++    for width in (1..=4.min(history.len())).rev() {
++        let suffix = &history[history.len() - width..];
++        let mut ends = prompt.windows(width + 1).enumerate().rev()
++            .filter(|(_, row)| &row[..width] == suffix)
++            .map(|(i, _)| i + width);
++        if let Some(end) = ends.next() {
++            let unanimous = ends.all(|i| prompt[i] == prompt[end]);
++            let bucket = 2 * (width - 1) + usize::from(unanimous);
++            return if mask & (1 << bucket) != 0 {
++                &prompt[end..(end + limit).min(prompt.len())]
++            } else { &[] };
++        }
++    }
++    &[]
++}
++
++impl TargetCopyProbe {
++    pub fn audit_span(&self, req: &Qwen4MoeRequest) -> Result<serde_json::Value, String> {
++        req.validate()?;
++        if !req.media.is_empty() { return Err("text required".into()); }
++        let single = |tokens: &[u32], state: &Qwen4ExpState| qwen4_exp::forward_with_rows(
++            &self.target, tokens, state, 0, ProjectionBatchPolicy::Shared, LogitRows::Last);
++        let prefill = single(&req.token_ids, &Qwen4ExpState::new(&self.target, 0))?;
++        let anchor = greedy_id(prefill.logits.data_f32())?;
++        let first = single(&[anchor], &prefill.state)?;
++        let a = greedy_id(first.logits.data_f32())?;
++        let second = single(&[a], &first.state)?;
++        let b = greedy_id(second.logits.data_f32())?;
++        let third = single(&[b], &second.state)?;
++        let terminal = [248044,248046];
++        if [anchor,a,b].iter().any(|t| terminal.contains(t)) {
++            return Err("audit needs three nonterminal reference tokens".into());
++        }
++        let mut rows = Vec::new();
++        for (expected, drafts, reference) in [
++            (0, [if a == 1 { 2 } else { 1 }, b], &first),
++            (1, [a, if b == 1 { 2 } else { 1 }], &second),
++            (2, [a, b], &third),
++        ] {
++            let (accepted, result, next) = qwen4_exp::prompt_span::verify_three(
++                &self.target, &prefill.state, [anchor,drafts[0],drafts[1]], &terminal)?;
++            if accepted != expected || next != greedy_id(reference.logits.data_f32())?
++                || result.logits.data_f32() != reference.logits.data_f32() {
++                return Err("span decision or full logits differ from singleton".into());
++            }
++            let cache = crate::pair_probe::compare_state(&result.state,&reference.state)?;
++            let actual = single(&[next], &result.state)?;
++            let truth = single(&[next], &reference.state)?;
++            if actual.logits.data_f32() != truth.logits.data_f32() {
++                return Err("resumed logits differ from singleton".into());
++            }
++            rows.push(serde_json::json!({"accepted":accepted, "next":next, "cache":cache}));
++        }
++        Ok(serde_json::json!(rows))
++    }
++}
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -9,6 +9,7 @@
+ enum Session {
+     Direct(Qwen4MoeSession),
+     Mtp(NativeMtpProbe),
++    SpanAudit(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     TargetCopy(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     Feature(ax_engine_mlx::feature_student_probe::FeatureStudent),
+ }
+@@ -25,6 +26,14 @@
+                     .parse::<u8>().map_err(|_| "invalid copy mask")?);
+             }
+             Session::Feature(model)
++        }
++        [target, mode] if mode == "prompt-span-audit" => Session::SpanAudit(
++            ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target), 234)?
++        ),
++        [target, mode] if mode == "prompt-span1" || mode == "prompt-span2" => {
++            let mut model = ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target), 234)?;
++            model.span_width = Some(if mode == "prompt-span1" { 1 } else { 2 });
++            Session::TargetCopy(model)
+         }
+         [target, mode, mask] if mode == "target-copy" => Session::TargetCopy(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target),
+@@ -109,6 +118,10 @@
+                 let ids = target.generate(&request)?;
+                 (ids, started.elapsed().as_nanos(), None)
+             }
++            Session::SpanAudit(model) => {
++                println!("{}",model.audit_span(&request)?);
++                continue;
++            }
+             Session::TargetCopy(model) => {
+                 let (ids, stats) = model.generate(&request)?;
+                 (ids, started.elapsed().as_nanos(), Some(stats))
