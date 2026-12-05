@@ -1,0 +1,175 @@
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -9,7 +9,8 @@
+ enum Session {
+     Direct(Qwen4MoeSession),
+     Mtp(NativeMtpProbe),
+-    FeatureSpan(ax_engine_mlx::feature_student_probe::FeatureStudent),
++    FeatureSpan(ax_engine_mlx::feature_student_probe::FeatureStudent, usize),
++    SpanCost(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     SpanAudit(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     TargetCopy(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     Feature(ax_engine_mlx::feature_student_probe::FeatureStudent),
+@@ -28,23 +29,28 @@
+             }
+             Session::Feature(model)
+         }
+-        [target, mode, bundle] if mode == "feature-prompt-span2" => Session::FeatureSpan(
++        [target, mode, bundle] if mode == "feature-prompt-span2" || mode == "feature-gated-span2" => Session::FeatureSpan(
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_pair(
+-                Path::new(target), Path::new(bundle), PairMode::parse("conditional12")?)?
++                Path::new(target), Path::new(bundle), PairMode::parse("conditional12")?)?,
++            if mode == "feature-gated-span2" { 2 } else { 1 },
+         ),
+         [target, mode] if mode == "prompt-span2-deferred" || mode == "prompt-span-audit-deferred" => {
+             let mut probe = ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target), 234)?;
+-            probe.span_width = Some(2);
++            probe.span_width = Some((2,1));
+             probe.defer_second = true;
+             if mode == "prompt-span-audit-deferred" { Session::SpanAudit(probe) }
+             else { Session::TargetCopy(probe) }
+         }
++        [target, mode] if mode == "span-cost" => Session::SpanCost(
++            ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target), 234)?
++        ),
+         [target, mode] if mode == "prompt-span-audit" => Session::SpanAudit(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target), 234)?
+         ),
+-        [target, mode] if mode == "prompt-span1" || mode == "prompt-span2" => {
++        [target, mode] if mode == "prompt-span1" || mode == "prompt-span2" || mode == "gated-span2" => {
+             let mut model = ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target), 234)?;
+-            model.span_width = Some(if mode == "prompt-span1" { 1 } else { 2 });
++            model.span_width = Some((if mode == "prompt-span1" { 1 } else { 2 },
++                if mode == "gated-span2" { 2 } else { 1 }));
+             Session::TargetCopy(model)
+         }
+         [target, mode, mask] if mode == "target-copy" => Session::TargetCopy(
+@@ -130,9 +136,13 @@
+                 let ids = target.generate(&request)?;
+                 (ids, started.elapsed().as_nanos(), None)
+             }
+-            Session::FeatureSpan(model) => {
+-                let (ids, stats) = model.generate_prompt_span(&request)?;
++            Session::FeatureSpan(model, min_match) => {
++                let (ids, stats) = model.generate_prompt_span(&request, *min_match)?;
+                 (ids, started.elapsed().as_nanos(), Some(stats))
++            }
++            Session::SpanCost(model) => {
++                println!("{}", model.span_cost(&request)?);
++                continue;
+             }
+             Session::SpanAudit(model) => {
+                 println!("{}",model.audit_span(&request)?);
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -113,8 +113,8 @@
+         self.copy_mask = Some(mask);
+     }
+
+-    pub fn generate_prompt_span(&self, req: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+-        crate::native_mtp_probe::generate_copy(&self.target, req, 234, Some(2), false, Some(self))
++    pub fn generate_prompt_span(&self, req: &Qwen4MoeRequest, min_match: usize) -> Result<(Vec<u32>, NativeMtpStats), String> {
++        crate::native_mtp_probe::generate_copy(&self.target, req, 234, Some((2,min_match)), false, Some(self))
+     }
+
+     pub(crate) fn propose(&self, hidden: &MlxArray, anchor: u32) -> Result<u32, String> {
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -481,7 +481,7 @@
+ pub struct TargetCopyProbe {
+     target: Qwen4ExpWeights,
+     mask: u8,
+-    pub span_width: Option<usize>,
++    pub span_width: Option<(usize,usize)>,
+     pub defer_second: bool,
+ }
+
+@@ -502,7 +502,7 @@
+     target: &Qwen4ExpWeights,
+     request: &Qwen4MoeRequest,
+     mask: u8,
+-    span_width: Option<usize>,
++    span_width: Option<(usize,usize)>,
+     defer_second: bool,
+     fallback: Option<&crate::feature_student_probe::FeatureStudent>,
+ ) -> Result<(Vec<u32>, NativeMtpStats), String> {
+@@ -525,8 +525,8 @@
+         let remaining = request.max_new_tokens - ids.len();
+         if remaining == 0 { break; }
+         let started = std::time::Instant::now();
+-        let span = span_width.map(|width| prompt_candidates(
+-            &request.token_ids, &history, mask, width.min(remaining - 1),
++        let span = span_width.map(|(width,min_match)| prompt_candidates(
++            &request.token_ids, &history, mask, width.min(remaining - 1), min_match,
+         ));
+         let copied = if let Some(span) = span {
+             span.first().copied()
+@@ -581,7 +581,7 @@
+     Ok((ids,stats))
+ }
+
+-fn prompt_candidates<'a>(prompt: &'a [u32], history: &[u32], mask: u8, limit: usize) -> &'a [u32] {
++fn prompt_candidates<'a>(prompt: &'a [u32], history: &[u32], mask: u8, limit: usize, min_match: usize) -> &'a [u32] {
+     if limit == 0 || mask == 0 { return &[]; }
+     for width in (1..=4.min(history.len())).rev() {
+         let suffix = &history[history.len() - width..];
+@@ -592,6 +592,7 @@
+             let unanimous = ends.all(|i| prompt[i] == prompt[end]);
+             let bucket = 2 * (width - 1) + usize::from(unanimous);
+             return if mask & (1 << bucket) != 0 {
++                let limit = if width < min_match { limit.min(1) } else { limit };
+                 &prompt[end..(end + limit).min(prompt.len())]
+             } else { &[] };
+         }
+@@ -666,3 +667,51 @@
+     let bonus = greedy_id(after_second.logits.data_f32())?;
+     Ok((2, after_second, bonus))
+ }
++
++impl TargetCopyProbe {
++    /// Matched-prefix timing; force each outcome before measuring the same checkpoint.
++    pub fn span_cost(&self, req: &Qwen4MoeRequest) -> Result<serde_json::Value, String> {
++        req.validate()?;
++        if !req.media.is_empty() { return Err("text required".into()); }
++        let single = |tokens: &[u32], state: &Qwen4ExpState| qwen4_exp::forward_with_rows(
++            &self.target, tokens, state, 0, ProjectionBatchPolicy::Shared, LogitRows::Last);
++        let prefill = single(&req.token_ids, &Qwen4ExpState::new(&self.target, 0))?;
++        let anchor = greedy_id(prefill.logits.data_f32())?;
++        let first = single(&[anchor], &prefill.state)?;
++        let a = greedy_id(first.logits.data_f32())?;
++        let second = single(&[a], &first.state)?;
++        let b = greedy_id(second.logits.data_f32())?;
++        let third = single(&[b], &second.state)?;
++        let end = [248044,248046];
++        if [anchor,a,b].iter().any(|t| end.contains(t)) { return Err("terminal timing prefix".into()); }
++        let wrong = |id| if id == 1 { 2 } else { 1 };
++        let mut rows = Vec::new();
++        for (accepted,drafts) in [(0,[wrong(a),b]),(1,[a,wrong(b)]),(2,[a,b])] {
++            let refs = [&first,&second,&third];
++            // Rotate the first measured arm, then reverse order to balance drift.
++            let offset = (req.token_ids.len() + accepted) % 3;
++            for (index,i) in [0,1,2,0,1,2,2,1,0].into_iter().enumerate() {
++                let arm = (i + offset) % 3;
++                let start = std::time::Instant::now();
++                let (k,out,next) = if arm == 0 {
++                    let step = crate::model::qwen4_exp_mtp::verify_one(&self.target,&prefill.state,
++                        0,anchor,drafts[0],2,&end)?;
++                    (usize::from(step.accepted),step.after_draft.unwrap_or(step.after_primary),step.next_primary)
++                } else {
++                    verify_span(&self.target,&prefill.state,[anchor,drafts[0],drafts[1]],&end,arm==2)?
++                };
++                let ns = start.elapsed().as_nanos();
++                let expected = if arm==0 { accepted.min(1) } else { accepted };
++                if k != expected || next != greedy_id(refs[k].logits.data_f32())?
++                    || out.logits.data_f32() != refs[k].logits.data_f32()
++                    || !out.state.same_text_history(&refs[k].state) {
++                    return Err("timed step differs from singleton reference".into());
++                }
++                if index>=3 {
++                    rows.push(serde_json::json!({"branch":accepted,"arm":arm,"accepted":k,"ns":ns}));
++                }
++            }
++        }
++        Ok(serde_json::json!(rows))
++    }
++}

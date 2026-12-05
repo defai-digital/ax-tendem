@@ -14,7 +14,7 @@ from original512_affine4 import Q4
 from original512_prepacked import measure
 
 
-def candidates(prompt, history, limit):
+def candidates(prompt, history, limit, *, min_double_match=1):
     for width in range(min(4, len(history)), 0, -1):
         ends = [
             i
@@ -24,17 +24,24 @@ def candidates(prompt, history, limit):
         if ends:
             unanimous = len({prompt[i] for i in ends}) == 1
             bucket = 2 * (width - 1) + int(unanimous)
+            if width < min_double_match:
+                limit = min(limit, 1)
             return prompt[ends[-1] : ends[-1] + limit] if (234 >> bucket) & 1 else []
     return []
 
 
-def replay(request, ids, width):
+def replay(request, ids, width, *, min_double_match=1):
     prompt = request["token_ids"]
     cap = request["max_new_tokens"]
     tokens = ids + ([EOS[0]] if len(ids) < cap else [])
     pos = proposed = accepted = rounds = 0
     while pos + 1 < len(tokens):
-        span = candidates(prompt, prompt + tokens[: pos + 1], min(width, cap - pos - 2))
+        span = candidates(
+            prompt,
+            prompt + tokens[: pos + 1],
+            min(width, cap - pos - 2),
+            min_double_match=min_double_match,
+        )
         rounds += 1
         proposed += len(span)
         pos += 1

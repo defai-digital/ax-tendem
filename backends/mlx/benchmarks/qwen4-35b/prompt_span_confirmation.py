@@ -35,10 +35,10 @@ def reviewed_function(code, name):
     return namespace[name]
 
 
-def check_fixtures():
-    if digest(SOURCE) != PANEL:
+def check_fixtures(source=SOURCE, expected_digest=PANEL):
+    if digest(source) != expected_digest:
         raise ValueError("unexpected reference code")
-    for case in json.loads(SOURCE.read_bytes()):
+    for case in json.loads(source.read_bytes()):
         for field in ("before", "expected"):
             fn = reviewed_function(case[field], case["id"])
             passed = []

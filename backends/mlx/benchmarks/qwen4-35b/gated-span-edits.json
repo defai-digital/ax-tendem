@@ -1,0 +1,347 @@
+[
+  {
+    "id": "format_offset",
+    "language": "en",
+    "edit_kind": "local",
+    "instruction": "For a missing offset return None. Preserve the numeric zero, which must format as +0. Change only the condition.",
+    "before": "def format_offset(offset):\n    if not offset:\n        return None\n    return f\"{offset:+d}\"",
+    "expected": "def format_offset(offset):\n    if offset is None:\n        return None\n    return f\"{offset:+d}\"",
+    "tests": [
+      [
+        [
+          null
+        ],
+        null
+      ],
+      [
+        [
+          0
+        ],
+        "+0"
+      ],
+      [
+        [
+          -2
+        ],
+        "-2"
+      ]
+    ]
+  },
+  {
+    "id": "columns_for",
+    "language": "zh-Hant",
+    "edit_kind": "local",
+    "instruction": "回傳欄位清單的淺複本，讓呼叫者可以修改清單。保留原來的欄位順序，使用切片。 同時移除最後一個保留欄位。",
+    "before": "def columns_for(schema, table):\n    columns = schema.get(table, [])\n    return columns",
+    "expected": "def columns_for(schema, table):\n    columns = schema.get(table, [])\n    return columns[:-1]",
+    "tests": [
+      [
+        [
+          {
+            "t": [
+              "a",
+              "b"
+            ]
+          },
+          "t"
+        ],
+        [
+          "a"
+        ]
+      ],
+      [
+        [
+          {},
+          "t"
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "choose_mirror",
+    "language": "en",
+    "edit_kind": "local",
+    "instruction": "The first enabled mirror wins. Read enabled using get with a default of True when it is absent. Preserve explicit False.",
+    "before": "def choose_mirror(mirrors):\n    for mirror in mirrors:\n        if mirror.get(\"enabled\", False):\n            return mirror[\"url\"]\n    return None",
+    "expected": "def choose_mirror(mirrors):\n    for mirror in mirrors:\n        if mirror.get(\"enabled\", True):\n            return mirror[\"url\"]\n    return None",
+    "tests": [
+      [
+        [
+          [
+            {
+              "url": "a"
+            },
+            {
+              "url": "b",
+              "enabled": true
+            }
+          ]
+        ],
+        "a"
+      ],
+      [
+        [
+          [
+            {
+              "url": "a",
+              "enabled": false
+            }
+          ]
+        ],
+        null
+      ],
+      [
+        [
+          []
+        ],
+        null
+      ]
+    ]
+  },
+  {
+    "id": "record_title",
+    "language": "zh-Hant",
+    "edit_kind": "local",
+    "instruction": "請把預設標題改成「未命名」。先去掉空白，再判斷是否要用預設值。維持現有兩行函式本體。",
+    "before": "def record_title(record):\n    title = record.get(\"title\", \"\")\n    return title or \"Untitled\"",
+    "expected": "def record_title(record):\n    title = record.get(\"title\", \"\").strip()\n    return title or \"未命名\"",
+    "tests": [
+      [
+        [
+          {
+            "title": "  "
+          }
+        ],
+        "未命名"
+      ],
+      [
+        [
+          {
+            "title": " 中文 "
+          }
+        ],
+        "中文"
+      ],
+      [
+        [
+          {}
+        ],
+        "未命名"
+      ]
+    ]
+  },
+  {
+    "id": "join_intervals",
+    "language": "en",
+    "edit_kind": "logic",
+    "instruction": "Also merge intervals that overlap, extending the existing end only when the new end is larger. Input is sorted by start; preserve gaps.",
+    "before": "def join_intervals(intervals):\n    result = []\n    for start, end in intervals:\n        if result and result[-1][1] == start:\n            result[-1][1] = end\n        else:\n            result.append([start, end])\n    return result",
+    "expected": "def join_intervals(intervals):\n    result = []\n    for start, end in intervals:\n        if result and start <= result[-1][1]:\n            result[-1][1] = max(result[-1][1], end)\n        else:\n            result.append([start, end])\n    return result",
+    "tests": [
+      [
+        [
+          [
+            [
+              0,
+              5
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              9,
+              10
+            ]
+          ]
+        ],
+        [
+          [
+            0,
+            7
+          ],
+          [
+            9,
+            10
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            [
+              1,
+              3
+            ],
+            [
+              3,
+              8
+            ]
+          ]
+        ],
+        [
+          [
+            1,
+            8
+          ]
+        ]
+      ],
+      [
+        [
+          []
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "parse_pairs",
+    "language": "zh-Hant",
+    "edit_kind": "logic",
+    "instruction": "略過沒有等號的行。只在第一個等號分割，保留值裡其餘等號。其餘空白處理和覆寫規則維持原樣。",
+    "before": "def parse_pairs(lines):\n    values = {}\n    for line in lines:\n        key, value = line.split(\"=\")\n        values[key.strip()] = value.strip()\n    return values",
+    "expected": "def parse_pairs(lines):\n    values = {}\n    for line in lines:\n        if \"=\" not in line:\n            continue\n        key, value = line.split(\"=\", 1)\n        values[key.strip()] = value.strip()\n    return values",
+    "tests": [
+      [
+        [
+          [
+            "skip",
+            " x = a=b ",
+            "x = z"
+          ]
+        ],
+        {
+          "x": "z"
+        }
+      ],
+      [
+        [
+          [
+            "y=z=2"
+          ]
+        ],
+        {
+          "y": "z=2"
+        }
+      ],
+      [
+        [
+          []
+        ],
+        {}
+      ]
+    ]
+  },
+  {
+    "id": "trim_log",
+    "language": "en",
+    "edit_kind": "logic",
+    "instruction": "Keep the last limit entries. For zero or negative limits return an empty list and never modify entries.",
+    "before": "def trim_log(entries, limit):\n    if len(entries) <= limit:\n        return entries[:]\n    return entries[:limit]",
+    "expected": "def trim_log(entries, limit):\n    if limit <= 0:\n        return []\n    return entries[-limit:]",
+    "tests": [
+      [
+        [
+          [
+            1,
+            2,
+            3,
+            4
+          ],
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      [
+        [
+          [
+            1
+          ],
+          0
+        ],
+        []
+      ],
+      [
+        [
+          [
+            1
+          ],
+          -2
+        ],
+        []
+      ],
+      [
+        [
+          [
+            1,
+            2
+          ],
+          5
+        ],
+        [
+          1,
+          2
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "queue_batches",
+    "language": "zh-Hant",
+    "edit_kind": "logic",
+    "instruction": "每批最多容納 limit 個項目，滿了就另起一批。保留最後一個未滿的批次；空輸入或非正數限制都回傳空清單。",
+    "before": "def queue_batches(items, limit):\n    batches = []\n    current = []\n    for item in items:\n        current.append(item)\n    if current:\n        batches.append(current)\n    return batches",
+    "expected": "def queue_batches(items, limit):\n    batches = []\n    current = []\n    if limit <= 0:\n        return []\n    for item in items:\n        current.append(item)\n        if len(current) == limit:\n            batches.append(current)\n            current = []\n    if current:\n        batches.append(current)\n    return batches",
+    "tests": [
+      [
+        [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          2
+        ],
+        [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5
+          ]
+        ]
+      ],
+      [
+        [
+          [],
+          3
+        ],
+        []
+      ],
+      [
+        [
+          [
+            1
+          ],
+          0
+        ],
+        []
+      ]
+    ]
+  }
+]

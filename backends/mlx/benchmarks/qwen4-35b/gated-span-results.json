@@ -1,0 +1,1072 @@
+{
+  "panel_sha256": "0ebc10f784d185d93194aa6f441b4fa4160d10a3cc9bdf4fcb0c833df3749caa",
+  "engine": "f02c0d7b1aac8022865bf91fc51b95c55471843963ea0fd2599cdc1614ca4f60",
+  "compatible_engine": "8d35eac14cc30035363fe03488eb03109cfbc151f4b10499e560e7517db40232",
+  "metrics": {
+    "prompts": 8,
+    "direct_stream_sha256": "f60ab85906e71f5fed00bf02fb4d0f120495e92d5de4f32216f26e1d327db0fb",
+    "arms": {
+      "direct": {
+        "tokens_per_second": 40.005827381571166,
+        "tps_by_launch": [
+          38.40898087871271,
+          41.741210744458236
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1225.966375,
+          2642.866073
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ]
+      },
+      "public": {
+        "tokens_per_second": 38.19543613472881,
+        "tps_by_launch": [
+          38.470928659193845,
+          37.923861191744464
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1281.586625,
+          2888.9092815
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ],
+        "counts_by_launch": {
+          "accepted": [
+            376,
+            376
+          ],
+          "compared": [
+            406,
+            406
+          ],
+          "rounds": [
+            75,
+            75
+          ]
+        }
+      },
+      "feature-span2": {
+        "tokens_per_second": 38.19036796785428,
+        "tps_by_launch": [
+          37.60285680362734,
+          38.79652920070162
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1143.1678755,
+          3436.60511425
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ],
+        "counts_by_launch": {
+          "accepted": [
+            192,
+            192
+          ],
+          "accepted_verify_us": [
+            4119279,
+            4132169
+          ],
+          "copied": [
+            256,
+            256
+          ],
+          "draft_us": [
+            246860,
+            246140
+          ],
+          "proposed": [
+            380,
+            380
+          ],
+          "rejected_verify_us": [
+            4651758,
+            4283950
+          ],
+          "rejection_us": [
+            0,
+            0
+          ],
+          "rounds": [
+            253,
+            253
+          ],
+          "verify_us": [
+            8789257,
+            8434318
+          ]
+        }
+      },
+      "gated": {
+        "tokens_per_second": 42.36929308868208,
+        "tps_by_launch": [
+          42.40926461361364,
+          42.329396840620056
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1107.813979,
+          2790.5505525
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ],
+        "counts_by_launch": {
+          "accepted": [
+            168,
+            168
+          ],
+          "accepted_verify_us": [
+            3727449,
+            3762495
+          ],
+          "copied": [
+            232,
+            232
+          ],
+          "draft_us": [
+            149,
+            101
+          ],
+          "proposed": [
+            232,
+            232
+          ],
+          "rejected_verify_us": [
+            1440581,
+            1441007
+          ],
+          "rejection_us": [
+            0,
+            0
+          ],
+          "rounds": [
+            277,
+            277
+          ],
+          "verify_us": [
+            7718604,
+            7717562
+          ]
+        }
+      },
+      "original512-affine4": {
+        "tokens_per_second": 43.90576280732622,
+        "tps_by_launch": [
+          43.9163458257668,
+          43.895184888276034
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1118.6510415,
+          2454.78071875
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ],
+        "counts_by_launch": {
+          "accepted": [
+            216,
+            216
+          ],
+          "accepted_verify_us": [
+            6449647,
+            6477867
+          ],
+          "draft_us": [
+            523564,
+            522020
+          ],
+          "proposed": [
+            228,
+            228
+          ],
+          "rejected_verify_us": [
+            304827,
+            297934
+          ],
+          "rejection_us": [
+            0,
+            0
+          ],
+          "rounds": [
+            229,
+            229
+          ],
+          "verify_us": [
+            6772505,
+            6793797
+          ]
+        }
+      },
+      "copy-only": {
+        "tokens_per_second": 42.53280958115003,
+        "tps_by_launch": [
+          41.941256878698674,
+          43.141287899237525
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1092.4963335,
+          2724.26689625
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ],
+        "counts_by_launch": {
+          "accepted": [
+            135,
+            135
+          ],
+          "accepted_verify_us": [
+            4196404,
+            4052678
+          ],
+          "copied": [
+            177,
+            177
+          ],
+          "draft_us": [
+            224,
+            205
+          ],
+          "proposed": [
+            177,
+            177
+          ],
+          "rejected_verify_us": [
+            1105826,
+            1046234
+          ],
+          "rejection_us": [
+            0,
+            0
+          ],
+          "rounds": [
+            310,
+            310
+          ],
+          "verify_us": [
+            7803119,
+            7521349
+          ]
+        }
+      },
+      "tendem": {
+        "tokens_per_second": 39.248882717577025,
+        "tps_by_launch": [
+          39.31823126740934,
+          39.179778367636466
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1265.8202915,
+          2809.8281775
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ],
+        "counts_by_launch": {
+          "accepted": [
+            376,
+            376
+          ],
+          "compared": [
+            406,
+            406
+          ],
+          "rounds": [
+            75,
+            75
+          ]
+        }
+      },
+      "feature-gated": {
+        "tokens_per_second": 39.24339943318106,
+        "tps_by_launch": [
+          39.094871770061815,
+          39.39305996087169
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1136.1626045,
+          3295.622229
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ],
+        "counts_by_launch": {
+          "accepted": [
+            185,
+            185
+          ],
+          "accepted_verify_us": [
+            4316008,
+            4281728
+          ],
+          "copied": [
+            226,
+            226
+          ],
+          "draft_us": [
+            253741,
+            252734
+          ],
+          "proposed": [
+            352,
+            352
+          ],
+          "rejected_verify_us": [
+            4021717,
+            3978520
+          ],
+          "rejection_us": [
+            0,
+            0
+          ],
+          "rounds": [
+            260,
+            260
+          ],
+          "verify_us": [
+            8337725,
+            8260248
+          ]
+        }
+      },
+      "one": {
+        "tokens_per_second": 42.82516142301981,
+        "tps_by_launch": [
+          42.8813377907934,
+          42.769132049517225
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1103.239562,
+          2724.46951025
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ],
+        "counts_by_launch": {
+          "accepted": [
+            134,
+            134
+          ],
+          "accepted_verify_us": [
+            4045736,
+            4091571
+          ],
+          "copied": [
+            173,
+            173
+          ],
+          "draft_us": [
+            126,
+            142
+          ],
+          "proposed": [
+            173,
+            173
+          ],
+          "rejected_verify_us": [
+            1002026,
+            979949
+          ],
+          "rejection_us": [
+            0,
+            0
+          ],
+          "rounds": [
+            311,
+            311
+          ],
+          "verify_us": [
+            7601538,
+            7587735
+          ]
+        }
+      },
+      "two": {
+        "tokens_per_second": 41.02516388652213,
+        "tps_by_launch": [
+          41.484749096747535,
+          40.57565005155861
+        ],
+        "tokens_by_launch": [
+          446,
+          446
+        ],
+        "p50_p95_request_ms": [
+          1127.224146,
+          2933.80696875
+        ],
+        "exact_direct": [
+          8,
+          8
+        ],
+        "at_cap": [
+          1,
+          1
+        ],
+        "counts_by_launch": {
+          "accepted": [
+            175,
+            175
+          ],
+          "accepted_verify_us": [
+            3591189,
+            3751342
+          ],
+          "copied": [
+            266,
+            266
+          ],
+          "draft_us": [
+            89,
+            124
+          ],
+          "proposed": [
+            266,
+            266
+          ],
+          "rejected_verify_us": [
+            1815873,
+            1891406
+          ],
+          "rejection_us": [
+            0,
+            0
+          ],
+          "rounds": [
+            270,
+            270
+          ],
+          "verify_us": [
+            7937562,
+            8173512
+          ]
+        }
+      }
+    },
+    "comparisons": {
+      "original512-affine4_vs_direct": {
+        "pct": 9.748418370548627,
+        "paired_95_pct": [
+          8.49624919409855,
+          11.04253138047674
+        ]
+      },
+      "original512-affine4_vs_public": {
+        "pct": 14.950285297057665,
+        "paired_95_pct": [
+          13.931172518006285,
+          15.7110007680606
+        ]
+      },
+      "original512-affine4_vs_tendem": {
+        "pct": 11.865000395702175,
+        "paired_95_pct": [
+          10.310812402377145,
+          13.252153832214898
+        ]
+      },
+      "gated_vs_direct": {
+        "pct": 5.90780359213281,
+        "paired_95_pct": [
+          1.9353903836434316,
+          10.986235096828805
+        ]
+      },
+      "gated_vs_public": {
+        "pct": 10.92763266069432,
+        "paired_95_pct": [
+          7.016100077194176,
+          15.904048409159621
+        ]
+      },
+      "gated_vs_tendem": {
+        "pct": 7.950316429536541,
+        "paired_95_pct": [
+          4.37053988709184,
+          12.596186678083065
+        ]
+      },
+      "feature-gated_vs_direct": {
+        "pct": -1.9057922265127814,
+        "paired_95_pct": [
+          -9.806592034556427,
+          6.390786061326392
+        ]
+      },
+      "feature-gated_vs_public": {
+        "pct": 2.7436872163357773,
+        "paired_95_pct": [
+          -5.162242508320125,
+          11.047674355292504
+        ]
+      },
+      "feature-gated_vs_tendem": {
+        "pct": -0.013970549010067224,
+        "paired_95_pct": [
+          -7.579638750752238,
+          8.10680024765993
+        ]
+      },
+      "feature-span2_vs_direct": {
+        "pct": -4.537987419685729,
+        "paired_95_pct": [
+          -13.741506944054295,
+          4.621552221677829
+        ]
+      },
+      "feature-span2_vs_public": {
+        "pct": -0.013269037841723286,
+        "paired_95_pct": [
+          -9.344883002234594,
+          9.008259790267537
+        ]
+      },
+      "feature-span2_vs_tendem": {
+        "pct": -2.696929635779688,
+        "paired_95_pct": [
+          -11.623851474584361,
+          6.23809112538396
+        ]
+      },
+      "copy-only_vs_direct": {
+        "pct": 6.316535277415447,
+        "paired_95_pct": [
+          2.970690854178426,
+          9.44575528618401
+        ]
+      },
+      "copy-only_vs_public": {
+        "pct": 11.355737452824922,
+        "paired_95_pct": [
+          8.158165106457727,
+          14.847467671920844
+        ]
+      },
+      "copy-only_vs_tendem": {
+        "pct": 8.366930817376739,
+        "paired_95_pct": [
+          5.524308230620734,
+          10.8945975036087
+        ]
+      },
+      "one_vs_direct": {
+        "pct": 7.047308419741305,
+        "paired_95_pct": [
+          3.4422383862199535,
+          11.232769408285016
+        ]
+      },
+      "one_vs_public": {
+        "pct": 12.121147856409653,
+        "paired_95_pct": [
+          8.819786277929387,
+          15.91049508412674
+        ]
+      },
+      "one_vs_tendem": {
+        "pct": 9.111797477590876,
+        "paired_95_pct": [
+          5.915833734695686,
+          13.12917994016427
+        ]
+      },
+      "two_vs_direct": {
+        "pct": 2.547970062532756,
+        "paired_95_pct": [
+          -2.7575918437708236,
+          7.997857210755769
+        ]
+      },
+      "two_vs_public": {
+        "pct": 7.40854939268627,
+        "paired_95_pct": [
+          2.2083289694043495,
+          12.668816366034497
+        ]
+      },
+      "two_vs_tendem": {
+        "pct": 4.5256859455762966,
+        "paired_95_pct": [
+          -0.3058544342324443,
+          9.630329980425058
+        ]
+      },
+      "gated_vs_original512-affine4": {
+        "pct": -3.4994716419953886,
+        "paired_95_pct": [
+          -7.425060837921427,
+          0.681866973443146
+        ]
+      },
+      "feature-gated_vs_original512-affine4": {
+        "pct": -10.619023736371991,
+        "paired_95_pct": [
+          -18.009379098598494,
+          -3.447118958419171
+        ]
+      },
+      "feature-span2_vs_original512-affine4": {
+        "pct": -13.017413829143765,
+        "paired_95_pct": [
+          -21.56998373161749,
+          -5.033632120575426
+        ]
+      },
+      "copy-only_vs_original512-affine4": {
+        "pct": -3.1270456049270368,
+        "paired_95_pct": [
+          -6.4598352300400785,
+          0.18457441994663704
+        ]
+      },
+      "one_vs_original512-affine4": {
+        "pct": -2.4611834875719385,
+        "paired_95_pct": [
+          -5.943592234160356,
+          0.7540169777652705
+        ]
+      },
+      "two_vs_original512-affine4": {
+        "pct": -6.560867495789013,
+        "paired_95_pct": [
+          -11.609868738601525,
+          -2.0013497230042976
+        ]
+      },
+      "gated_vs_two": {
+        "pct": 3.276353035122259,
+        "paired_95_pct": [
+          1.5887282790932873,
+          4.7898152472722
+        ]
+      },
+      "gated_vs_one": {
+        "pct": -1.0644871360430797,
+        "paired_95_pct": [
+          -1.8667230662359535,
+          0.07366454140345952
+        ]
+      },
+      "gated_vs_copy-only": {
+        "pct": -0.3844478981713584,
+        "paired_95_pct": [
+          -1.9997590929525355,
+          2.0754959736355882
+        ]
+      },
+      "feature-gated_vs_feature-span2": {
+        "pct": 2.757322124293604,
+        "paired_95_pct": [
+          0.6744251073606433,
+          4.6182777435446996
+        ]
+      },
+      "feature-gated_vs_gated": {
+        "pct": -7.377733796403662,
+        "paired_95_pct": [
+          -11.389814131674846,
+          -3.696128772318652
+        ]
+      }
+    }
+  },
+  "grades": {
+    "direct": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ],
+    "public": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ],
+    "feature-span2": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ],
+    "gated": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ],
+    "original512-affine4": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ],
+    "copy-only": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ],
+    "tendem": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ],
+    "feature-gated": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ],
+    "one": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ],
+    "two": [
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    ]
+  },
+  "raw_sha256": {
+    "0-direct.json": "3f6e3a0b6e5231aafc2686920143a3e5203e68b209f6863a958e0dba364eec55",
+    "1-public.json": "5b090ccf23d8d8e78d5a0f6d3ede5a652656e334d8c14eebdc9839774a10d891",
+    "10-two.json": "bf9fdbf59dfe2e878ed124c4e6ed2750f97a206fd453fee8a97dc23e994a043d",
+    "11-one.json": "3e5e66c370b0d4d8809f65dc9e4dc77d40dd062845ab6950e9b09ff0b9eed80c",
+    "12-feature-gated.json": "413bba5d22802897a17c3508dbf593e19c7832730ec98d117e18f0383aaf79f0",
+    "13-tendem.json": "633a8bba998392c653ebc509e8d595f603d13216e793c36fb7aba4222a95ca4a",
+    "14-copy-only.json": "ac2ca0ddb1ba58bb10e842ca9941256a0902e48f208272786cddad7cd3d655e1",
+    "15-original512-affine4.json": "55dfcb52339ff0278304823a9667acff98d2a48f71e743e3b5f005109af2815d",
+    "16-gated.json": "cac603b3332521c2ce960f851db522b18b2061f8f089ae37c07b35a2799cf5c7",
+    "17-feature-span2.json": "855bfbd3ab8f05970103227da900903197a3cb791aa294e19b8cfa2ca3913a32",
+    "18-public.json": "403029aaa0a7fd90ab157314a8b4e2092e9e690c7870aed260270dc90c292da2",
+    "19-direct.json": "be9c0c2faf67788ba33f06d16263761530e011ddd64f6932a3e8f151b7bbe2d5",
+    "2-feature-span2.json": "2b6c3848a87dbbf5822d2a9c7af18d08ed82d4ac78d33af4a3311289f8ad2e88",
+    "3-gated.json": "c1cfafd826d304bbaa861bf99792af63f95c24646d74a5e35caa12b4bbb60239",
+    "4-original512-affine4.json": "c7e731bfadd8f1a9e66c84b42ad873ca96fb9b8b3feaea600e9aaad7305455c1",
+    "5-copy-only.json": "79c1191ac831e2d110f7b008f0659440381c5f23b9d2db7e2173fd64378ed328",
+    "6-tendem.json": "1c1e7f62a35351f8770a2979d0ca513a8875ccf190293f202b76f1006b2fc8eb",
+    "7-feature-gated.json": "e48edca45f65d14f5f7335dbd6466a105e004cc75790d97489c613d71f0bea82",
+    "8-one.json": "b111fac1040748962e9249d15466e0e824e8b01475546508cdda330261417e02",
+    "9-two.json": "d8e17e925b37756ea58e345a2400aefa76045058aeb018ca813b9bbbb8ed1cfd",
+    "plan.json": "e2296c8c55e51b6d3cafa578678d11a40cccbc1a4a3731cc7b08252bbf5a8611"
+  },
+  "matched_cost": {
+    "source": "4546c4756019a90be118239a2706359b0056e8c619193a53b73a5beac11fb43f",
+    "prefixes": 34,
+    "timed_steps": 612,
+    "matched": [
+      {
+        "accepted_of_two": 0,
+        "mean_ms": {
+          "one": 24.923825970588236,
+          "staged": 34.662558764705885,
+          "deferred": 25.049902529411764
+        }
+      },
+      {
+        "accepted_of_two": 1,
+        "mean_ms": {
+          "one": 29.877536764705884,
+          "staged": 39.26470469117647,
+          "deferred": 29.93282292647059
+        }
+      },
+      {
+        "accepted_of_two": 2,
+        "mean_ms": {
+          "one": 29.917448397058823,
+          "staged": 43.885397705882355,
+          "deferred": 47.473106073529415
+        }
+      }
+    ],
+    "sha256": "1e0c16e1e9f309dda52884e592022155a1372ec51ef25f5ce26ce3da4fb43393"
+  },
+  "behavior": {
+    "reviewed_pass": 6,
+    "prompts": 8,
+    "passed_examples": 17,
+    "sha256": "459fd74d08883fe1598cfadb234f9e1117690a7008675a154b73188b262afebe"
+  },
+  "buffered_cli": {
+    "engine": "b5e212ac6ba71354a6195bd7e172b0540453e3d146f07853813c442186a21230",
+    "cases": {
+      "direct": "direct",
+      "feature-copy": "feature-copy",
+      "feature-copy-cap-1": "feature-copy",
+      "feature-copy-cap-2": "feature-copy",
+      "feature-copy-cap-3": "feature-copy",
+      "feature-copy-conflict": "direct",
+      "feature-copy-conflict-public": "public",
+      "prefix-copy": "prefix-copy",
+      "prefix-copy-cap-1": "prefix-copy",
+      "prefix-copy-cap-2": "prefix-copy",
+      "prefix-copy-cap-3": "prefix-copy",
+      "prefix-copy-conflict": "direct",
+      "prefix-copy-conflict-public": "public",
+      "missing": "direct",
+      "public": "public",
+      "missing-both": "direct",
+      "wrong-metadata": "direct",
+      "wrong-weight": "direct",
+      "previous-mtp": "mtp-512-affine4",
+      "visual-direct": "direct",
+      "visual-prefix": "direct",
+      "visual-feature": "direct"
+    },
+    "invalid_caps": [
+      0,
+      129
+    ],
+    "sha256": "75dc157bfb845c5bb0fd553557dd8084866c8a34ab8b7abc444ce5e73684e7c4"
+  }
+}

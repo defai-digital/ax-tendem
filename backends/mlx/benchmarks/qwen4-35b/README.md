@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+The buffered CLI supports verified single-token copying with the standalone target or the independent 1.5 MiB feature student. [Build, usage and eight-task crossover](prefix-copy-cli.md)
+
 On a held-out set of four topics in twelve languages, fitting the native Qwen MTP at 384 routed expert channels saved 125 verification rounds per pass relative to width 256. The wider checkpoint produced 47.42 tokens/s and direct decoding produced 48.85 on the M2 Ultra. [Width, precision and memory study](compact-width.md)
 
 Giving the independent drafter access to Qwen4's four pre-mixer residual streams reduced verifier rounds on all four short evaluation panels. On M2 Ultra it remained 6.19–8.32% slower than direct decoding. [Input ablation, timing and verifier cost](feature-streams.md)

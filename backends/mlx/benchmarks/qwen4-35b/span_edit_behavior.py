@@ -11,7 +11,7 @@ from repository_edits import reference_ast
 from tokenizers import Tokenizer
 
 
-# These two observed alternative ASTs were reviewed after decoding.
+# Observed alternative ASTs were reviewed after decoding.
 # Only pinned references or these locally constructed functions are executed.
 def implementation(case, decoded):
     reference = case["expected"]
@@ -26,17 +26,28 @@ def implementation(case, decoded):
             "    if size <= 0:\n        return []\n    pages = []",
             "    pages = []\n    if size <= 0:\n        return pages",
         )
+    elif case["id"] == "columns_for":
+        alternate = reference.replace("return columns[:-1]", "return columns[:-1][:]")
+    elif case["id"] == "queue_batches":
+        alternate = reference.replace(
+            "    if limit <= 0:\n        return []\n", ""
+        ).replace(
+            "    batches = []",
+            "    if not items or limit <= 0:\n        return []\n    batches = []",
+        )
     else:
         return None
     return alternate if reference_ast(decoded, alternate) else None
 
 
-def run(directory, tokenizer, output):
+def run(directory, tokenizer, output, *, gated=False):
     from compact_mtp import digest
     from prompt_span_confirmation import PANEL, SOURCE
     from repository_edits import TOKENIZER
 
-    check_fixtures()
+    if gated:
+        from gated_prompt_spans import PANEL, SOURCE
+    check_fixtures(SOURCE, PANEL)
     summary = json.loads((directory / "summary.json").read_bytes())
     if summary["panel_sha256"] != PANEL or digest(tokenizer) != TOKENIZER:
         raise ValueError("unexpected confirmation inputs")
@@ -76,4 +87,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for n in ("directory", "tokenizer", "output"):
         p.add_argument("--" + n, type=Path, required=True)
+    p.add_argument(
+        "--gated", action="store_true", help="check the eight-edit gated-span panel"
+    )
     run(**vars(p.parse_args()))

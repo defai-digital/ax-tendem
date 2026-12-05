@@ -1,0 +1,208 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -364,6 +364,9 @@
+     }
+ }
+
++/// Cross-fitted eligibility mask shared by released copy routes.
++pub const RELEASED_COPY_MASK: u8 = 234;
++
+ /// Request-local copy proposals with singleton target steps on abstention.
+ pub struct TargetCopyProbe {
+     target: Qwen4ExpWeights,
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -9,7 +9,7 @@
+     },
+     native_mtp_probe::NativeMtpStats,
+     qwen4_moe::{Qwen4MoeRequest, greedy_id},
+-    weights::qwen4_exp::{Qwen4ExpTargetSchedule, Qwen4ExpWeights, load_with_schedule_admission},
++    weights::qwen4_exp::{Qwen4ExpTargetSchedule, Qwen4ExpWeights, Qwen4ExpMtpVerifierSelection, load_with_verifier_admission},
+ };
+ use ax_engine_core::NativeModelArtifacts;
+ use mlx_sys::{MlxArray, MlxDtype, add, astype, concatenate, matmul, rms_norm, slice, try_eval};
+@@ -33,7 +33,7 @@
+
+ impl FeatureStudent {
+     pub fn open(root: &Path, bundle: &Path, token_fit: bool) -> Result<Self, String> {
+-        Self::open_selected(root, bundle, token_fit, None)
++        Self::open_selected(root, bundle, token_fit, None, false)
+     }
+
+     pub fn open_pair(
+@@ -41,7 +41,15 @@
+         bundle: &Path,
+         mode: crate::native_mtp_probe::PairMode,
+     ) -> Result<Self, String> {
+-        Self::open_selected(root, bundle, true, Some(mode))
++        Self::open_selected(root, bundle, true, Some(mode), false)
++    }
++
++    /// Released independent 1.5 MiB student and its cross-fitted copy policy.
++    pub fn open_released_copy(root: &Path, bundle: &Path) -> Result<Self, String> {
++        let mut model = Self::open_selected(root, bundle, true,
++            Some(crate::native_mtp_probe::PairMode::Conditional12), true)?;
++        model.set_copy_mask(crate::native_mtp_probe::RELEASED_COPY_MASK);
++        Ok(model)
+     }
+
+     fn open_selected(
+@@ -49,6 +57,7 @@
+         bundle: &Path,
+         token_fit: bool,
+         pair: Option<crate::native_mtp_probe::PairMode>,
++        released: bool,
+     ) -> Result<Self, String> {
+         let meta: serde_json::Value = serde_json::from_slice(
+             &std::fs::read(bundle.join("student.json")).map_err(|e| e.to_string())?,
+@@ -57,6 +66,10 @@
+         let arm = if token_fit { "token_fit" } else { "joint" };
+         let checkpoint = bundle.join(format!("{arm}.safetensors"));
+         let index = "015a6456b0b0b5bbc7ec9ede9f9e3b4134931dd5b4dd7121174de62a7e09306d";
++        let weight_hash = file_hash(&checkpoint)?;
++        if released && weight_hash != "9f12228d6b4e5139e60afe5f54421267225117ce9a3b66f6b273d4b1b54cbbb8" {
++            return Err("unexpected released copy student weights".into());
++        }
+         if meta["schema"] != "ax-tendem.feature-student.v1"
+             || meta["rank"] != 128
+             || meta["head_shard"]
+@@ -65,7 +78,7 @@
+             || file_hash(&root.join("model.safetensors.index.json"))? != index
+             || file_hash(&root.join("axquant_manifest.json"))?
+                 != "b182d7c266fe7bccfc7e4a8ea3331de7a1cfe30795404152b7f1f170842fadd0"
+-            || meta["weights"][arm] != file_hash(&checkpoint)?
++            || meta["weights"][arm] != weight_hash
+         {
+             return Err("unexpected feature student or target".into());
+         }
+@@ -83,13 +96,14 @@
+         let decoder = weight("decoder", &[128, 2048])?;
+         let bias = weight("bias", &[2048])?;
+         let artifacts = NativeModelArtifacts::open_qwen4_35b(root).map_err(|e| e.to_string())?;
+-        let mut target = load_with_schedule_admission(
++        let mut target = load_with_verifier_admission(
+             root,
+             artifacts.manifest(),
+             stream_experts_mode_checked().map_err(|e| e.to_string())?,
+             expert_layer_budget(),
+             Some(ExpertQuantizationMode::Mxfp4),
+             None,
++            released.then_some(Qwen4ExpMtpVerifierSelection::Batched),
+         )
+         .map_err(|e| e.to_string())?;
+         if !matches!(
+@@ -97,7 +111,7 @@
+             (Qwen4ExpTargetSchedule::CanonicalSingleton, false)
+                 | (Qwen4ExpTargetSchedule::LegacyBatched, true)
+         ) {
+-            return Err("unexpected feature student verification schedule".into());
++            return Err(format!("unexpected feature student verification schedule: {:?}", target.target_schedule));
+         }
+         target.pair_mode = pair;
+         Ok(Self {
+--- a/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
+@@ -2,7 +2,7 @@
+ use ax_engine_mlx::qwen4_moe::{Qwen4MoeRequest, Qwen4MoeSession};
+ use std::{io::Read, path::Path, process::ExitCode};
+
+-const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR]] < request.json";
++const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR]] < request.json";
+
+ enum Route<'a> {
+     Explicit {
+@@ -11,7 +11,7 @@
+     },
+     Try {
+         primary: &'static str,
+-        draft: &'a Path,
++        primary_dir: &'a Path,
+         public: Option<&'a Path>,
+     },
+ }
+@@ -61,8 +61,24 @@
+             root,
+             Route::Try {
+                 primary: "evolution",
+-                draft: Path::new(draft),
++                primary_dir: Path::new(draft),
+                 public: Some(Path::new(public)),
++            },
++        ),
++        [root, flag, public @ ..] if flag == "--try-prefix-copy" && public.len() <= 1 => (
++            root,
++            Route::Try {
++                primary: "prefix-copy",
++                primary_dir: Path::new(root),
++                public: public.first().map(Path::new),
++            },
++        ),
++        [root, flag, student, public @ ..] if flag == "--try-feature-copy" && public.len() <= 1 => (
++            root,
++            Route::Try {
++                primary: "feature-copy",
++                primary_dir: Path::new(student),
++                public: public.first().map(Path::new),
+             },
+         ),
+         [root, flag, bundle, public @ ..]
+@@ -75,7 +91,7 @@
+                     Some("--try-prepacked-mtp") => "prepacked-mtp",
+                     _ => "compact-mtp",
+                 },
+-                draft: Path::new(bundle),
++                primary_dir: Path::new(bundle),
+                 public: public.first().map(Path::new),
+             },
+         ),
+@@ -98,7 +114,7 @@
+         Route::Explicit { draft, spec } => generate(root, draft, spec, &request, None)?,
+         Route::Try {
+             primary,
+-            draft,
++            primary_dir,
+             public,
+         } => {
+             let (route, mut result) = try_routes(
+@@ -106,15 +122,29 @@
+                 primary,
+                 public.is_some(),
+                 |route| {
++                    if route == "prefix-copy" || route == "feature-copy" {
++                        let (ids, stats) = if route == "prefix-copy" {
++                            use ax_engine_mlx::native_mtp_probe::{TargetCopyProbe, RELEASED_COPY_MASK};
++                            TargetCopyProbe::open(primary_dir, RELEASED_COPY_MASK)?.generate(&request)?
++                        } else {
++                            ax_engine_mlx::feature_student_probe::FeatureStudent::open_released_copy(root, primary_dir)?
++                                .generate(&request)?
++                        };
++                        let draft = serde_json::json!({
++                            "rounds": stats.rounds, "proposed": stats.proposed,
++                            "copied": stats.copied, "accepted": stats.accepted,
++                        });
++                        return Ok(serde_json::json!({"token_ids": ids, "draft": draft}));
++                    }
+                     if matches!(route, "compact-mtp" | "prepacked-mtp" | "mtp-512-affine4") {
+                         use ax_engine_mlx::native_mtp_probe::NativeMtpProbe;
+                         let model = if route == "compact-mtp" {
+-                            NativeMtpProbe::open_released_compact(root, draft)?
++                            NativeMtpProbe::open_released_compact(root, primary_dir)?
+                         } else {
+                             let mut model = if route == "mtp-512-affine4" {
+-                                NativeMtpProbe::open_original_affine4(root, draft)?
++                                NativeMtpProbe::open_original_affine4(root, primary_dir)?
+                             } else {
+-                                NativeMtpProbe::open_prepacked_width384(root, draft)?
++                                NativeMtpProbe::open_prepacked_width384(root, primary_dir)?
+                             };
+                             model.quantize_draft_readout(4)?;
+                             model.share_prompt_projections();
+@@ -124,7 +154,7 @@
+                         return Ok(serde_json::json!({"token_ids": ids, "mtp": stats}));
+                     }
+                     let dir = match route {
+-                        "evolution" => Some(draft),
++                        "evolution" => Some(primary_dir),
+                         "public" => public,
+                         _ => None,
+                     };
