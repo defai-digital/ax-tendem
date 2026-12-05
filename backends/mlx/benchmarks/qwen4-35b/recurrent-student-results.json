@@ -1,0 +1,1305 @@
+{
+  "training": {
+    "requests": 96,
+    "transitions": 2967,
+    "panels": {
+      "validation": {
+        "parent": {
+          "rounds": 272,
+          "proposed": 264,
+          "accepted": 100,
+          "copied": 65,
+          "copy_accepted": 28
+        },
+        "reset-7351": {
+          "rounds": 274,
+          "proposed": 266,
+          "accepted": 98,
+          "copied": 66,
+          "copy_accepted": 28
+        },
+        "carry-7351": {
+          "rounds": 271,
+          "proposed": 263,
+          "accepted": 101,
+          "copied": 65,
+          "copy_accepted": 28
+        },
+        "clear-7351": {
+          "rounds": 275,
+          "proposed": 267,
+          "accepted": 97,
+          "copied": 66,
+          "copy_accepted": 28
+        },
+        "reset-7352": {
+          "rounds": 275,
+          "proposed": 267,
+          "accepted": 97,
+          "copied": 66,
+          "copy_accepted": 28
+        },
+        "carry-7352": {
+          "rounds": 272,
+          "proposed": 264,
+          "accepted": 100,
+          "copied": 66,
+          "copy_accepted": 28
+        },
+        "clear-7352": {
+          "rounds": 274,
+          "proposed": 266,
+          "accepted": 98,
+          "copied": 66,
+          "copy_accepted": 28
+        }
+      },
+      "confirmation": {
+        "parent": {
+          "rounds": 294,
+          "proposed": 284,
+          "accepted": 78,
+          "copied": 55,
+          "copy_accepted": 19
+        },
+        "reset-7351": {
+          "rounds": 296,
+          "proposed": 286,
+          "accepted": 76,
+          "copied": 56,
+          "copy_accepted": 19
+        },
+        "carry-7351": {
+          "rounds": 294,
+          "proposed": 284,
+          "accepted": 78,
+          "copied": 55,
+          "copy_accepted": 19
+        },
+        "clear-7351": {
+          "rounds": 294,
+          "proposed": 284,
+          "accepted": 78,
+          "copied": 55,
+          "copy_accepted": 19
+        },
+        "reset-7352": {
+          "rounds": 294,
+          "proposed": 284,
+          "accepted": 78,
+          "copied": 56,
+          "copy_accepted": 19
+        },
+        "carry-7352": {
+          "rounds": 297,
+          "proposed": 287,
+          "accepted": 75,
+          "copied": 57,
+          "copy_accepted": 19
+        },
+        "clear-7352": {
+          "rounds": 295,
+          "proposed": 285,
+          "accepted": 77,
+          "copied": 56,
+          "copy_accepted": 19
+        }
+      },
+      "evolution-panel": {
+        "parent": {
+          "rounds": 375,
+          "proposed": 368,
+          "accepted": 116,
+          "copied": 119,
+          "copy_accepted": 58
+        },
+        "reset-7351": {
+          "rounds": 373,
+          "proposed": 366,
+          "accepted": 118,
+          "copied": 117,
+          "copy_accepted": 58
+        },
+        "carry-7351": {
+          "rounds": 374,
+          "proposed": 367,
+          "accepted": 117,
+          "copied": 118,
+          "copy_accepted": 58
+        },
+        "clear-7351": {
+          "rounds": 374,
+          "proposed": 367,
+          "accepted": 117,
+          "copied": 117,
+          "copy_accepted": 58
+        },
+        "reset-7352": {
+          "rounds": 374,
+          "proposed": 367,
+          "accepted": 117,
+          "copied": 117,
+          "copy_accepted": 59
+        },
+        "carry-7352": {
+          "rounds": 374,
+          "proposed": 367,
+          "accepted": 117,
+          "copied": 117,
+          "copy_accepted": 59
+        },
+        "clear-7352": {
+          "rounds": 375,
+          "proposed": 368,
+          "accepted": 116,
+          "copied": 118,
+          "copy_accepted": 59
+        }
+      },
+      "ranked-head-holdout": {
+        "parent": {
+          "rounds": 769,
+          "proposed": 741,
+          "accepted": 326,
+          "copied": 297,
+          "copy_accepted": 208
+        },
+        "reset-7351": {
+          "rounds": 767,
+          "proposed": 739,
+          "accepted": 328,
+          "copied": 296,
+          "copy_accepted": 208
+        },
+        "carry-7351": {
+          "rounds": 768,
+          "proposed": 740,
+          "accepted": 327,
+          "copied": 296,
+          "copy_accepted": 208
+        },
+        "clear-7351": {
+          "rounds": 770,
+          "proposed": 742,
+          "accepted": 325,
+          "copied": 296,
+          "copy_accepted": 208
+        },
+        "reset-7352": {
+          "rounds": 770,
+          "proposed": 742,
+          "accepted": 325,
+          "copied": 298,
+          "copy_accepted": 208
+        },
+        "carry-7352": {
+          "rounds": 769,
+          "proposed": 741,
+          "accepted": 326,
+          "copied": 296,
+          "copy_accepted": 208
+        },
+        "clear-7352": {
+          "rounds": 769,
+          "proposed": 741,
+          "accepted": 326,
+          "copied": 296,
+          "copy_accepted": 208
+        }
+      }
+    },
+    "winner": "carry-7351"
+  },
+  "serving": {
+    "engine": "db691a22bf3266a387aeb55ec4a2e094cbe29056214f76cdca5b4f1d3b0cb5b9",
+    "alternate_binaries": {},
+    "launch_order": [
+      "direct",
+      "reset",
+      "carry",
+      "mtp",
+      "clear",
+      "copy",
+      "parent",
+      "parent",
+      "copy",
+      "clear",
+      "mtp",
+      "carry",
+      "reset",
+      "direct"
+    ],
+    "peak_rss_bytes": {
+      "direct": [
+        25424216064,
+        25424347136
+      ],
+      "reset": [
+        25425821696,
+        25425625088
+      ],
+      "carry": [
+        25426477056,
+        25426149376
+      ],
+      "mtp": [
+        25424281600,
+        25424183296
+      ],
+      "clear": [
+        25425510400,
+        25425739776
+      ],
+      "copy": [
+        25424232448,
+        25424625664
+      ],
+      "parent": [
+        25425838080,
+        25425739776
+      ]
+    },
+    "peak_footprint_bytes": {
+      "direct": [
+        24303353528,
+        24244059904
+      ],
+      "reset": [
+        24344903352,
+        24277139248
+      ],
+      "carry": [
+        24349261760,
+        24279990040
+      ],
+      "mtp": [
+        25673842912,
+        25613861160
+      ],
+      "clear": [
+        24337743664,
+        24288100120
+      ],
+      "copy": [
+        24333516688,
+        24283332352
+      ],
+      "parent": [
+        24349491016,
+        24277909248
+      ]
+    },
+    "panels": {
+      "function-transfer": {
+        "prompts": 6,
+        "direct_stream_sha256": "76dd99b8492ccf2f77ce206ed9048f1d68f756ee71c01e3c31f23fb7c5e291cf",
+        "arms": {
+          "direct": {
+            "tokens_per_second": 46.995451538377445,
+            "tps_by_launch": [
+              47.04269686755164,
+              46.948301011661044
+            ],
+            "tokens_by_launch": [
+              484,
+              484
+            ],
+            "p50_p95_request_ms": [
+              1682.3077495,
+              2547.8869583
+            ],
+            "exact_direct": [
+              6,
+              6
+            ],
+            "at_cap": [
+              1,
+              1
+            ]
+          },
+          "reset": {
+            "tokens_per_second": 38.02863267368435,
+            "tps_by_launch": [
+              37.293904342487956,
+              38.79289261798361
+            ],
+            "tokens_by_launch": [
+              484,
+              484
+            ],
+            "p50_p95_request_ms": [
+              1980.0958755000001,
+              3276.0179961999997
+            ],
+            "exact_direct": [
+              6,
+              6
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                94,
+                94
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                126,
+                126
+              ],
+              "draft_us": [
+                530631,
+                527190
+              ],
+              "proposed": [
+                388,
+                388
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                389,
+                389
+              ],
+              "verify_us": [
+                10589804,
+                10088090
+              ]
+            }
+          },
+          "carry": {
+            "tokens_per_second": 38.54838183311135,
+            "tps_by_launch": [
+              38.731952934757274,
+              38.36654260326692
+            ],
+            "tokens_by_launch": [
+              484,
+              484
+            ],
+            "p50_p95_request_ms": [
+              1985.4424995,
+              3216.31837485
+            ],
+            "exact_direct": [
+              6,
+              6
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                96,
+                96
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                125,
+                125
+              ],
+              "draft_us": [
+                555250,
+                559563
+              ],
+              "proposed": [
+                386,
+                386
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                387,
+                387
+              ],
+              "verify_us": [
+                10082812,
+                10200389
+              ]
+            }
+          },
+          "mtp": {
+            "tokens_per_second": 50.677241276076806,
+            "tps_by_launch": [
+              50.628091247497984,
+              50.72648682762432
+            ],
+            "tokens_by_launch": [
+              484,
+              484
+            ],
+            "p50_p95_request_ms": [
+              1550.605,
+              2384.6270873500002
+            ],
+            "exact_direct": [
+              6,
+              6
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                238,
+                238
+              ],
+              "accepted_verify_us": [
+                7052236,
+                7032329
+              ],
+              "draft_us": [
+                497868,
+                495212
+              ],
+              "proposed": [
+                245,
+                245
+              ],
+              "rejected_verify_us": [
+                177866,
+                173849
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                245,
+                245
+              ],
+              "verify_us": [
+                7230102,
+                7206178
+              ]
+            }
+          },
+          "clear": {
+            "tokens_per_second": 38.73782650160909,
+            "tps_by_launch": [
+              38.78492570810346,
+              38.690841547990146
+            ],
+            "tokens_by_launch": [
+              484,
+              484
+            ],
+            "p50_p95_request_ms": [
+              1944.6320420000002,
+              3171.12686265
+            ],
+            "exact_direct": [
+              6,
+              6
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                95,
+                95
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                126,
+                126
+              ],
+              "draft_us": [
+                530901,
+                527708
+              ],
+              "proposed": [
+                387,
+                387
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                388,
+                388
+              ],
+              "verify_us": [
+                10098122,
+                10130565
+              ]
+            }
+          },
+          "copy": {
+            "tokens_per_second": 44.01620588468189,
+            "tps_by_launch": [
+              44.01906942903615,
+              44.013342712864024
+            ],
+            "tokens_by_launch": [
+              484,
+              484
+            ],
+            "p50_p95_request_ms": [
+              1766.7455835,
+              2729.1785643999997
+            ],
+            "exact_direct": [
+              6,
+              6
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                38,
+                38
+              ],
+              "accepted_verify_us": [
+                1126758,
+                1131830
+              ],
+              "copied": [
+                132,
+                132
+              ],
+              "draft_us": [
+                285,
+                281
+              ],
+              "proposed": [
+                132,
+                132
+              ],
+              "rejected_verify_us": [
+                2334220,
+                2336533
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                445,
+                445
+              ],
+              "verify_us": [
+                9172467,
+                9175434
+              ]
+            }
+          },
+          "parent": {
+            "tokens_per_second": 38.83429924386764,
+            "tps_by_launch": [
+              38.750703084169956,
+              38.91825686416954
+            ],
+            "tokens_by_launch": [
+              484,
+              484
+            ],
+            "p50_p95_request_ms": [
+              1952.880021,
+              3212.0273356
+            ],
+            "exact_direct": [
+              6,
+              6
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                94,
+                94
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                126,
+                126
+              ],
+              "draft_us": [
+                522112,
+                521054
+              ],
+              "proposed": [
+                388,
+                388
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                389,
+                389
+              ],
+              "verify_us": [
+                10123059,
+                10066443
+              ]
+            }
+          }
+        },
+        "comparisons": {
+          "carry_vs_reset": {
+            "pct": 1.3667311256937875,
+            "paired_95_pct": [
+              0.2500635842415999,
+              2.2065979589006357
+            ]
+          },
+          "carry_vs_clear": {
+            "pct": -0.48904310232757986,
+            "paired_95_pct": [
+              -1.5386139566199497,
+              0.7796019564232815
+            ]
+          },
+          "carry_vs_parent": {
+            "pct": -0.7362496976212052,
+            "paired_95_pct": [
+              -1.213998948829953,
+              -0.35855562012899744
+            ]
+          },
+          "carry_vs_mtp": {
+            "pct": -23.93354321891852,
+            "paired_95_pct": [
+              -25.632532963799715,
+              -21.602122027216076
+            ]
+          },
+          "carry_vs_copy": {
+            "pct": -12.42229751899947,
+            "paired_95_pct": [
+              -14.056506842138239,
+              -10.343045423842112
+            ]
+          },
+          "carry_vs_direct": {
+            "pct": -17.97422820454878,
+            "paired_95_pct": [
+              -19.955894983243695,
+              -15.159539250915754
+            ]
+          }
+        }
+      },
+      "gated-span-edits": {
+        "prompts": 8,
+        "direct_stream_sha256": "f60ab85906e71f5fed00bf02fb4d0f120495e92d5de4f32216f26e1d327db0fb",
+        "arms": {
+          "direct": {
+            "tokens_per_second": 41.8430548309842,
+            "tps_by_launch": [
+              41.934972402611585,
+              41.75153932765067
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1202.4728335,
+              2555.06147875
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ]
+          },
+          "reset": {
+            "tokens_per_second": 40.14782900531387,
+            "tps_by_launch": [
+              39.870176244675726,
+              40.42937598883585
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1118.9644375,
+              3165.77413525
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                152,
+                152
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                173,
+                173
+              ],
+              "draft_us": [
+                244989,
+                241543
+              ],
+              "proposed": [
+                293,
+                293
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                293,
+                293
+              ],
+              "verify_us": [
+                8128857,
+                7975531
+              ]
+            }
+          },
+          "carry": {
+            "tokens_per_second": 40.02371247741093,
+            "tps_by_launch": [
+              40.090590499672956,
+              39.95705721171332
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1124.7864165,
+              3198.3998850000003
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                152,
+                152
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                173,
+                173
+              ],
+              "draft_us": [
+                276104,
+                275132
+              ],
+              "proposed": [
+                293,
+                293
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                293,
+                293
+              ],
+              "verify_us": [
+                8028893,
+                8067426
+              ]
+            }
+          },
+          "mtp": {
+            "tokens_per_second": 44.3799161083381,
+            "tps_by_launch": [
+              44.35077175617714,
+              44.40909878911255
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1114.122209,
+              2460.03817675
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                216,
+                216
+              ],
+              "accepted_verify_us": [
+                6443962,
+                6429552
+              ],
+              "draft_us": [
+                476870,
+                469523
+              ],
+              "proposed": [
+                228,
+                228
+              ],
+              "rejected_verify_us": [
+                300947,
+                296045
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                229,
+                229
+              ],
+              "verify_us": [
+                6763023,
+                6743615
+              ]
+            }
+          },
+          "clear": {
+            "tokens_per_second": 40.24994871787651,
+            "tps_by_launch": [
+              40.18501534983522,
+              40.31509227204289
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1117.523479,
+              3169.143813
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                152,
+                152
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                173,
+                173
+              ],
+              "draft_us": [
+                245003,
+                242420
+              ],
+              "proposed": [
+                293,
+                293
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                293,
+                293
+              ],
+              "verify_us": [
+                8036103,
+                8015337
+              ]
+            }
+          },
+          "copy": {
+            "tokens_per_second": 43.265670237016906,
+            "tps_by_launch": [
+              42.99957413000035,
+              43.53508023943562
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1085.770708,
+              2698.31239575
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                135,
+                135
+              ],
+              "accepted_verify_us": [
+                4066574,
+                3994477
+              ],
+              "copied": [
+                177,
+                177
+              ],
+              "draft_us": [
+                178,
+                173
+              ],
+              "proposed": [
+                177,
+                177
+              ],
+              "rejected_verify_us": [
+                1058761,
+                1040025
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                310,
+                310
+              ],
+              "verify_us": [
+                7557070,
+                7453620
+              ]
+            }
+          },
+          "parent": {
+            "tokens_per_second": 40.446936992357735,
+            "tps_by_launch": [
+              40.52609673956021,
+              40.36808588822857
+            ],
+            "tokens_by_launch": [
+              446,
+              446
+            ],
+            "p50_p95_request_ms": [
+              1114.575813,
+              3154.14606275
+            ],
+            "exact_direct": [
+              8,
+              8
+            ],
+            "at_cap": [
+              1,
+              1
+            ],
+            "counts_by_launch": {
+              "accepted": [
+                153,
+                153
+              ],
+              "accepted_verify_us": [
+                0,
+                0
+              ],
+              "copied": [
+                173,
+                173
+              ],
+              "draft_us": [
+                237559,
+                239655
+              ],
+              "proposed": [
+                292,
+                292
+              ],
+              "rejected_verify_us": [
+                0,
+                0
+              ],
+              "rejection_us": [
+                0,
+                0
+              ],
+              "rounds": [
+                292,
+                292
+              ],
+              "verify_us": [
+                7956627,
+                8008940
+              ]
+            }
+          }
+        },
+        "comparisons": {
+          "carry_vs_reset": {
+            "pct": -0.30914879080140567,
+            "paired_95_pct": [
+              -0.8044993001000444,
+              0.399378077554724
+            ]
+          },
+          "carry_vs_clear": {
+            "pct": -0.5620783322019318,
+            "paired_95_pct": [
+              -1.0230694218945735,
+              0.09836741775899327
+            ]
+          },
+          "carry_vs_parent": {
+            "pct": -1.0463697536027716,
+            "paired_95_pct": [
+              -1.2905664479741135,
+              -0.723507136079371
+            ]
+          },
+          "carry_vs_mtp": {
+            "pct": -9.815709476090529,
+            "paired_95_pct": [
+              -16.317874087701853,
+              -3.6397873734799635
+            ]
+          },
+          "carry_vs_copy": {
+            "pct": -7.49314119449892,
+            "paired_95_pct": [
+              -11.647738528049222,
+              -3.747899732062032
+            ]
+          },
+          "carry_vs_direct": {
+            "pct": -4.348015126816385,
+            "paired_95_pct": [
+              -12.660470630048692,
+              3.5940889433244916
+            ]
+          }
+        }
+      }
+    },
+    "raw_sha256": {
+      "0-direct.json": "23e3314e8b381df569231b342857b10d353985a70846269f3c61a0ebdfaef550",
+      "1-reset.json": "662132ba72eabe00acd545eb134ebc6191231de5bae9b228ce41a43501d11324",
+      "10-mtp.json": "1fd10e9ffb90efb9081e488c696e91621a55a2647b03fde966e3ea39eb40e884",
+      "11-carry.json": "98c4caea084361734c50ea7449070496d6ca3dba9bb82a4fd7c9b7fc99608b18",
+      "12-reset.json": "64373e9dccd9a175a9b452549cb8f84bfad2e2e6f2614968714d74ed3d2e3aa1",
+      "13-direct.json": "d94261485dedf816f30836de8f6070f3aab14c77941874d74bb46f46a34c079d",
+      "2-carry.json": "fd6d82792a8aa37eb0a8a8455f97469c07c401fb2ce0978ba90645db6195489f",
+      "3-mtp.json": "a6e74a09a51bcb0362ca2006afecd3ee7ad2f3445b1c4c4fd8c968bb83ac36ec",
+      "4-clear.json": "ba29590d330b17d86dd63b73be3e520e641a997ed71964d927ef4ec94cd4bfeb",
+      "5-copy.json": "f390d6b5892df00316cf2c72568173c73149d38980ce6fb6754bc5eff4764c13",
+      "6-parent.json": "eb9848f05899f37b9a5b29d77c4593649530ce09fc9a68daa5a8092b5623f89a",
+      "7-parent.json": "c0b4568b6647edbca70e45dfde9787712de8555527af6912a1abe7325cd2b24d",
+      "8-copy.json": "a940e167ce35aed98663ca52568a654a9b1ad324737dff90c6abb770354ab853",
+      "9-clear.json": "40eab0b95bf41da9a5c924d1961394d8714aa14cbbb1de6b92bf8875a216a3b5",
+      "plan.json": "4e0b7ab63665a65bd46c89962164c0afb49c255724e81926ef0ef5d21d5e3a67"
+    }
+  },
+  "audit": {
+    "engine": "e3518f42a826233ebd8077abc0d42c4e0b5262d895be2af87ea2fe243c92559a",
+    "requests": 22,
+    "counts": {
+      "rounds": 388,
+      "state_checks": 518,
+      "logit_checks": 263,
+      "copied": 115,
+      "proposed": 378,
+      "accepted": 145,
+      "student_miss": 176,
+      "student_hit": 87,
+      "accepted_state_checks": 140,
+      "copy_miss": 57,
+      "copy_hit": 58
+    },
+    "offline_nominations": {
+      "positions": 372,
+      "matched": 372
+    },
+    "sha256": "36dd51603b4f11abe2ccb1d7807aace31ce126e8bd0134f7283cb78915472105"
+  },
+  "function_quality": {
+    "transfer-event-pairs": {
+      "fenced": true,
+      "complete_function": true,
+      "raw_function": false,
+      "reviewed": true,
+      "examples": [
+        true,
+        true,
+        true
+      ]
+    },
+    "transfer-cap-changes": {
+      "fenced": true,
+      "complete_function": true,
+      "raw_function": false,
+      "reviewed": true,
+      "examples": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "transfer-compact-seats": {
+      "fenced": true,
+      "complete_function": false,
+      "raw_function": false,
+      "reviewed": false,
+      "examples": []
+    },
+    "transfer-split-fares": {
+      "fenced": true,
+      "complete_function": true,
+      "raw_function": false,
+      "reviewed": true,
+      "examples": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "transfer-stable-badges": {
+      "fenced": true,
+      "complete_function": true,
+      "raw_function": false,
+      "reviewed": true,
+      "examples": [
+        true,
+        true,
+        true
+      ]
+    },
+    "transfer-stride-totals": {
+      "fenced": true,
+      "complete_function": true,
+      "raw_function": false,
+      "reviewed": true,
+      "examples": [
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "evidence_sha256": {
+    "audit/summary.json": "0d7af2ac0f98d5b6192b5cfd04a60961d7b21a0c537ce5e5434bcfd3ae0ad734",
+    "audit/traces.json": "36dd51603b4f11abe2ccb1d7807aace31ce126e8bd0134f7283cb78915472105",
+    "live/0-direct.json": "23e3314e8b381df569231b342857b10d353985a70846269f3c61a0ebdfaef550",
+    "live/1-reset.json": "662132ba72eabe00acd545eb134ebc6191231de5bae9b228ce41a43501d11324",
+    "live/10-mtp.json": "1fd10e9ffb90efb9081e488c696e91621a55a2647b03fde966e3ea39eb40e884",
+    "live/11-carry.json": "98c4caea084361734c50ea7449070496d6ca3dba9bb82a4fd7c9b7fc99608b18",
+    "live/12-reset.json": "64373e9dccd9a175a9b452549cb8f84bfad2e2e6f2614968714d74ed3d2e3aa1",
+    "live/13-direct.json": "d94261485dedf816f30836de8f6070f3aab14c77941874d74bb46f46a34c079d",
+    "live/2-carry.json": "fd6d82792a8aa37eb0a8a8455f97469c07c401fb2ce0978ba90645db6195489f",
+    "live/3-mtp.json": "a6e74a09a51bcb0362ca2006afecd3ee7ad2f3445b1c4c4fd8c968bb83ac36ec",
+    "live/4-clear.json": "ba29590d330b17d86dd63b73be3e520e641a997ed71964d927ef4ec94cd4bfeb",
+    "live/5-copy.json": "f390d6b5892df00316cf2c72568173c73149d38980ce6fb6754bc5eff4764c13",
+    "live/6-parent.json": "eb9848f05899f37b9a5b29d77c4593649530ce09fc9a68daa5a8092b5623f89a",
+    "live/7-parent.json": "c0b4568b6647edbca70e45dfde9787712de8555527af6912a1abe7325cd2b24d",
+    "live/8-copy.json": "a940e167ce35aed98663ca52568a654a9b1ad324737dff90c6abb770354ab853",
+    "live/9-clear.json": "40eab0b95bf41da9a5c924d1961394d8714aa14cbbb1de6b92bf8875a216a3b5",
+    "live/plan.json": "4e0b7ab63665a65bd46c89962164c0afb49c255724e81926ef0ef5d21d5e3a67",
+    "live/summary.json": "bea06feedf479e66cf932e10a1a489b2296cf13c1a1b4fdd3f9e1be838a07b2e",
+    "models/carry-7351/history.json": "447be9aa43838cb240b8d0938c963787a876b18ea7b0d16a2e28c9ff81c065e9",
+    "models/carry-7351/history.safetensors": "82d9489eafeac37eef9541d2f8a4ccc83f08986b9965217c22f3b976d415f82d",
+    "models/carry-7352/history.json": "6755c68da6f2652452b513e43a2c423879dfd0eddb7388c08576fe7f38ef2731",
+    "models/carry-7352/history.safetensors": "a80bd53794ba2540fa77ba366a14b3a2c32968d9a1b510c9324014bfe7e271d2",
+    "models/confirmation.json": "90c5e9e647b06beaacf5f71268accfc9ee32c208d7fcadc3b233732623d900f1",
+    "models/evolution-panel.json": "5203c019448f974d26f247fb16e83b4c1bce6267e85ca7e63a075e4da8c67778",
+    "models/ranked-head-holdout.json": "2230d9a0a724b0888670ee75f0cd55abaeb5a745ce57dc13984c81d142d85a6b",
+    "models/reset-7351/history.json": "bf2d0c672a39fb10ac79b4e270ddfb6a928a4fad820630f0b410eb51d71f06d1",
+    "models/reset-7351/history.safetensors": "6db14f9ebbadfacd2b52da26481a45babcfe8451f30e9b271f8d0759e08bb6fb",
+    "models/reset-7352/history.json": "3ced51d3b61686680f7afa492fe70e16d7df00fbb8f21615552f08ec6f2d5fec",
+    "models/reset-7352/history.safetensors": "1ef81f7d09af1e4c4a9b6c10d73b2ec77fa4e37c02b8ed65db44b6b3df958623",
+    "models/summary.json": "a6a6833bbc69695b5b935a9ed28a556e1376c77c317fd4f4c0e1b5995be57e5c",
+    "models/validation.json": "e89542f5bdd5552ee04946fab8a17a32dae21dcc6499198cf00a172f3cf19fa5",
+    "quality.json": "89d03958f2355c55eb0fe955993845230275af3e7370cd59892da4e399608b34"
+  }
+}

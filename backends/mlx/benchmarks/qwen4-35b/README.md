@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+Adding a 64-channel recurrent state to the independent feature student saved two verification rounds on six function-writing requests and reduced measured throughput by 0.74% on one M2 Ultra. [Training controls, verified histories and serving](recurrent-student.md)
+
 The independent feature student and native MTP were compared on identical direct prefixes across 31 requests. [Prediction gaps and controlled retraining](student-misses.md)
 
 The buffered CLI supports verified single-token copying with the standalone target or the independent 1.5 MiB feature student. [Build, usage and eight-task crossover](prefix-copy-cli.md)

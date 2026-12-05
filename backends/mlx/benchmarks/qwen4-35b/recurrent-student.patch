@@ -1,0 +1,203 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -17,11 +17,37 @@
+ use std::{path::Path, time::Instant};
+
+ pub struct FeatureStudent {
++    temporal: Option<TemporalHead>,
+     copy_mask: Option<u8>,
+     target: Qwen4ExpWeights,
+     encoder: MlxArray,
+     decoder: MlxArray,
+     bias: MlxArray,
++}
++
++/// The live state is request-local. The weights are shared across requests.
++struct TemporalHead {
++    input: MlxArray,
++    previous: MlxArray,
++    bias: MlxArray,
++    readout: MlxArray,
++    carry: bool,
++}
++
++impl TemporalHead {
++    fn advance(&self, coord: &MlxArray, previous: Option<&MlxArray>) -> MlxArray {
++        use mlx_sys::{multiply, sigmoid, subtract, tanh};
++        let mut parts = add(&matmul(coord, &self.input, None), &self.bias, None);
++        if let Some(h) = previous {
++            parts = add(&parts, &matmul(h, &self.previous, None), None);
++        }
++        let candidate = tanh(&slice(&parts, &[0,0,0], &[1,1,64], &[1,1,1], None), None);
++        let gate = sigmoid(&slice(&parts, &[0,0,64], &[1,1,128], &[1,1,1], None), None);
++        match previous {
++            Some(h) => add(&candidate, &multiply(&gate, &subtract(h, &candidate, None), None), None),
++            None => subtract(&candidate, &multiply(&gate, &candidate, None), None),
++        }
++    }
+ }
+
+ fn file_hash(path: &Path) -> Result<String, String> {
+@@ -101,6 +127,7 @@
+         }
+         target.pair_mode = pair;
+         Ok(Self {
++            temporal: None,
+             copy_mask: None,
+             target,
+             encoder,
+@@ -109,6 +136,36 @@
+         })
+     }
+
++    pub fn open_history(root: &Path, parent: &Path, bundle: &Path, clear: bool) -> Result<Self, String> {
++        let hash = "9f12228d6b4e5139e60afe5f54421267225117ce9a3b66f6b273d4b1b54cbbb8";
++        let path = bundle.join("history.safetensors");
++        let meta: serde_json::Value = serde_json::from_slice(
++            &std::fs::read(bundle.join("history.json")).map_err(|e| e.to_string())?
++        ).map_err(|e| e.to_string())?;
++        let carry = meta["carry"].as_bool().ok_or("expected boolean carry")?;
++        if meta["schema"] != "ax-tendem.qwen4-feature-history.v1" || meta["width"] != 64
++            || meta["parent"] != hash || file_hash(&parent.join("token_fit.safetensors"))? != hash
++            || meta["weights"] != file_hash(&path)? {
++            return Err("history checkpoint or parent mismatch".into());
++        }
++        let mut arrays = mlx_sys::load_safetensors(&path, None)?;
++        let mut load = |name: &str, shape: &[i32]| -> Result<MlxArray, String> {
++            let a = arrays.remove(name).ok_or_else(|| format!("missing {name}"))?;
++            if a.dtype()!=MlxDtype::Bfloat16 || a.shape()!=shape {
++                return Err(format!("invalid history weight {name}"));
++            }
++            let a = astype(&a, MlxDtype::Float32, None);
++            Ok(if shape.len()==2 { mlx_sys::transpose(&a,&[1,0],None) } else { a })
++        };
++        let temporal = TemporalHead { input: load("input.weight",&[128,128])?,
++            previous: load("previous.weight",&[128,64])?, bias: load("input.bias",&[128])?,
++            readout: load("readout.weight",&[128,64])?, carry: carry && !clear };
++        let mut model=Self::open_pair(root,parent,crate::native_mtp_probe::PairMode::Conditional12)?;
++        model.set_copy_mask(234);
++        model.temporal=Some(temporal);
++        Ok(model)
++    }
++
+     pub fn set_copy_mask(&mut self, mask: u8) {
+         self.copy_mask = Some(mask);
+     }
+@@ -124,6 +181,10 @@
+     }
+
+     fn draft_logits(&self, hidden: &MlxArray, anchor: u32) -> MlxArray {
++        self.coordinate_logits(&self.coordinates(hidden, anchor))
++    }
++
++    fn coordinates(&self, hidden: &MlxArray, anchor: u32) -> MlxArray {
+         let rows = hidden.shape()[1];
+         let last = slice(
+             hidden,
+@@ -140,14 +201,35 @@
+         let normalize =
+             |x: &MlxArray| rms_norm(&astype(x, MlxDtype::Float32, None), None, 1e-6, None);
+         let x = concatenate(&[&normalize(&last), &normalize(&embed)], 2, None);
+-        let mid = matmul(&x, &self.encoder, None);
++        matmul(&x, &self.encoder, None)
++    }
++
++    fn coordinate_logits(&self, mid: &MlxArray) -> MlxArray {
+         let h = astype(
+-            &add(&matmul(&mid, &self.decoder, None), &self.bias, None),
++            &add(&matmul(mid, &self.decoder, None), &self.bias, None),
+             MlxDtype::Bfloat16,
+             None,
+         );
+         let logits = qw_with_policy(&h, &self.target.lm_head, ProjectionBatchPolicy::Shared);
+         astype(&logits, MlxDtype::Float32, None)
++    }
++
++    fn history_step(&self, hidden: &MlxArray, anchor: u32, state: &mut Option<MlxArray>,
++                    needs_proposal: bool) -> Result<Option<u32>, String> {
++        let Some(head) = &self.temporal else {
++            return if needs_proposal { self.propose(hidden,anchor).map(Some) } else { Ok(None) };
++        };
++        if !head.carry && !needs_proposal { return Ok(None); }
++        let coord = self.coordinates(hidden,anchor);
++        let next = head.advance(&coord, state.as_ref());
++        let proposal = if needs_proposal {
++            let corrected = add(&coord,&matmul(&next,&head.readout,None),None);
++            let logits = self.coordinate_logits(&corrected);
++            try_eval(&[&logits]).map_err(|e| e.to_string())?;
++            Some(greedy_id(logits.data_f32())?)
++        } else { None };
++        if head.carry { *state=Some(next); }
++        Ok(proposal)
+     }
+
+     /// Score every direct anchor without feeding any student prediction to the target.
+@@ -166,11 +248,18 @@
+         let mut anchor = first;
+         let mut history = req.token_ids.clone();
+         let mut anchors = Vec::new();
++        let mut temporal_state = None;
+         for _ in 1..req.max_new_tokens {
+             if [248044, 248046].contains(&anchor) { break; }
+             history.push(anchor);
+             let copy = prefix_copy(&history, 234);
+-            let scores = self.draft_logits(&out.hidden, anchor);
++            let scores = if let Some(head) = &self.temporal {
++                let z = self.coordinates(&out.hidden, anchor);
++                let next = head.advance(&z, temporal_state.as_ref());
++                let logits = self.coordinate_logits(&add(&z,&matmul(&next,&head.readout,None),None));
++                if head.carry { temporal_state=Some(next); }
++                logits
++            } else { self.draft_logits(&out.hidden, anchor) };
+             out = forward(&[anchor], &out.state)?;
+             let gold = target_id(&out)?;
+             try_eval(&[&scores]).map_err(|e| e.to_string())?;
+@@ -205,6 +294,7 @@
+         let row = astype(&output.logits, MlxDtype::Float32, None);
+         try_eval(&[&row]).map_err(|e| e.to_string())?;
+         let mut anchor = greedy_id(row.data_f32())?;
++        let mut temporal_state = None;
+         let mut history = self.copy_mask.map(|_| req.token_ids.clone());
+         let mut ids = Vec::new();
+         let mut stats = NativeMtpStats::default();
+@@ -221,10 +311,11 @@
+                 let t = Instant::now();
+                 draft = match history.as_ref().and_then(|h| prefix_copy(h, self.copy_mask?)) {
+                     Some(id) => {
++                        self.history_step(&output.hidden, anchor, &mut temporal_state, false)?;
+                         *stats.copied.get_or_insert(0) += 1;
+                         id
+                     }
+-                    None => self.propose(&output.hidden, anchor)?,
++                    None => self.history_step(&output.hidden, anchor, &mut temporal_state, true)?.ok_or("missing proposal")?,
+                 };
+                 stats.draft_us += t.elapsed().as_micros() as u64;
+                 stats.proposed += 1;
+@@ -244,6 +335,10 @@
+                 + u64::from(step.rejection_wall_us);
+             stats.rounds += 1;
+             if step.accepted {
++                if remaining > 2 {
++                    // The intermediate hidden row represents the accepted anchor before the draft.
++                    self.history_step(&step.after_primary.hidden, draft, &mut temporal_state, false)?;
++                }
+                 ids.push(draft);
+                 if let Some(h) = history.as_mut() { h.push(draft); }
+                 stats.accepted += 1;
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -21,6 +21,14 @@
+ fn main() -> Result<(), String> {
+     let args: Vec<_> = std::env::args_os().skip(1).collect();
+     let mut session = match args.as_slice() {
++        [target, mode, parent, adapter, state] if mode == "history-copy" || mode == "history-scores" => {
++            let clear = match state.to_str() {
++                Some("trained") => false, Some("clear") => true, _ => return Err("expected trained or clear".into()),
++            };
++            let model = ax_engine_mlx::feature_student_probe::FeatureStudent::open_history(
++                Path::new(target),Path::new(parent),Path::new(adapter),clear)?;
++            if mode=="history-scores" { Session::FeatureScores(model) } else { Session::Feature(model) }
++        }
+         [target, mode, bundle] if mode == "student-scores" => Session::FeatureScores(
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_pair(
+                 Path::new(target), Path::new(bundle), PairMode::Conditional12)?),

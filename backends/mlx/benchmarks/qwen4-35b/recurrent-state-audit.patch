@@ -1,0 +1,123 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -48,6 +48,13 @@
+             None => subtract(&candidate, &multiply(&gate, &candidate, None), None),
+         }
+     }
++}
++
++fn array_hash(a: &MlxArray) -> Result<String, String> {
++    try_eval(&[a]).map_err(|e| e.to_string())?;
++    let mut hash=Sha256::new();
++    for v in a.data_f32() { hash.update(v.to_bits().to_le_bytes()); }
++    Ok(format!("{:x}",hash.finalize()))
+ }
+
+ fn file_hash(path: &Path) -> Result<String, String> {
+@@ -215,19 +222,24 @@
+     }
+
+     fn history_step(&self, hidden: &MlxArray, anchor: u32, state: &mut Option<MlxArray>,
+-                    needs_proposal: bool) -> Result<Option<u32>, String> {
++                    needs_proposal: bool, trace: Option<&mut Vec<serde_json::Value>>) -> Result<Option<u32>, String> {
+         let Some(head) = &self.temporal else {
+             return if needs_proposal { self.propose(hidden,anchor).map(Some) } else { Ok(None) };
+         };
+         if !head.carry && !needs_proposal { return Ok(None); }
+         let coord = self.coordinates(hidden,anchor);
+         let next = head.advance(&coord, state.as_ref());
++        let mut logits_hash=None;
+         let proposal = if needs_proposal {
+             let corrected = add(&coord,&matmul(&next,&head.readout,None),None);
+             let logits = self.coordinate_logits(&corrected);
+             try_eval(&[&logits]).map_err(|e| e.to_string())?;
++            if trace.is_some() { logits_hash=Some(array_hash(&logits)?); }
+             Some(greedy_id(logits.data_f32())?)
+         } else { None };
++        if let Some(rows)=trace {
++            rows.push(serde_json::json!({"anchor":anchor,"state":array_hash(&next)?,"logits":logits_hash,"proposal":proposal}));
++        }
+         if head.carry { *state=Some(next); }
+         Ok(proposal)
+     }
+@@ -271,13 +283,17 @@
+             let rank = 1 + values.iter().enumerate()
+                 .filter(|&(i, v)| *v > score || (*v == score && i < gold as usize)).count();
+             anchors.push(serde_json::json!({"anchor":anchor, "gold":gold, "best":best,
+-                "rank":rank, "margin":values[best]-runner, "copy":copy}));
++                "rank":rank, "margin":values[best]-runner, "copy":copy,
++                "state":temporal_state.as_ref().map(array_hash).transpose()?, "logits":array_hash(&scores)?}));
+             anchor = gold;
+         }
+         Ok(serde_json::json!({"first":first, "anchors":anchors}))
+     }
+
+     pub fn generate(&self, req: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
++        self.generate_trace(req,None)
++    }
++    pub fn generate_trace(&self, req: &Qwen4MoeRequest, mut trace: Option<&mut Vec<serde_json::Value>>) -> Result<(Vec<u32>, NativeMtpStats), String> {
+         req.validate()?;
+         if !req.media.is_empty() {
+             return Err("text-only student benchmark".into());
+@@ -311,11 +327,11 @@
+                 let t = Instant::now();
+                 draft = match history.as_ref().and_then(|h| prefix_copy(h, self.copy_mask?)) {
+                     Some(id) => {
+-                        self.history_step(&output.hidden, anchor, &mut temporal_state, false)?;
++                        self.history_step(&output.hidden, anchor, &mut temporal_state, false, trace.as_deref_mut())?;
+                         *stats.copied.get_or_insert(0) += 1;
+                         id
+                     }
+-                    None => self.history_step(&output.hidden, anchor, &mut temporal_state, true)?.ok_or("missing proposal")?,
++                    None => self.history_step(&output.hidden, anchor, &mut temporal_state, true, trace.as_deref_mut())?.ok_or("missing proposal")?,
+                 };
+                 stats.draft_us += t.elapsed().as_micros() as u64;
+                 stats.proposed += 1;
+@@ -337,7 +353,7 @@
+             if step.accepted {
+                 if remaining > 2 {
+                     // The intermediate hidden row represents the accepted anchor before the draft.
+-                    self.history_step(&step.after_primary.hidden, draft, &mut temporal_state, false)?;
++                    self.history_step(&step.after_primary.hidden, draft, &mut temporal_state, false, trace.as_deref_mut())?;
+                 }
+                 ids.push(draft);
+                 if let Some(h) = history.as_mut() { h.push(draft); }
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -8,6 +8,7 @@
+
+ enum Session {
+     Direct(Qwen4MoeSession),
++    FeatureTrace(ax_engine_mlx::feature_student_probe::FeatureStudent),
+     FeatureScores(ax_engine_mlx::feature_student_probe::FeatureStudent),
+     MtpScores(NativeMtpProbe),
+     Mtp(NativeMtpProbe),
+@@ -21,13 +22,13 @@
+ fn main() -> Result<(), String> {
+     let args: Vec<_> = std::env::args_os().skip(1).collect();
+     let mut session = match args.as_slice() {
+-        [target, mode, parent, adapter, state] if mode == "history-copy" || mode == "history-scores" => {
++        [target, mode, parent, adapter, state] if mode == "history-copy" || mode == "history-scores" || mode == "history-trace" => {
+             let clear = match state.to_str() {
+                 Some("trained") => false, Some("clear") => true, _ => return Err("expected trained or clear".into()),
+             };
+             let model = ax_engine_mlx::feature_student_probe::FeatureStudent::open_history(
+                 Path::new(target),Path::new(parent),Path::new(adapter),clear)?;
+-            if mode=="history-scores" { Session::FeatureScores(model) } else { Session::Feature(model) }
++            if mode=="history-trace" { Session::FeatureTrace(model) } else if mode=="history-scores" { Session::FeatureScores(model) } else { Session::Feature(model) }
+         }
+         [target, mode, bundle] if mode == "student-scores" => Session::FeatureScores(
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_pair(
+@@ -151,6 +152,12 @@
+     for request in requests {
+         let started = Instant::now();
+         let (ids, ns, stats) = match &mut session {
++            Session::FeatureTrace(model) => {
++                let mut rows=Vec::new();
++                let (ids,stats)=model.generate_trace(&request,Some(&mut rows))?;
++                println!("{}",serde_json::json!({"token_ids":ids,"stats":stats,"trace":rows}));
++                continue;
++            }
+             Session::FeatureScores(model) => {
+                 println!("{}", model.score_direct(&request)?);
+                 continue;
