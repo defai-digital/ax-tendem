@@ -12,10 +12,10 @@ from suffix_comparators import crossover
 
 CODE_ENCODER = "0fc8b9533897802e85e234d26c2e31a7532bfe514234c20bc9959e73c5d10999"
 SHORT_ROWS = "bcb2c4505c3f59387645748220b8b19956917f5aa81a574b3e2b39db4f196d2d"
+SHORT_IDS = "72dd39f78469fbe2b375594e1c0178833826a7efd8fd7a321979e1124c24f5c6"
 
 
-def run(engine, comparator, target, public, tendem, four, bundle, plan, rows, output):
-    validate_target(target)
+def validate_weights(public, tendem, four, bundle):
     for folder, file, want in (
         (public, "config.json", CONFIG),
         (public, "model.safetensors", PARENT),
@@ -24,9 +24,15 @@ def run(engine, comparator, target, public, tendem, four, bundle, plan, rows, ou
         (four, "mtp.safetensors", ORIGINAL_PACKED_Q4),
         (bundle, "token_fit.safetensors", CODE_ENCODER),
         (bundle, "readout.safetensors", SHORT_ROWS),
+        (bundle, "ids.json", SHORT_IDS),
     ):
         if digest(folder / file) != want:
             raise ValueError(f"unexpected weights or configuration in {folder / file}")
+
+
+def run(engine, comparator, target, public, tendem, four, bundle, plan, rows, output):
+    validate_target(target)
+    validate_weights(public, tendem, four, bundle)
     cases, refs = code_test(plan, rows)
     arms = {
         "direct": (engine, ["direct"], False),

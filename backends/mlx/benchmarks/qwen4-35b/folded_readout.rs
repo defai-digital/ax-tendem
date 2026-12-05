@@ -59,6 +59,28 @@ fn shortlist_id(values: &[f32], ids: &[u32]) -> Result<u32, String> {
     Ok(ids[best])
 }
 
+fn confident_id(values: &[f32], ids: &[u32], threshold: f32) -> Result<Option<u32>, String> {
+    if !threshold.is_finite() || threshold < 0.0 || values.len() < 2 || values.len() != ids.len() {
+        return Err("invalid confidence threshold or shortlist size".into());
+    }
+    let mut best_index = 0;
+    let mut best = f32::NEG_INFINITY;
+    let mut second = f32::NEG_INFINITY;
+    for (i, &v) in values.iter().enumerate() {
+        if !v.is_finite() {
+            return Err("nonfinite folded score".into());
+        }
+        if v > best {
+            second = best;
+            best = v;
+            best_index = i;
+        } else if v > second {
+            second = v;
+        }
+    }
+    Ok((best - second >= threshold).then_some(ids[best_index]))
+}
+
 impl FoldedReadout {
     pub(super) fn open(
         root: &Path,
@@ -127,10 +149,28 @@ impl FoldedReadout {
         })
     }
 
-    pub(super) fn nominate(&self, coordinates: &MlxArray) -> Result<u32, String> {
+    fn scores(&self, coordinates: &MlxArray) -> MlxArray {
         let z = astype(coordinates, MlxDtype::Bfloat16, None);
         let dot = astype(&matmul(&z, &self.rows_t, None), MlxDtype::Float32, None);
-        let scores = add(&dot, &self.bias, None);
+        add(&dot, &self.bias, None)
+    }
+
+    pub(super) fn nominate_with_margin(
+        &self,
+        coordinates: &MlxArray,
+        threshold: f32,
+    ) -> Result<Option<u32>, String> {
+        let ids = self
+            .ids
+            .as_ref()
+            .ok_or("confidence route requires a shortlist")?;
+        let scores = self.scores(coordinates);
+        try_eval(&[&scores]).map_err(|e| e.to_string())?;
+        confident_id(scores.data_f32(), ids, threshold)
+    }
+
+    pub(super) fn nominate(&self, coordinates: &MlxArray) -> Result<u32, String> {
+        let scores = self.scores(coordinates);
         try_eval(&[&scores]).map_err(|e| e.to_string())?;
         let values = scores.data_f32();
         match &self.ids {
@@ -143,6 +183,19 @@ impl FoldedReadout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn confidence_uses_first_tie_and_inclusive_threshold() {
+        let ids = [3, 7, LAST_ID];
+        assert_eq!(confident_id(&[3., 3., 0.], &ids, 0.), Ok(Some(3)));
+        assert_eq!(confident_id(&[3., 3., 0.], &ids, 1.5), Ok(None));
+        assert_eq!(
+            confident_id(&[-2., -3., -0.5], &ids, 1.5),
+            Ok(Some(LAST_ID))
+        );
+        assert!(confident_id(&[1., f32::NAN, 2.], &ids, 1.5).is_err());
+        assert!(confident_id(&[1.], &[2], 1.5).is_err());
+    }
 
     #[test]
     fn rejects_malformed_maps_and_scores() {

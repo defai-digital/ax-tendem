@@ -1,0 +1,149 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -22,6 +22,7 @@
+
+ pub struct FeatureStudent {
+     folded: Option<FoldedReadout>,
++    min_margin: Option<f32>,
+     copy_mask: Option<u8>,
+     target: Qwen4ExpWeights,
+     encoder: MlxArray,
+@@ -65,6 +66,18 @@
+             Some(crate::native_mtp_probe::PairMode::Conditional12), Some(&[RELEASED_PARENT, CODE_ENCODER]))?;
+         model.set_copy_mask(crate::native_mtp_probe::RELEASED_COPY_MASK);
+         model.folded = Some(FoldedReadout::open(root, bundle, &model.decoder, &model.bias)?);
++        Ok(model)
++    }
++
++    pub fn open_confident(root: &Path, bundle: &Path) -> Result<Self, String> {
++        // The calibrated margin is specific to this encoder, basis and shortlist.
++        if file_hash(&bundle.join("token_fit.safetensors"))? != CODE_ENCODER ||
++           file_hash(&bundle.join("readout.safetensors"))? != "bcb2c4505c3f59387645748220b8b19956917f5aa81a574b3e2b39db4f196d2d" ||
++           file_hash(&bundle.join("ids.json"))? != "72dd39f78469fbe2b375594e1c0178833826a7efd8fd7a321979e1124c24f5c6" {
++            return Err("unexpected calibrated confidence bundle".into());
++        }
++        let mut model = Self::open_folded(root, bundle)?;
++        model.min_margin = Some(1.5);
+         Ok(model)
+     }
+
+@@ -132,6 +145,7 @@
+         target.pair_mode = pair;
+         Ok(Self {
+             folded: None,
++            min_margin: None,
+             copy_mask: None,
+             target,
+             encoder,
+@@ -144,7 +158,7 @@
+         self.copy_mask = Some(mask);
+     }
+
+-    fn propose(&self, hidden: &MlxArray, anchor: u32) -> Result<u32, String> {
++    fn propose(&self, hidden: &MlxArray, anchor: u32) -> Result<Option<u32>, String> {
+         let rows = hidden.shape()[1];
+         let last = slice(
+             hidden,
+@@ -162,7 +176,12 @@
+             |x: &MlxArray| rms_norm(&astype(x, MlxDtype::Float32, None), None, 1e-6, None);
+         let x = concatenate(&[&normalize(&last), &normalize(&embed)], 2, None);
+         let mid = matmul(&x, &self.encoder, None);
+-        if let Some(readout) = &self.folded { return readout.nominate(&mid); }
++        if let Some(readout) = &self.folded {
++            return match self.min_margin {
++                Some(margin) => readout.nominate_with_margin(&mid, margin),
++                None => readout.nominate(&mid).map(Some),
++            };
++        }
+         let h = astype(
+             &add(&matmul(&mid, &self.decoder, None), &self.bias, None),
+             MlxDtype::Bfloat16,
+@@ -171,7 +190,7 @@
+         let logits = qw_with_policy(&h, &self.target.lm_head, ProjectionBatchPolicy::Shared);
+         let row = astype(&logits, MlxDtype::Float32, None);
+         try_eval(&[&row]).map_err(|e| e.to_string())?;
+-        greedy_id(row.data_f32())
++        greedy_id(row.data_f32()).map(Some)
+     }
+
+     pub fn generate(&self, req: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+@@ -202,26 +221,26 @@
+             if remaining == 0 {
+                 break;
+             }
+-            let mut draft = 0;
++            let mut draft = None;
+             if remaining > 1 {
+                 let t = Instant::now();
+                 draft = match history.as_ref().and_then(|h| prefix_copy(h, self.copy_mask?)) {
+                     Some(id) => {
+                         *stats.copied.get_or_insert(0) += 1;
+-                        id
++                        Some(id)
+                     }
+                     None => self.propose(&output.hidden, anchor)?,
+                 };
+                 stats.draft_us += t.elapsed().as_micros() as u64;
+-                stats.proposed += 1;
++                stats.proposed += usize::from(draft.is_some());
+             }
+             let step = verify_one(
+                 &self.target,
+                 &output.state,
+                 0,
+                 anchor,
+-                draft,
+-                remaining,
++                draft.unwrap_or(0),
++                if draft.is_some() { remaining } else { 1 },
+                 &end,
+             )?;
+             stats.rejection_us += u64::from(step.rejection_wall_us);
+@@ -230,6 +249,7 @@
+                 + u64::from(step.rejection_wall_us);
+             stats.rounds += 1;
+             if step.accepted {
++                let draft = draft.ok_or("verifier accepted an absent proposal")?;
+                 ids.push(draft);
+                 if let Some(h) = history.as_mut() { h.push(draft); }
+                 stats.accepted += 1;
+--- a/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
+@@ -2,7 +2,7 @@
+ use ax_engine_mlx::qwen4_moe::{Qwen4MoeRequest, Qwen4MoeSession};
+ use std::{io::Read, path::Path, process::ExitCode};
+
+-const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR] | --try-suffix-copy TABLE_JSON [PUBLIC_DIR] | --try-folded-feature BUNDLE [PUBLIC_DIR]] < request.json";
++const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR] | --try-suffix-copy TABLE_JSON [PUBLIC_DIR] | --try-folded-feature BUNDLE [PUBLIC_DIR] | --try-confident-feature BUNDLE [PUBLIC_DIR]] < request.json";
+
+ enum Route<'a> {
+     Explicit {
+@@ -73,10 +73,10 @@
+                 public: public.first().map(Path::new),
+             },
+         ),
+-        [root, flag, student, public @ ..] if matches!(flag.to_str(), Some("--try-feature-copy" | "--try-suffix-copy" | "--try-folded-feature")) && public.len() <= 1 => (
+-            root,
+-            Route::Try {
+-                primary: match flag.to_str() { Some("--try-suffix-copy") => "suffix-copy", Some("--try-folded-feature") => "folded-feature", _ => "feature-copy" },
++        [root, flag, student, public @ ..] if matches!(flag.to_str(), Some("--try-feature-copy" | "--try-suffix-copy" | "--try-folded-feature" | "--try-confident-feature")) && public.len() <= 1 => (
++            root,
++            Route::Try {
++                primary: match flag.to_str() { Some("--try-suffix-copy") => "suffix-copy", Some("--try-confident-feature") => "confident-feature", Some("--try-folded-feature") => "folded-feature", _ => "feature-copy" },
+                 primary_dir: Path::new(student),
+                 public: public.first().map(Path::new),
+             },
+@@ -122,10 +122,12 @@
+                 primary,
+                 public.is_some(),
+                 |route| {
+-                    if matches!(route, "prefix-copy" | "feature-copy" | "suffix-copy" | "folded-feature") {
++                    if matches!(route, "prefix-copy" | "feature-copy" | "suffix-copy" | "folded-feature" | "confident-feature") {
+                         let (ids, stats) = if route == "prefix-copy" {
+                             use ax_engine_mlx::native_mtp_probe::{TargetCopyProbe, RELEASED_COPY_MASK};
+                             TargetCopyProbe::open(primary_dir, RELEASED_COPY_MASK)?.generate(&request)?
++                        } else if route == "confident-feature" {
++                            ax_engine_mlx::feature_student_probe::FeatureStudent::open_confident(root, primary_dir)?.generate(&request)?
+                         } else if route == "folded-feature" {
+                             ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(root, primary_dir)?.generate(&request)?
+                         } else if route == "suffix-copy" {

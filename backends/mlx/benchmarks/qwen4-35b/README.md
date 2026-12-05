@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+The confidence-gated feature student reduced attempted pairs from 513 to 294 on 16 new Python requests and improved end-to-end throughput by 4.44%. [Measurements and opt-in CLI](confidence-student.md)
+
 A 2,333-row folded readout raised the code-trained student to 39.57 tokens/s on held-out Python requests on one M2 Ultra. [Run the opt-in CLI and reproduce the full-head and shortlist comparisons](folded-student.md)
 
 Code-domain training reduced verification rounds for both seeds on held-out MBPP tasks. [Training controls, serving and task quality](code-student.md)
