@@ -1,0 +1,97 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -21,6 +21,7 @@
+ use folded_readout::FoldedReadout;
+
+ pub struct FeatureStudent {
++    suffix: Option<crate::native_mtp_probe::SuffixTable>,
+     folded: Option<FoldedReadout>,
+     temporal: Option<TemporalHead>,
+     copy_mask: Option<u8>,
+@@ -133,6 +134,7 @@
+         target.pair_mode = pair;
+         Ok(Self {
+             folded: None,
++            suffix: None,
+             temporal: None,
+             copy_mask: None,
+             target,
+@@ -181,6 +183,17 @@
+
+     pub fn set_copy_mask(&mut self, mask: u8) {
+         self.copy_mask = Some(mask);
++    }
++
++    pub fn open_cascade(root: &Path, bundle: &Path, table: &Path) -> Result<Self, String> {
++        let mut model = Self::open_folded(root,bundle,bundle)?;
++        model.suffix = Some(crate::native_mtp_probe::SuffixTable::open(table)?);
++        Ok(model)
++    }
++
++    pub fn generate_cascade(&self, req: &Qwen4MoeRequest) -> Result<(Vec<u32>,NativeMtpStats),String> {
++        let table = self.suffix.as_ref().ok_or("missing fitted suffix table")?;
++        crate::native_mtp_probe::generate_copy(&self.target,req,234,None,false,Some(crate::native_mtp_probe::CopyFallback::Cascade(self,table,1.5)))
+     }
+
+     pub fn generate_gated(&self, req: &Qwen4MoeRequest, margin: f32) -> Result<(Vec<u32>,NativeMtpStats),String> {
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -479,6 +479,7 @@
+
+ /// Request-local copy proposals with singleton target steps on abstention.
+ pub(crate) enum CopyFallback<'a> {
++    Cascade(&'a crate::feature_student_probe::FeatureStudent, &'a SuffixTable, f32),
+     Gated(&'a crate::feature_student_probe::FeatureStudent, f32),
+     Feature(&'a crate::feature_student_probe::FeatureStudent),
+     Suffix(&'a SuffixTable),
+@@ -495,7 +496,7 @@
+ pub(crate) struct SuffixTable(std::collections::HashMap<Vec<u32>, u32>);
+
+ impl SuffixTable {
+-    fn open(path: &Path) -> Result<Self, String> {
++    pub fn open(path: &Path) -> Result<Self, String> {
+         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+         let bundle: SuffixBundle = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+         if bundle.schema != "ax-tendem.qwen4-suffix.v1" || bundle.width != 5 ||
+@@ -586,6 +587,12 @@
+             crate::feature_student_probe::prefix_copy(&history, mask)
+         } else { None };
+         let draft = match (copied, &fallback) {
++            (None, Some(CopyFallback::Cascade(model,table,margin))) if remaining > 1 => {
++                match table.lookup(&history) {
++                    Some(id) => Some(id),
++                    None => model.gated_token(&output.hidden,anchor,*margin)?,
++                }
++            }
+             (None, Some(CopyFallback::Gated(model,margin))) if remaining > 1 => model.gated_token(&output.hidden,anchor,*margin)?,
+             (None, Some(CopyFallback::Feature(model))) if remaining > 1 => Some(model.propose(&output.hidden, anchor)?),
+             (None, Some(CopyFallback::Suffix(table))) if remaining > 1 => table.lookup(&history),
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -15,6 +15,7 @@
+     SpanCost(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     SpanAudit(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     TargetCopy(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
++    Cascade(ax_engine_mlx::feature_student_probe::FeatureStudent),
+     Gated(ax_engine_mlx::feature_student_probe::FeatureStudent, f32),
+     Feature(ax_engine_mlx::feature_student_probe::FeatureStudent),
+ }
+@@ -30,6 +31,7 @@
+                 Path::new(target),Path::new(parent),Path::new(adapter),clear)?;
+             if mode=="history-scores" { Session::FeatureScores(model) } else { Session::Feature(model) }
+         }
++        [target, mode, bundle, table] if mode == "cascade-feature" => Session::Cascade(ax_engine_mlx::feature_student_probe::FeatureStudent::open_cascade(Path::new(target),Path::new(bundle),Path::new(table))?),
+         [target, mode, parent, readout, threshold] if mode == "gated-feature" => {
+             let margin: f32 = threshold.to_str().ok_or("invalid margin")?.parse().map_err(|_| "invalid margin")?;
+             if !margin.is_finite() || margin < 0. { return Err("invalid margin".into()); }
+@@ -190,6 +192,10 @@
+                 let (ids, stats) = model.generate(&request)?;
+                 (ids, started.elapsed().as_nanos(), Some(stats))
+             }
++            Session::Cascade(model) => {
++                let (ids,stats) = model.generate_cascade(&request)?;
++                (ids,started.elapsed().as_nanos(),Some(stats))
++            }
+             Session::Gated(model,threshold) => {
+                 let (ids, stats) = model.generate_gated(&request,*threshold)?;
+                 (ids, started.elapsed().as_nanos(), Some(stats))

@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.30 measures the independent drafter on Python generation and longer retrieval requests.** Adding a learned suffix table improved the gated student by 0.79% on 16 new Python tasks. The combined route remained 2.22% below direct decoding. On twelve longer retrieval requests all five routes matched direct, and three answers met the strict JSON requirement. [Results and reproducible experiment](backends/mlx/benchmarks/qwen4-35b/cascade-student.md)
+
 **v0.3.29 adds a PyTorch port of the independent Qwen4 feature head.** Its CPU proposals and abstentions matched MLX on all 653 recorded code positions at batch sizes 1 and 32. CUDA serving remains unverified. [Inputs, replay and measurements](backends/sglang/benchmarks/qwen4_35b/feature-readout.md)
 
 **v0.3.28 lets the independent Qwen4 drafter skip uncertain proposals.** On 16 new Python prompts on one M2 Ultra it reached 42.57 tokens/s compared with 40.77 for the previous student (+4.44%). Direct reached 43.74 and native MTP 45.46. All six routes matched the 737 direct tokens in each of two passes. [Opt-in CLI, training controls and workload results](backends/mlx/benchmarks/qwen4-35b/confidence-student.md) · [Release](https://github.com/defai-digital/ax-tendem/releases/tag/v0.3.28)

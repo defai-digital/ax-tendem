@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+[Suffix table and confidence model](cascade-student.md) compares the independent routes on 16 new Python requests and 12 longer retrieval tasks.
+
 The confidence-gated feature student reduced attempted pairs from 513 to 294 on 16 new Python requests and improved end-to-end throughput by 4.44%. [Measurements and opt-in CLI](confidence-student.md)
 
 A 2,333-row folded readout raised the code-trained student to 39.57 tokens/s on held-out Python requests on one M2 Ultra. [Run the opt-in CLI and reproduce the full-head and shortlist comparisons](folded-student.md)
