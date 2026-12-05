@@ -1,0 +1,137 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -16,7 +16,12 @@
+ use sha2::{Digest, Sha256};
+ use std::{path::Path, time::Instant};
+
++#[path = "folded_readout.rs"]
++mod folded_readout;
++use folded_readout::FoldedReadout;
++
+ pub struct FeatureStudent {
++    folded: Option<FoldedReadout>,
+     copy_mask: Option<u8>,
+     target: Qwen4ExpWeights,
+     encoder: MlxArray,
+@@ -31,9 +36,12 @@
+     Ok(format!("{:x}", hash.finalize()))
+ }
+
++const RELEASED_PARENT: &str = "9f12228d6b4e5139e60afe5f54421267225117ce9a3b66f6b273d4b1b54cbbb8";
++const CODE_ENCODER: &str = "0fc8b9533897802e85e234d26c2e31a7532bfe514234c20bc9959e73c5d10999";
++
+ impl FeatureStudent {
+     pub fn open(root: &Path, bundle: &Path, token_fit: bool) -> Result<Self, String> {
+-        Self::open_selected(root, bundle, token_fit, None, false)
++        Self::open_selected(root, bundle, token_fit, None, None)
+     }
+
+     pub fn open_pair(
+@@ -41,14 +49,22 @@
+         bundle: &Path,
+         mode: crate::native_mtp_probe::PairMode,
+     ) -> Result<Self, String> {
+-        Self::open_selected(root, bundle, true, Some(mode), false)
++        Self::open_selected(root, bundle, true, Some(mode), None)
+     }
+
+     /// Released independent 1.5 MiB student and its cross-fitted copy policy.
+     pub fn open_released_copy(root: &Path, bundle: &Path) -> Result<Self, String> {
+         let mut model = Self::open_selected(root, bundle, true,
+-            Some(crate::native_mtp_probe::PairMode::Conditional12), true)?;
++            Some(crate::native_mtp_probe::PairMode::Conditional12), Some(&[RELEASED_PARENT]))?;
+         model.set_copy_mask(crate::native_mtp_probe::RELEASED_COPY_MASK);
++        Ok(model)
++    }
++
++    pub fn open_folded(root: &Path, bundle: &Path) -> Result<Self, String> {
++        let mut model = Self::open_selected(root, bundle, true,
++            Some(crate::native_mtp_probe::PairMode::Conditional12), Some(&[RELEASED_PARENT, CODE_ENCODER]))?;
++        model.set_copy_mask(crate::native_mtp_probe::RELEASED_COPY_MASK);
++        model.folded = Some(FoldedReadout::open(root, bundle, &model.decoder, &model.bias)?);
+         Ok(model)
+     }
+
+@@ -57,7 +73,7 @@
+         bundle: &Path,
+         token_fit: bool,
+         pair: Option<crate::native_mtp_probe::PairMode>,
+-        released: bool,
++        admitted: Option<&[&str]>,
+     ) -> Result<Self, String> {
+         let meta: serde_json::Value = serde_json::from_slice(
+             &std::fs::read(bundle.join("student.json")).map_err(|e| e.to_string())?,
+@@ -67,7 +83,7 @@
+         let checkpoint = bundle.join(format!("{arm}.safetensors"));
+         let index = "015a6456b0b0b5bbc7ec9ede9f9e3b4134931dd5b4dd7121174de62a7e09306d";
+         let weight_hash = file_hash(&checkpoint)?;
+-        if released && weight_hash != "9f12228d6b4e5139e60afe5f54421267225117ce9a3b66f6b273d4b1b54cbbb8" {
++        if admitted.is_some_and(|hashes| !hashes.contains(&weight_hash.as_str())) {
+             return Err("unexpected released copy student weights".into());
+         }
+         if meta["schema"] != "ax-tendem.feature-student.v1"
+@@ -103,7 +119,7 @@
+             expert_layer_budget(),
+             Some(ExpertQuantizationMode::Mxfp4),
+             None,
+-            released.then_some(Qwen4ExpMtpVerifierSelection::Batched),
++            admitted.is_some().then_some(Qwen4ExpMtpVerifierSelection::Batched),
+         )
+         .map_err(|e| e.to_string())?;
+         if !matches!(
+@@ -115,6 +131,7 @@
+         }
+         target.pair_mode = pair;
+         Ok(Self {
++            folded: None,
+             copy_mask: None,
+             target,
+             encoder,
+@@ -145,6 +162,7 @@
+             |x: &MlxArray| rms_norm(&astype(x, MlxDtype::Float32, None), None, 1e-6, None);
+         let x = concatenate(&[&normalize(&last), &normalize(&embed)], 2, None);
+         let mid = matmul(&x, &self.encoder, None);
++        if let Some(readout) = &self.folded { return readout.nominate(&mid); }
+         let h = astype(
+             &add(&matmul(&mid, &self.decoder, None), &self.bias, None),
+             MlxDtype::Bfloat16,
+--- a/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
+@@ -2,7 +2,7 @@
+ use ax_engine_mlx::qwen4_moe::{Qwen4MoeRequest, Qwen4MoeSession};
+ use std::{io::Read, path::Path, process::ExitCode};
+
+-const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR] | --try-suffix-copy TABLE_JSON [PUBLIC_DIR]] < request.json";
++const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR] | --try-suffix-copy TABLE_JSON [PUBLIC_DIR] | --try-folded-feature BUNDLE [PUBLIC_DIR]] < request.json";
+
+ enum Route<'a> {
+     Explicit {
+@@ -73,10 +73,10 @@
+                 public: public.first().map(Path::new),
+             },
+         ),
+-        [root, flag, student, public @ ..] if (flag == "--try-feature-copy" || flag == "--try-suffix-copy") && public.len() <= 1 => (
+-            root,
+-            Route::Try {
+-                primary: if flag == "--try-suffix-copy" { "suffix-copy" } else { "feature-copy" },
++        [root, flag, student, public @ ..] if matches!(flag.to_str(), Some("--try-feature-copy" | "--try-suffix-copy" | "--try-folded-feature")) && public.len() <= 1 => (
++            root,
++            Route::Try {
++                primary: match flag.to_str() { Some("--try-suffix-copy") => "suffix-copy", Some("--try-folded-feature") => "folded-feature", _ => "feature-copy" },
+                 primary_dir: Path::new(student),
+                 public: public.first().map(Path::new),
+             },
+@@ -122,10 +122,12 @@
+                 primary,
+                 public.is_some(),
+                 |route| {
+-                    if matches!(route, "prefix-copy" | "feature-copy" | "suffix-copy") {
++                    if matches!(route, "prefix-copy" | "feature-copy" | "suffix-copy" | "folded-feature") {
+                         let (ids, stats) = if route == "prefix-copy" {
+                             use ax_engine_mlx::native_mtp_probe::{TargetCopyProbe, RELEASED_COPY_MASK};
+                             TargetCopyProbe::open(primary_dir, RELEASED_COPY_MASK)?.generate(&request)?
++                        } else if route == "folded-feature" {
++                            ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(root, primary_dir)?.generate(&request)?
+                         } else if route == "suffix-copy" {
+                             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(root, primary_dir)?.generate(&request)?
+                         } else {

@@ -80,6 +80,8 @@ def prepare(runtime_patch, output, upstream=UPSTREAM):
         apply("prefix-copy-cli")
         apply("suffix-table")
         apply("suffix-copy-cli")
+        apply("folded-cli")
+        shutil.copyfile(HERE / "folded_readout.rs", src / "folded_readout.rs")
         tree.rename(output)
 
 

@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+A 2,333-row folded readout raised the code-trained student to 39.57 tokens/s on held-out Python requests on one M2 Ultra. [Run the opt-in CLI and reproduce the full-head and shortlist comparisons](folded-student.md)
+
 Code-domain training reduced verification rounds for both seeds on held-out MBPP tasks. [Training controls, serving and task quality](code-student.md)
 
 A trainable Qwen4 suffix table made 26 correct proposals in 30 attempts when request-local copying abstained on six function-generation requests. [CPU training, opt-in MLX deployment and matched serving comparison](suffix-student.md)

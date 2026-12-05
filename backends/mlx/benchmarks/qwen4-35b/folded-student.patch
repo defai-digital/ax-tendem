@@ -1,0 +1,59 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -16,7 +16,12 @@
+ use sha2::{Digest, Sha256};
+ use std::{path::Path, time::Instant};
+
++#[path = "folded_readout.rs"]
++mod folded_readout;
++use folded_readout::FoldedReadout;
++
+ pub struct FeatureStudent {
++    folded: Option<FoldedReadout>,
+     temporal: Option<TemporalHead>,
+     copy_mask: Option<u8>,
+     target: Qwen4ExpWeights,
+@@ -127,6 +132,7 @@
+         }
+         target.pair_mode = pair;
+         Ok(Self {
++            folded: None,
+             temporal: None,
+             copy_mask: None,
+             target,
+@@ -134,6 +140,13 @@
+             decoder,
+             bias,
+         })
++    }
++
++    pub fn open_folded(root: &Path, parent: &Path, readout: &Path) -> Result<Self, String> {
++        let mut model = Self::open_pair(root, parent, crate::native_mtp_probe::PairMode::Conditional12)?;
++        model.set_copy_mask(234);
++        model.folded = Some(FoldedReadout::open(root, readout, &model.decoder, &model.bias)?);
++        Ok(model)
+     }
+
+     pub fn open_history(root: &Path, parent: &Path, bundle: &Path, clear: bool) -> Result<Self, String> {
+@@ -175,6 +188,9 @@
+     }
+
+     pub(crate) fn propose(&self, hidden: &MlxArray, anchor: u32) -> Result<u32, String> {
++        if let Some(readout) = &self.folded {
++            return readout.nominate(&self.coordinates(hidden, anchor));
++        }
+         let row = self.draft_logits(hidden, anchor);
+         try_eval(&[&row]).map_err(|e| e.to_string())?;
+         greedy_id(row.data_f32())
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -29,6 +29,9 @@
+                 Path::new(target),Path::new(parent),Path::new(adapter),clear)?;
+             if mode=="history-scores" { Session::FeatureScores(model) } else { Session::Feature(model) }
+         }
++        [target, mode, parent, readout] if mode == "folded-feature" => Session::Feature(
++            ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(
++                Path::new(target), Path::new(parent), Path::new(readout))?),
+         [target, mode, bundle] if mode == "student-scores" => Session::FeatureScores(
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_pair(
+                 Path::new(target), Path::new(bundle), PairMode::Conditional12)?),

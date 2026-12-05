@@ -37,8 +37,6 @@ def run(engine, comparator, target, public, tendem, four, models, live, output):
         if c["panel"] in ("function-transfer", "multiturn")
     ]
     cases, refs = map(list, zip(*chosen, strict=True))
-    output.mkdir(parents=True, exist_ok=False)
-    write(output / "plan.json", cases)
     arms = {
         "direct": (engine, ["direct"], False),
         "public": (comparator, ["public", public], False),
@@ -47,6 +45,23 @@ def run(engine, comparator, target, public, tendem, four, models, live, output):
         "mtp": (engine, ["original512-affine4", four], True),
         "suffix": (engine, ["suffix-copy", models / "suffix.json"], True),
     }
+    crossover(
+        arms,
+        cases,
+        refs,
+        [
+            (a, b)
+            for a in ("suffix", "suffix-edits")
+            for b in ("public", "tendem", "direct", "mtp")
+        ],
+        target,
+        output,
+    )
+
+
+def crossover(arms, cases, refs, comparisons, target, output):
+    output.mkdir(parents=True, exist_ok=False)
+    write(output / "plan.json", cases)
     order = [*arms, *reversed(arms)]
     batches = {a: [] for a in arms}
     perm = list(range(len(cases)))
@@ -64,12 +79,14 @@ def run(engine, comparator, target, public, tendem, four, models, live, output):
             ],
             batched,
         )
-        validate(warm, arm if arm in ("public", "tendem", "direct") else "suffix", 4)
+        validate(warm, arm, 4)
+        if arm not in ("public", "tendem") and warm["token_ids"] != refs[0][:4]:
+            raise ValueError(f"unexpected {arm} warmup tokens")
         rows = [v for _, v in sorted(zip(seq, out, strict=True))]
         for c, row in zip(cases, rows, strict=True):
             validate(
                 row,
-                arm if arm in ("public", "tendem", "direct") else "suffix",
+                arm,
                 c["request"]["max_new_tokens"],
             )
         batches[arm].append(rows)
@@ -84,24 +101,21 @@ def run(engine, comparator, target, public, tendem, four, models, live, output):
                 a: [[batch[j] for j in idx] for batch in runs]
                 for a, runs in batches.items()
             },
-            [
-                (a, b)
-                for a in ("suffix", "suffix-edits")
-                for b in ("public", "tendem", "direct", "mtp")
-            ],
+            comparisons,
             direct_ids=[refs[j] for j in idx],
         )
         m = panels[panel]["arms"]
         if any(
             m[a]["exact_direct"] != [len(idx)] * 2
-            for a in ("direct", "suffix", "suffix-edits", "mtp")
+            for a in arms
+            if a not in ("public", "tendem")
         ):
             raise ValueError("target or target-verified native stream differs")
     write(
         output / "summary.json",
         {
-            "engine": digest(engine),
-            "comparator_engine": digest(comparator),
+            "engine": digest(arms["direct"][0]),
+            "comparator_engine": digest(arms["public"][0]),
             "order": order,
             "panels": panels,
             "raw_sha256": {p.name: digest(p) for p in sorted(output.glob("*.json"))},
