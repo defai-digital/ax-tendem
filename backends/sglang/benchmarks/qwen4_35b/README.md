@@ -1,5 +1,7 @@
 # Qwen4-35B ranked readout on CUDA
 
+The independent AX feature head also has a [PyTorch implementation and frozen-input replay](feature-readout.md).
+
 This research overlay applies the 2 MiB BF16 projection from AX Tendem v0.2.15 to the public Qwen4-35B-A3B DFlash2 drafter. The target uses the AX Quant NVFP4 expert pack with a BF16 output head. Only the routed experts are NVFP4, and they are weight-only. SGLang serves them with its FP4 Marlin MoE runner on every route. Every other target layer is BF16, so `--fp4-gemm-backend` has no effect on this target. The harness fails a launch whose log does not show that expert scheme. The supported experiment serves one greedy request at a time on one CUDA GPU, with seven proposed tokens per round and 16 candidates per position.
 
 The projection scores the full vocabulary at rank 512. Each of the seven positions nominates 1,024 IDs. The readout sorts all 7,168 IDs, masks duplicate entries and rescores the shared pool with the original target head. Keeping the tensor dimensions fixed allows CUDA graph replay. DFlash2 applies its usual unary score transform and learned transition selector. The target still verifies the proposals. The public control uses SGLang's original candidate computation.

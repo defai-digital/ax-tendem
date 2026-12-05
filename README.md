@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.29 adds a PyTorch port of the independent Qwen4 feature head.** Its CPU proposals and abstentions matched MLX on all 653 recorded code positions at batch sizes 1 and 32. CUDA serving remains unverified. [Inputs, replay and measurements](backends/sglang/benchmarks/qwen4_35b/feature-readout.md)
+
 **v0.3.28 lets the independent Qwen4 drafter skip uncertain proposals.** On 16 new Python prompts on one M2 Ultra it reached 42.57 tokens/s compared with 40.77 for the previous student (+4.44%). Direct reached 43.74 and native MTP 45.46. All six routes matched the 737 direct tokens in each of two passes. [Opt-in CLI, training controls and workload results](backends/mlx/benchmarks/qwen4-35b/confidence-student.md) · [Release](https://github.com/defai-digital/ax-tendem/releases/tag/v0.3.28)
 
 **v0.3.27 adds a compact output head for the independent Qwen4 drafter.** Replacing the code-trained student’s original readout with 2,333 precomputed token rows raised it from 38.63 to 39.57 tokens/s on 16 MBPP prompts on M2 Ultra (+2.44%, paired 95% interval +1.74% to +3.11%). Direct decoding reached 41.97 and native MTP 44.36. All eight routes matched the direct output on 34 requests in both passes. [Opt-in CLI, checkpoint and measurements](backends/mlx/benchmarks/qwen4-35b/folded-student.md) · [Release](https://github.com/defai-digital/ax-tendem/releases/tag/v0.3.27)
