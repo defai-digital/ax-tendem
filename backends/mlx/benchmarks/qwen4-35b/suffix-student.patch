@@ -1,0 +1,87 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -478,6 +478,11 @@
+ }
+
+ /// Request-local copy proposals with singleton target steps on abstention.
++pub(crate) enum CopyFallback<'a> {
++    Feature(&'a crate::feature_student_probe::FeatureStudent),
++    Suffix(&'a SuffixTable),
++}
++
+ #[derive(serde::Deserialize)]
+ struct SuffixBundle {
+     schema: String,
+@@ -516,6 +521,7 @@
+ }
+
+ pub struct TargetCopyProbe {
++    suffixes: Option<SuffixTable>,
+     target: Qwen4ExpWeights,
+     mask: u8,
+     pub span_width: Option<(usize,usize)>,
+@@ -527,11 +533,19 @@
+         let artifacts = NativeModelArtifacts::open_qwen4_35b(root).map_err(|e| e.to_string())?;
+         let mut target = load_probe_trunk(root, &artifacts, true, true)?;
+         target.pair_mode = Some(PairMode::Conditional12);
+-        Ok(Self { target, mask, span_width: None, defer_second: false })
++        Ok(Self { target, mask, span_width: None, defer_second: false, suffixes: None })
+     }
+
+     pub fn generate(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+-        generate_copy(&self.target, request, self.mask, self.span_width, self.defer_second, None)
++        generate_copy(&self.target, request, self.mask, self.span_width, self.defer_second,
++            self.suffixes.as_ref().map(CopyFallback::Suffix))
++    }
++
++    pub fn open_suffix(root: &Path, path: &Path) -> Result<Self, String> {
++        let suffixes = SuffixTable::open(path)?;
++        let mut model = Self::open(root, 234)?;
++        model.suffixes = Some(suffixes);
++        Ok(model)
+     }
+ }
+
+@@ -541,7 +555,7 @@
+     mask: u8,
+     span_width: Option<(usize,usize)>,
+     defer_second: bool,
+-    fallback: Option<&crate::feature_student_probe::FeatureStudent>,
++    fallback: Option<CopyFallback<'_>>,
+ ) -> Result<(Vec<u32>, NativeMtpStats), String> {
+     request.validate()?;
+     if !request.media.is_empty() {
+@@ -570,8 +584,9 @@
+         } else if remaining > 1 && mask != 0 {
+             crate::feature_student_probe::prefix_copy(&history, mask)
+         } else { None };
+-        let draft = match (copied, fallback) {
+-            (None, Some(model)) if remaining > 1 => Some(model.propose(&output.hidden, anchor)?),
++        let draft = match (copied, &fallback) {
++            (None, Some(CopyFallback::Feature(model))) if remaining > 1 => Some(model.propose(&output.hidden, anchor)?),
++            (None, Some(CopyFallback::Suffix(table))) if remaining > 1 => table.lookup(&history),
+             _ => copied,
+         };
+         *stats.copied.as_mut().unwrap() += span.map_or(usize::from(copied.is_some()), |s| s.len());
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -171,7 +171,7 @@
+     }
+
+     pub fn generate_prompt_span(&self, req: &Qwen4MoeRequest, min_match: usize) -> Result<(Vec<u32>, NativeMtpStats), String> {
+-        crate::native_mtp_probe::generate_copy(&self.target, req, 234, Some((2,min_match)), false, Some(self))
++        crate::native_mtp_probe::generate_copy(&self.target, req, 234, Some((2,min_match)), false, Some(crate::native_mtp_probe::CopyFallback::Feature(self)))
+     }
+
+     pub(crate) fn propose(&self, hidden: &MlxArray, anchor: u32) -> Result<u32, String> {
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -72,6 +72,8 @@
+                 if mode == "gated-span2" { 2 } else { 1 }));
+             Session::TargetCopy(model)
+         }
++        [target, mode, bundle] if mode == "suffix-copy" => Session::TargetCopy(
++            ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(Path::new(target), Path::new(bundle))?),
+         [target, mode, mask] if mode == "target-copy" => Session::TargetCopy(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target),
+                 mask.to_str().ok_or("invalid mask")?.parse::<u8>().map_err(|_| "invalid mask")?)?

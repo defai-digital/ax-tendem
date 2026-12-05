@@ -1,0 +1,96 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -406,6 +406,7 @@
+ }
+
+ pub struct TargetCopyProbe {
++    suffixes: Option<SuffixTable>,
+     target: Qwen4ExpWeights,
+     mask: u8,
+ }
+@@ -415,7 +416,14 @@
+         let artifacts = NativeModelArtifacts::open_qwen4_35b(root).map_err(|e| e.to_string())?;
+         let mut target = load_probe_trunk(root, &artifacts, true, true)?;
+         target.pair_mode = Some(PairMode::Conditional12);
+-        Ok(Self { target, mask })
++        Ok(Self { target, mask, suffixes: None })
++    }
++
++    pub fn open_suffix(root: &Path, path: &Path) -> Result<Self, String> {
++        let suffixes = SuffixTable::open(path)?;
++        let mut model = Self::open(root, RELEASED_COPY_MASK)?;
++        model.suffixes = Some(suffixes);
++        Ok(model)
+     }
+
+     pub fn generate(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+@@ -432,14 +440,19 @@
+         let mut history = request.token_ids.clone();
+         let mut ids = Vec::new();
+         let mut stats = NativeMtpStats { copied: Some(0), ..Default::default() };
++        let mut copied_count = 0;
+         while !end.contains(&anchor) {
+             ids.push(anchor);
+             history.push(anchor);
+             let remaining = request.max_new_tokens - ids.len();
+             if remaining == 0 { break; }
+             let started = std::time::Instant::now();
+-            let draft = if remaining > 1 && self.mask != 0 {
++            let copied = if remaining > 1 && self.mask != 0 {
+                 crate::feature_student_probe::prefix_copy(&history, self.mask)
++            } else { None };
++            copied_count += usize::from(copied.is_some());
++            let draft = if remaining > 1 {
++                copied.or_else(|| self.suffixes.as_ref().and_then(|table| table.lookup(&history)))
+             } else { None };
+             stats.draft_us += started.elapsed().as_micros() as u64;
+             let verify = std::time::Instant::now();
+@@ -464,7 +477,7 @@
+             anchor = step.next_primary;
+             output = step.after_draft.unwrap_or(step.after_primary);
+         }
+-        stats.copied = Some(stats.proposed);
++        stats.copied = Some(copied_count);
+         Ok((ids,stats))
+     }
+ }
+--- a/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
+@@ -2,7 +2,7 @@
+ use ax_engine_mlx::qwen4_moe::{Qwen4MoeRequest, Qwen4MoeSession};
+ use std::{io::Read, path::Path, process::ExitCode};
+
+-const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR]] < request.json";
++const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR] | --try-suffix-copy TABLE_JSON [PUBLIC_DIR]] < request.json";
+
+ enum Route<'a> {
+     Explicit {
+@@ -73,10 +73,10 @@
+                 public: public.first().map(Path::new),
+             },
+         ),
+-        [root, flag, student, public @ ..] if flag == "--try-feature-copy" && public.len() <= 1 => (
+-            root,
+-            Route::Try {
+-                primary: "feature-copy",
++        [root, flag, student, public @ ..] if (flag == "--try-feature-copy" || flag == "--try-suffix-copy") && public.len() <= 1 => (
++            root,
++            Route::Try {
++                primary: if flag == "--try-suffix-copy" { "suffix-copy" } else { "feature-copy" },
+                 primary_dir: Path::new(student),
+                 public: public.first().map(Path::new),
+             },
+@@ -122,10 +122,12 @@
+                 primary,
+                 public.is_some(),
+                 |route| {
+-                    if route == "prefix-copy" || route == "feature-copy" {
++                    if matches!(route, "prefix-copy" | "feature-copy" | "suffix-copy") {
+                         let (ids, stats) = if route == "prefix-copy" {
+                             use ax_engine_mlx::native_mtp_probe::{TargetCopyProbe, RELEASED_COPY_MASK};
+                             TargetCopyProbe::open(primary_dir, RELEASED_COPY_MASK)?.generate(&request)?
++                        } else if route == "suffix-copy" {
++                            ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(root, primary_dir)?.generate(&request)?
+                         } else {
+                             ax_engine_mlx::feature_student_probe::FeatureStudent::open_released_copy(root, primary_dir)?
+                                 .generate(&request)?

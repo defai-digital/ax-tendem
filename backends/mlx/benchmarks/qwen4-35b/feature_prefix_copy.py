@@ -23,23 +23,10 @@ from feature_student import (
     token_fit,
 )
 from native_pair import write
+from qwen4_copy_policy import copy_candidate
 from safetensors.torch import load_file
 
 PARENT = "9f12228d6b4e5139e60afe5f54421267225117ce9a3b66f6b273d4b1b54cbbb8"
-
-
-def copy_candidate(history):
-    for width in range(min(4, len(history)), 0, -1):
-        suffix = history[-width:]
-        successors = [
-            history[start + width]
-            for start in range(len(history) - width)
-            if history[start : start + width] == suffix
-        ]
-        if successors:
-            unanimous = len(set(successors)) == 1
-            return successors[-1], 2 * (width - 1) + int(unanimous)
-    return None, None
 
 
 def trajectories(groups, requests, model, head):

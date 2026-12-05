@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+A trainable Qwen4 suffix table made 26 correct proposals in 30 attempts when request-local copying abstained on six function-generation requests. [CPU training, opt-in MLX deployment and matched serving comparison](suffix-student.md)
+
 Adding a 64-channel recurrent state to the independent feature student saved two verification rounds on six function-writing requests and reduced measured throughput by 0.74% on one M2 Ultra. [Training controls, verified histories and serving](recurrent-student.md)
 
 The independent feature student and native MTP were compared on identical direct prefixes across 31 requests. [Prediction gaps and controlled retraining](student-misses.md)

@@ -1,0 +1,42 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -480,2 +480,39 @@
+ /// Request-local copy proposals with singleton target steps on abstention.
++#[derive(serde::Deserialize)]
++struct SuffixBundle {
++    schema: String,
++    target_index: String,
++    width: usize,
++    entries: Vec<(Vec<u32>, u32)>,
++}
++
++pub(crate) struct SuffixTable(std::collections::HashMap<Vec<u32>, u32>);
++
++impl SuffixTable {
++    fn open(path: &Path) -> Result<Self, String> {
++        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
++        let bundle: SuffixBundle = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
++        if bundle.schema != "ax-tendem.qwen4-suffix.v1" || bundle.width != 5 ||
++            bundle.target_index != "015a6456b0b0b5bbc7ec9ede9f9e3b4134931dd5b4dd7121174de62a7e09306d" {
++            return Err("unexpected Qwen4 suffix table schema, target or width".into());
++        }
++        let mut entries = std::collections::HashMap::new();
++        for (key, value) in bundle.entries {
++            if key.is_empty() || key.len() > bundle.width || key.iter().any(|&id| id > 248076)
++                || value > 248076 || matches!(value, 248044 | 248046) {
++                return Err("invalid suffix table token or key width".into());
++            }
++            if entries.insert(key, value).is_some() {
++                return Err("duplicate suffix table key".into());
++            }
++        }
++        Ok(Self(entries))
++    }
++
++    fn lookup(&self, history: &[u32]) -> Option<u32> {
++        (1..=history.len().min(5)).rev()
++            .find_map(|n| self.0.get(&history[history.len()-n..]).copied())
++    }
++}
++
+ pub struct TargetCopyProbe {

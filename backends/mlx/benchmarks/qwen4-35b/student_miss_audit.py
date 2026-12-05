@@ -12,13 +12,9 @@ from compact_prepack import ORIGINAL_PACKED_Q4
 from compact_prepacked_study import archived
 from direct_features import EOS, prompts
 from feature_basis import extra_plans
-from feature_prefix_copy import PARENT, copy_candidate
+from feature_prefix_copy import PARENT
 from native_pair import invoke, write
-
-
-def released_copy(history):
-    token, bucket = copy_candidate(history)
-    return token if bucket is not None and (234 >> bucket) & 1 else None
+from qwen4_copy_policy import released_copy
 
 
 def align(req, ids, student, mtp):
@@ -160,7 +156,7 @@ def run(engine, target, four, parent, repository, prior, recent, workflows, outp
         receipt = json.loads((HERE / manifest).read_bytes())
         hashes = (receipt if section is None else receipt[section])["raw_sha256"]
 
-        def load(name):
+        def load(name, folder=folder, hashes=hashes):
             return archived(folder / name, hashes[name])
 
         cases = load("plan.json")

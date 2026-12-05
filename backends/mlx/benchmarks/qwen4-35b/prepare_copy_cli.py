@@ -78,6 +78,8 @@ def prepare(runtime_patch, output, upstream=UPSTREAM):
             apply(patch, skip_bins)
         apply("original512-affine4-cli")
         apply("prefix-copy-cli")
+        apply("suffix-table")
+        apply("suffix-copy-cli")
         tree.rename(output)
 
 
