@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+The 128-token confirmation compares the independent table with native MTP and DFlash2 on 32 fresh requests. [Measured results](native-tool-replication-results.md)
+
 The independent Qwen4 suffix student was trained and measured on native tool-call prompts. [Serving results and updated model](native-tool-results.md)
 
 The expanded Qwen4 drafter reached 34.51 tokens/s on 32 new ToolACE requests on M2 Ultra. Its paired change against the released tail was +0.36% (-0.18% to +0.90%) and against direct decoding -0.32% (-1.04% to +0.44%). [Tool-call measurements and opt-in checkpoint](toolcall-results.md)

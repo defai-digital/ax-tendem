@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.41 compares the independent drafter with DFlash2 and native MTP on new tool requests.** The independently trained table delivered 46.98 tokens/s on 32 fresh Qwen4 tool-call requests on M2 Ultra. Its paired change versus direct was +2.49% (+0.55% to +4.34%), versus DFlash2 +20.53% (+18.31% to +22.69%) and versus Qwen native MTP -2.55% (-3.63% to -1.38%). [Weights, verifier counts and serving results](backends/mlx/benchmarks/qwen4-35b/native-tool-replication-results.md)
+
 **v0.3.40 measures an independent Qwen4 drafter on native tool prompts.** A 51 KB table trained on 96 requests reached 43.62 tokens/s on M2 Ultra. Across 32 distinct tool requests its paired change versus direct decoding was +2.78% (+1.38% to +4.06%). Native Qwen MTP reached 44.72 tokens/s. [Weights, tool quality and timing](backends/mlx/benchmarks/qwen4-35b/native-tool-results.md)
 
 **v0.3.39 evaluates the independent drafter on unseen tool names.** The expanded Qwen4 drafter reached 34.51 tokens/s on 32 new ToolACE requests on M2 Ultra. Its paired change against the released tail was +0.36% (-0.18% to +0.90%) and against direct decoding -0.32% (-1.04% to +0.44%). [Model, task scores and seven-route comparison](backends/mlx/benchmarks/qwen4-35b/toolcall-results.md)
