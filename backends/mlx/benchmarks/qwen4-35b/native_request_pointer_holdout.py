@@ -29,6 +29,7 @@ from native_tool_context import LONG_PLAN
 from native_tool_panel import native_requests
 from native_tool_replication import PANEL
 from native_tool_scale_data import FRESH_PLAN, TRAIN_PLAN
+from native_tool_scale_fit import oracle_cost
 from safetensors.torch import load_file
 from suffix_precedence import SUFFIX
 from toolcall_panel import CONFIRMATION, SOURCE, eligible, load_plan
@@ -120,7 +121,36 @@ def collect(engine, direct, target, plan, output):
         dest.rename(output)
 
 
-def evaluate(target, source, model, plan, capture_dir, fit, release):
+def savings_bounds(data, pred, vocab, costs, cheap_ms):
+    """Retrospective upper bounds assuming free, perfect admission and ranking."""
+
+    def savings_for(nominations):
+        best = oracle_cost(data.base, nominations, costs, margin=0, call_ms=0)
+        return 100 * (1 - best / cheap_ms)
+
+    pools = [{i for i in row if i >= 0} for row in data.ids.tolist()]
+    savings = {"pointer_top1": savings_for(pred)}
+    for source, request_pools in (
+        ("request", pools),
+        ("fixed", [vocab] * len(pools)),
+        ("union", [pool | vocab for pool in pools]),
+        ("unrestricted", [None] * len(pools)),
+    ):
+        nominations = [
+            (
+                cap,
+                [
+                    (gold, copy, gold if pool is None or gold in pool else -1, 0)
+                    for gold, copy, _, _ in path
+                ],
+            )
+            for pool, (cap, path) in zip(request_pools, pred, strict=True)
+        ]
+        savings[source] = savings_for(nominations)
+    return savings
+
+
+def evaluate(target, source, model, plan, capture_dir, fit, release, oracle=False):
     from transformers import AutoTokenizer
 
     validate_tokenizer(target)
@@ -175,6 +205,10 @@ def evaluate(target, source, model, plan, capture_dir, fit, release):
                 "change_percent": 100 * (arm["modeled_ms"] / cheap["modeled_ms"] - 1),
                 "coverage": coverage(data, pred, vocab),
             }
+            if oracle:
+                result[name]["oracle_savings_pct"] = savings_bounds(
+                    data, pred, vocab, costs, cheap["modeled_ms"]
+                )
     return result
 
 
@@ -189,6 +223,10 @@ if __name__ == "__main__":
         parser = sub.add_parser(fn.__name__)
         for k in names.split():
             parser.add_argument("--" + k.replace("_", "-"), type=Path, required=True)
+        if fn is evaluate:
+            parser.add_argument(
+                "--oracle", action="store_true", help=savings_bounds.__doc__
+            )
         parser.set_defaults(fn=fn)
     args = vars(p.parse_args())
     result = args.pop("fn")(**args)

@@ -56,6 +56,28 @@ class RequestPointerTests(unittest.TestCase):
             [(4, [(0, None, EOS[0], 1.0)])],
         )
 
+    def test_oracle_requires_candidate_and_keeps_cheap_policy_available(self):
+        from types import SimpleNamespace
+
+        from native_request_pointer_holdout import savings_bounds
+
+        data = SimpleNamespace(
+            base=[(4, [(None, 0), (None, None)])],
+            ids=torch.tensor([[0, -1]]),
+        )
+        pred = [(4, [(0, None, 9, 1.0), (EOS[0], None, EOS[0], 1.0)])]
+        got = savings_bounds(data, pred, {7}, (1.5, 2, 1), 2)
+        self.assertEqual(
+            got,
+            {
+                "pointer_top1": 0,
+                "request": 25,
+                "fixed": 0,
+                "union": 25,
+                "unrestricted": 25,
+            },
+        )
+
     def test_saving_mask_accounts_for_accepted_successor_cap_and_eos(self):
         # At position zero the cheap policy would accept at one then skip two.
         # Accepting now instead lands on the expensive rejection at two.
