@@ -1,0 +1,362 @@
+{
+  "runtime": {
+    "target_precision": "nvfp4_experts_w4a16",
+    "target_index_sha256": "63968d98280650ad301730b766d7b188eb6ae55100a58df08ddffc1187c9996e",
+    "block_size": 8,
+    "drafter_precision": "w4a16_mlp",
+    "nomination": "fp8",
+    "ranked_projection": "gathered_sm120",
+    "stable_target": true,
+    "ple_placement": "runtime_default"
+  },
+  "timings": {
+    "ranked-head-holdout": {
+      "natural": {
+        "gain_percent": -3.2723404662629685,
+        "prompt_bootstrap_95_percent": [
+          -6.084614810469658,
+          -0.4284911903875477
+        ],
+        "metrics": {
+          "ranked": {
+            "tokens": 7070,
+            "tps": 237.1510513015623,
+            "rounds": 1984,
+            "tokens_per_round": 3.563508064516129,
+            "equal_streams_across_launches": 36
+          },
+          "stock": {
+            "tokens": 7050,
+            "tps": 245.1739786165796,
+            "rounds": 1960,
+            "tokens_per_round": 3.5969387755102042,
+            "equal_streams_across_launches": 36
+          }
+        },
+        "gain_by_launch_pair_percent": [
+          -1.3467809295081734,
+          -5.124291156082239
+        ]
+      },
+      "fixed64": {
+        "gain_percent": -4.713079225828853,
+        "prompt_bootstrap_95_percent": [
+          -8.357923551799374,
+          -0.9851905267083794
+        ],
+        "metrics": {
+          "ranked": {
+            "tokens": 4608,
+            "tps": 197.3307767957264,
+            "rounds": 1380,
+            "tokens_per_round": 3.3391304347826085,
+            "equal_streams_across_launches": 36
+          },
+          "stock": {
+            "tokens": 4608,
+            "tps": 207.09114660489237,
+            "rounds": 1374,
+            "tokens_per_round": 3.353711790393013,
+            "equal_streams_across_launches": 36
+          }
+        },
+        "gain_by_launch_pair_percent": [
+          -1.9536787526358679,
+          -7.336675826931815
+        ]
+      }
+    },
+    "ranked-head-confirmation": {
+      "natural": {
+        "gain_percent": 1.308364467734946,
+        "prompt_bootstrap_95_percent": [
+          -1.6541916748063823,
+          4.418441534561479
+        ],
+        "metrics": {
+          "ranked": {
+            "tokens": 4104,
+            "tps": 256.30424494173116,
+            "rounds": 970,
+            "tokens_per_round": 4.2309278350515465,
+            "equal_streams_across_launches": 24
+          },
+          "stock": {
+            "tokens": 4182,
+            "tps": 252.9941592565734,
+            "rounds": 1062,
+            "tokens_per_round": 3.937853107344633,
+            "equal_streams_across_launches": 24
+          }
+        },
+        "gain_by_launch_pair_percent": [
+          4.3207854887789,
+          -1.5453492126667911
+        ]
+      },
+      "fixed64": {
+        "gain_percent": -1.188756628934351,
+        "prompt_bootstrap_95_percent": [
+          -5.294175563782422,
+          2.9604483466556974
+        ],
+        "metrics": {
+          "ranked": {
+            "tokens": 3072,
+            "tps": 202.53389148193654,
+            "rounds": 898,
+            "tokens_per_round": 3.420935412026726,
+            "equal_streams_across_launches": 24
+          },
+          "stock": {
+            "tokens": 3072,
+            "tps": 204.9704917904549,
+            "rounds": 928,
+            "tokens_per_round": 3.310344827586207,
+            "equal_streams_across_launches": 24
+          }
+        },
+        "gain_by_launch_pair_percent": [
+          1.944323075909038,
+          -4.150398169683434
+        ]
+      }
+    }
+  },
+  "task_scores": {
+    "ranked-head-confirmation": {
+      "ranked-0-combined/ranked": {
+        "coding": [
+          1,
+          8
+        ],
+        "math": [
+          3,
+          8
+        ],
+        "chat": [
+          2,
+          2
+        ]
+      },
+      "stock-1-combined/stock": {
+        "coding": [
+          1,
+          8
+        ],
+        "math": [
+          3,
+          8
+        ],
+        "chat": [
+          2,
+          2
+        ]
+      },
+      "stock-2-combined/stock": {
+        "math": [
+          3,
+          8
+        ],
+        "coding": [
+          1,
+          8
+        ],
+        "chat": [
+          2,
+          2
+        ]
+      },
+      "ranked-3-combined/ranked": {
+        "math": [
+          3,
+          8
+        ],
+        "chat": [
+          2,
+          2
+        ],
+        "coding": [
+          1,
+          8
+        ]
+      }
+    },
+    "ranked-head-holdout": {
+      "ranked-0-combined/ranked": {
+        "coding": [
+          1,
+          12
+        ],
+        "math": [
+          6,
+          12
+        ],
+        "chat": [
+          3,
+          3
+        ]
+      },
+      "stock-1-combined/stock": {
+        "math": [
+          7,
+          12
+        ],
+        "coding": [
+          1,
+          12
+        ],
+        "chat": [
+          3,
+          3
+        ]
+      },
+      "stock-2-combined/stock": {
+        "math": [
+          7,
+          12
+        ],
+        "chat": [
+          3,
+          3
+        ],
+        "coding": [
+          1,
+          12
+        ]
+      },
+      "ranked-3-combined/ranked": {
+        "coding": [
+          1,
+          12
+        ],
+        "math": [
+          6,
+          12
+        ],
+        "chat": [
+          3,
+          3
+        ]
+      }
+    }
+  },
+  "exact_vs_public_per_pass": {
+    "ranked-head-confirmation": {
+      "fixed64": [
+        14,
+        14
+      ],
+      "natural": [
+        13,
+        13
+      ]
+    },
+    "ranked-head-holdout": {
+      "fixed64": [
+        17,
+        17
+      ],
+      "natural": [
+        16,
+        16
+      ]
+    }
+  },
+  "historical_same_route": {
+    "ranked-0-combined": {
+      "ranked-head-confirmation/fixed64": {
+        "comparisons": 24,
+        "same_ids": 24,
+        "same_rounds": 24
+      },
+      "ranked-head-confirmation/natural": {
+        "comparisons": 24,
+        "same_ids": 24,
+        "same_rounds": 24
+      },
+      "ranked-head-holdout/fixed64": {
+        "comparisons": 36,
+        "same_ids": 36,
+        "same_rounds": 36
+      },
+      "ranked-head-holdout/natural": {
+        "comparisons": 36,
+        "same_ids": 36,
+        "same_rounds": 36
+      }
+    },
+    "ranked-3-combined": {
+      "ranked-head-confirmation/fixed64": {
+        "comparisons": 24,
+        "same_ids": 24,
+        "same_rounds": 24
+      },
+      "ranked-head-confirmation/natural": {
+        "comparisons": 24,
+        "same_ids": 24,
+        "same_rounds": 24
+      },
+      "ranked-head-holdout/fixed64": {
+        "comparisons": 36,
+        "same_ids": 36,
+        "same_rounds": 36
+      },
+      "ranked-head-holdout/natural": {
+        "comparisons": 36,
+        "same_ids": 36,
+        "same_rounds": 36
+      }
+    },
+    "stock-1-combined": {
+      "ranked-head-confirmation/fixed64": {
+        "comparisons": 24,
+        "same_ids": 24,
+        "same_rounds": 24
+      },
+      "ranked-head-confirmation/natural": {
+        "comparisons": 24,
+        "same_ids": 24,
+        "same_rounds": 24
+      },
+      "ranked-head-holdout/fixed64": {
+        "comparisons": 36,
+        "same_ids": 36,
+        "same_rounds": 36
+      },
+      "ranked-head-holdout/natural": {
+        "comparisons": 36,
+        "same_ids": 36,
+        "same_rounds": 36
+      }
+    },
+    "stock-2-combined": {
+      "ranked-head-confirmation/fixed64": {
+        "comparisons": 24,
+        "same_ids": 24,
+        "same_rounds": 24
+      },
+      "ranked-head-confirmation/natural": {
+        "comparisons": 24,
+        "same_ids": 24,
+        "same_rounds": 24
+      },
+      "ranked-head-holdout/fixed64": {
+        "comparisons": 36,
+        "same_ids": 36,
+        "same_rounds": 36
+      },
+      "ranked-head-holdout/natural": {
+        "comparisons": 36,
+        "same_ids": 36,
+        "same_rounds": 36
+      }
+    }
+  },
+  "request_sha256": {
+    "ranked-0-combined.json": "83f040d808dcd1a59b5dabdff630108cefa0cbe14ed018ab2a56a301aa1e04b3",
+    "ranked-3-combined.json": "3c1694d0b700a4085529ccd0a814461511938ea7213a7d16af4b6585a8bc60df",
+    "stock-1-combined.json": "bab480414c04c28c524ba82035718bc666c7595325c865a67d63027c78d4de6d",
+    "stock-2-combined.json": "5c7e5dad379e0cdf746b42bf6cf2ace44961b1994858183b51b2899906d4b256"
+  }
+}

@@ -1214,3 +1214,28 @@ matched all 2,208 CPU decisions over three passes and took a mean 0.0251 ms
 on BF16-target inputs and 0.0248 ms on NVFP4-target inputs, including
 synchronous host readback under the serving PyTorch build. Width switching
 and target execution were outside that timer. [GPU measurements](gathered-projection-sm120.json)
+
+### Gathered projection in serving
+
+On a second RTX PRO 6000, four fresh servers compared the W4A16 drafter,
+FP8 nomination and fused BF16 projection with public DFlash2. Both arms
+used the same AX Quant NVFP4-expert target, pinned BF16 PLE and width eight.
+The launch order was Tendem, public, public, Tendem.
+
+| Panel and stop condition | Tendem tokens/s | Public tokens/s | Paired gain (95% interval) |
+| --- | ---: | ---: | ---: |
+| 24 confirmation, natural | 256.30 | 252.99 | +1.31% (−1.65%, +4.42%) |
+| 36 holdout, natural | 237.15 | 245.17 | −3.27% (−6.08%, −0.43%) |
+| 24 confirmation, fixed 64 | 202.53 | 204.97 | −1.19% (−5.29%, +2.96%) |
+| 36 holdout, fixed 64 | 197.33 | 207.09 | −4.71% (−8.36%, −0.99%) |
+
+On the natural holdout Tendem used 1,984 verification rounds across two
+passes versus 1,960 for public. The arms agreed on 16/36 complete outputs
+in each pass. Both scored 1/12 on coding, and Tendem scored 6/12 on math
+versus 7/12 for public. All 480 request observations across both arms and
+stopping conditions reproduced the token IDs and verification counts of
+their respective previously recorded routes on another host.
+
+The comparison measures the complete candidate against public. Isolating
+the fused projection's incremental time would require switching just that
+kernel on the same host. Keep it opt-in. [Timings, task scores and hashes](gathered-projection-serving.json) · [Raw requests for BF16 and NVFP4](https://github.com/defai-digital/ax-tendem/releases/download/v0.3.62/qwen4-serving-v0.3.62.tar.gz)
