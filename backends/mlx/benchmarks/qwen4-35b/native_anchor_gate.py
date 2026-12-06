@@ -186,6 +186,9 @@ def evaluate(rows, table, policy, allowed, costs):
 
 
 def run(model, fit, capture, target, source, timing, output):
+    if output.exists():
+        raise FileExistsError(output)
+
     from transformers import AutoTokenizer
 
     if digest(source) != SOURCE or digest(target / "tokenizer.json") != TOKENIZER:

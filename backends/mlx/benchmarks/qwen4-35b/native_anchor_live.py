@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from compact_mtp import INDEX, digest, validate_target
 from compact_prepack import ORIGINAL_PACKED_Q4
@@ -31,7 +32,32 @@ def predicted_counts(req, ids, table, fragments, anchors):
     return simulate(cap, augmented, 1)
 
 
+def frozen_pairs(report):
+    selected = report["selected"]["table"]
+    support = report["gates"]["table"]
+    if selected not in support:
+        raise ValueError("live timing requires a support-selected anchor table")
+    pairs = [[k, report["table"][str(k)]] for k in support[selected]]
+    if pairs != FROZEN_PAIRS:
+        raise ValueError("the fitted anchor pairs changed")
+    return pairs
+
+
 def run(engine, target, source, model, screen, short, long, four, output):
+    if output.exists():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        staged = Path(tmp) / "timing"
+        measure_and_check(
+            engine, target, source, model, screen, short, long, four, staged
+        )
+        staged.rename(output)
+
+
+def measure_and_check(
+    engine, target, source, model, screen, short, long, four, output
+):
     from transformers import AutoTokenizer
 
     validate_target(target)
@@ -41,10 +67,7 @@ def run(engine, target, source, model, screen, short, long, four, output):
     ):
         raise ValueError("unexpected teacher source or native MTP")
     report = json.loads(screen.read_bytes())
-    selected = report["selected"]["table"]
-    pairs = [[k, report["table"][str(k)]] for k in report["gates"]["table"][selected]]
-    if pairs != FROZEN_PAIRS:
-        raise ValueError("the fitted anchor pairs changed")
+    pairs = frozen_pairs(report)
     table = {tuple(k): v for k, v in archived(model, SUFFIX)["entries"]}
     items = json.loads(source.read_bytes())
     tk = AutoTokenizer.from_pretrained(target, local_files_only=True)

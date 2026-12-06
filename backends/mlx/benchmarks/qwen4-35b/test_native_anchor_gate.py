@@ -1,4 +1,7 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from native_anchor_gate import (
     Step,
@@ -9,7 +12,9 @@ from native_anchor_gate import (
     train_table,
     trajectories,
 )
-from native_anchor_live import predicted_counts
+from native_anchor_gate import run as gate_run
+from native_anchor_live import FROZEN_PAIRS, frozen_pairs, predicted_counts
+from native_anchor_live import run as live_run
 
 
 class NativeAnchorTests(unittest.TestCase):
@@ -70,3 +75,47 @@ class NativeAnchorTests(unittest.TestCase):
         self.assertEqual(result["extra_hit"], 1)
         req = dict(req, max_new_tokens=2)
         self.assertEqual(predicted_counts(req, [40, 0], {}, [], {40: 0})["proposed"], 0)
+
+    def test_gate_report_cannot_be_overwritten(self):
+        with TemporaryDirectory() as tmp:
+            output = Path(tmp) / "screen.json"
+            output.write_text("keep")
+            with self.assertRaises(FileExistsError):
+                gate_run(*([None] * 6), output)
+            self.assertEqual(output.read_text(), "keep")
+
+    def test_live_requires_support_selection_and_publishes_only_valid_output(self):
+        report = {
+            "selected": {"table": "12"},
+            "gates": {"table": {"12": [40, 510]}},
+            "table": {"40": 3172, "510": 15704},
+        }
+        self.assertEqual(frozen_pairs(report), FROZEN_PAIRS)
+        for policy in ("disabled", "always"):
+            with self.subTest(policy=policy):
+                with self.assertRaisesRegex(ValueError, "support-selected"):
+                    frozen_pairs(dict(report, selected={"table": policy}))
+
+        with TemporaryDirectory() as tmp:
+            output = Path(tmp) / "nested" / "timing"
+            with patch(
+                "native_anchor_live.measure_and_check",
+                side_effect=ValueError("replay mismatch"),
+            ):
+                with self.assertRaisesRegex(ValueError, "replay mismatch"):
+                    live_run(*([None] * 8), output)
+            self.assertFalse(output.exists())
+            output.mkdir()
+            with self.assertRaises(FileExistsError):
+                live_run(*([None] * 8), output)
+
+            valid = Path(tmp) / "valid"
+
+            def complete(*args):
+                staged = args[-1]
+                staged.mkdir()
+                (staged / "summary.json").write_text("{}")
+
+            with patch("native_anchor_live.measure_and_check", side_effect=complete):
+                live_run(*([None] * 8), valid)
+            self.assertEqual((valid / "summary.json").read_text(), "{}")
