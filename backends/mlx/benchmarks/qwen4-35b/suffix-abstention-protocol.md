@@ -1,0 +1,5 @@
+# Direct target steps when the Qwen4 suffix drafter abstains
+
+Compare the v0.3.40 copy-first suffix table under two schedules in the same research executable. The control uses the v0.3.44 single-child verifier. When the table and local copy both abstain, the candidate forwards the committed anchor through the canonical target singleton path already used by the gated feature student. Preserve first-token selection, all actual proposals, verifier acceptance and natural stopping. Include cap-limited singleton steps.
+
+Use the frozen 32 native tool requests from the v0.3.41 replication on one M2 Ultra, one request at a time. Run old, new, new, old with fresh processes, mirrored prompt order and the public 620-entry table. Require both passes to match the archived direct tokens and every per-request proposal, acceptance, copy and verification-round count. Report pooled request throughput, paired 95% interval, time in singleton steps and process footprint. Exercise token caps 1–4 and state transitions after abstention. Only adopt the new schedule for this workload if its paired interval against the control is positive. Preserve and report inconclusive results.
