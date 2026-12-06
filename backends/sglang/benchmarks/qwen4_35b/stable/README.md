@@ -307,3 +307,39 @@ For a fully BF16 drafter control, pass `--bf16-head` to
 backbone and the learned nomination in BF16. Add `--bf16-target` to run
 against the pinned official BF16 target. Use `--variant bf16` for
 `stable/analyze_drafters.py` and `--layout bf16` for `bounded/quality.py`.
+
+### Crossing target precision with a fixed drafter
+
+The official BF16 target ran the same eight width-eight development requests as
+the AX Quant NVFP4-expert target. Each target ran direct, public and AX lanes
+twice. Both draft backbones used the same BF16 checkpoint. AX used the same
+rank-512 FP8 nomination in both packs. The complete target runs were sequential.
+
+| Target | Direct tokens/s | Public tokens/s | AX tokens/s | AX vs public (paired 95% interval) |
+| --- | ---: | ---: | ---: | ---: |
+| Official BF16 | 139.60 | 213.99 | 219.67 | +2.66% (+2.48%, +2.75%) |
+| AX Quant NVFP4 experts | 143.76 | 262.01 | 266.84 | +1.84% (+0.86%, +2.43%) |
+
+Two of the eight direct outputs agreed between target packs on each launch.
+Relative to each target's own direct control, the public and AX lanes both
+improved more on the NVFP4 target. These rates include prefill and HTTP time.
+[Raw hashes, direct-normalized ratios and within-target agreement](qwen4-target-crossover.json)
+
+### Qwen4 per-layer n-gram embeddings
+
+The Qwen4-35B target hashes adjacent token pairs and triples at layer two. On
+this host the official BF16 and AX Quant NVFP4 targets store byte-identical
+payloads for all 137 PLE tensors. The 128 BF16 table shards alone occupy
+40,960,917,504 bytes (38.15 GiB). Both server configurations placed this
+table in pinned host memory. The compatible Tendem draft consumes downstream
+target features at taps 19, 23, 27, 31 and 35. Direct, public and AX all
+have access to the target's PLE through the same verifier. The experiments
+above hold table precision and placement fixed within each CUDA comparison.
+
+The published MLX MXFP4 pack has 128 MXFP8 table shards (group size 32).
+The MXFP8 pack has 120 MXFP8 table shards and eight BF16 shards. These counts
+come from the Qwen4-35B weight headers, scale keys and per-module quantization
+settings. Whole-pack timing cannot identify the benefit of these precision
+choices or a cache of recently used PLE rows.
+[Target feature capture](../../../../mlx/benchmarks/qwen4-35b/README.md) ·
+[Official Qwen4 configuration](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/849378c8db0d4537b7c6731738147378729d8920/config.json)

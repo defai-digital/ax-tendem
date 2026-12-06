@@ -1,0 +1,143 @@
+{
+  "scope": "8 development requests at width 8, fixed BF16 draft weights, public full head and AX FP8 nomination. Aggregate output tokens / HTTP wall time. Intervals conditional on this host and these prompt-stratified launches. Drafters have their own mirrored order within each target; complete targets were measured sequentially.",
+  "packs": {
+    "bf16": {
+      "lanes": {
+        "direct": {
+          "tokens": 1196,
+          "ns": 8567195623,
+          "tokens_per_second": 139.60227507693972,
+          "rounds": 0,
+          "matched_own_direct_by_launch": [
+            8,
+            8
+          ],
+          "matched_own_repeat": 8
+        },
+        "stock": {
+          "tokens": 1190,
+          "ns": 5561092112,
+          "tokens_per_second": 213.98674505537483,
+          "rounds": 312,
+          "matched_own_direct_by_launch": [
+            4,
+            4
+          ],
+          "matched_own_repeat": 8
+        },
+        "ranked": {
+          "tokens": 1190,
+          "ns": 5417146328,
+          "tokens_per_second": 219.67285503239225,
+          "rounds": 312,
+          "matched_own_direct_by_launch": [
+            4,
+            4
+          ],
+          "matched_own_repeat": 8
+        }
+      },
+      "ranked_vs_public": {
+        "gain_percent": 2.6572253227862275,
+        "prompt_bootstrap_95_percent": [
+          2.481925912241656,
+          2.7497507008045874
+        ]
+      },
+      "ranked_vs_own_direct": {
+        "gain_percent": 57.35621422453381,
+        "prompt_bootstrap_95_percent": [
+          46.983480473402636,
+          73.23183219517814
+        ]
+      },
+      "public_vs_own_direct": {
+        "gain_percent": 53.283135921272915,
+        "prompt_bootstrap_95_percent": [
+          43.09723211006582,
+          69.03647219073706
+        ]
+      }
+    },
+    "nvfp4_experts": {
+      "lanes": {
+        "direct": {
+          "tokens": 1140,
+          "ns": 7929850692,
+          "tokens_per_second": 143.7605882226868,
+          "rounds": 0,
+          "matched_own_direct_by_launch": [
+            8,
+            8
+          ],
+          "matched_own_repeat": 8
+        },
+        "stock": {
+          "tokens": 1190,
+          "ns": 4541816433,
+          "tokens_per_second": 262.00970857247324,
+          "rounds": 334,
+          "matched_own_direct_by_launch": [
+            2,
+            2
+          ],
+          "matched_own_repeat": 8
+        },
+        "ranked": {
+          "tokens": 1190,
+          "ns": 4459549786,
+          "tokens_per_second": 266.84307993058025,
+          "rounds": 336,
+          "matched_own_direct_by_launch": [
+            2,
+            2
+          ],
+          "matched_own_repeat": 8
+        }
+      },
+      "ranked_vs_public": {
+        "gain_percent": 1.8447298706757875,
+        "prompt_bootstrap_95_percent": [
+          0.8610922917338781,
+          2.4333812354911055
+        ]
+      },
+      "ranked_vs_own_direct": {
+        "gain_percent": 85.61629667043182,
+        "prompt_bootstrap_95_percent": [
+          69.4793265364444,
+          108.90435103490863
+        ]
+      },
+      "public_vs_own_direct": {
+        "gain_percent": 82.25419902053905,
+        "prompt_bootstrap_95_percent": [
+          66.59699027572321,
+          106.10363183960044
+        ]
+      }
+    }
+  },
+  "NVFP4_vs_BF16_speculative_speedup_ratio_of_ratios": {
+    "stock": 1.1890035908069223,
+    "ranked": 1.179593049980049
+  },
+  "cross_target_direct_agreement_by_launch": [
+    2,
+    2
+  ],
+  "raw_sha256": {
+    "bf16/direct-00.json": "0bf42f4f35c7cb8fc053c5458f02afe1064b2eabc7e40aad41cb70a388683357",
+    "bf16/stock-01.json": "06582e1771ae2ca69aee3ac4a5e29fb4558410d3b90bb2ef3b8d394a2f521a61",
+    "bf16/ranked-02.json": "d64dd3ad81d8498a91faad80459520966f217ae2317b8e7c771850640d1f525b",
+    "bf16/ranked-03.json": "b4c3f2bbf7de246a2faffc28474f457d4642fd449a3611afcae309cbf9802990",
+    "bf16/stock-04.json": "eb4f0d1820f9b4647199d326b30ed33648e80225b7863dc4458bbde815880717",
+    "bf16/direct-05.json": "59baa1ceb069a9105df3d4f2d3c6ac2f4ac3df3545b0738c45f2889f6b00ebcf",
+    "nvfp4_experts/direct-00-w8.json": "e48904063f3bd6e75973197d8615f1c91da2076dfa367d285ae17ba4d749e41e",
+    "nvfp4_experts/stock-01-w8.json": "672539050652422181abbf702aeb77aa5a82250169a87cb4effc1957c92d8476",
+    "nvfp4_experts/ranked-04-w8.json": "6b3fe889e6b3c32a311c1ae99e07d1db6668cc1d2ff71fdda6b15aba9fa7b46a",
+    "nvfp4_experts/ranked-05-w8.json": "0afd0a0381984db7839eb3460460bb226ec1ca45a77fc34ba503954b2dea9577",
+    "nvfp4_experts/stock-08-w8.json": "c4d332e2edc3487e50f1901ba7a61f24d93648f88289c149b7b02517ae84ee4f",
+    "nvfp4_experts/direct-09-w8.json": "f797883676a3d2926f200eb8e52ac22469e9556ec75ec0021a9c06d5173ed0ed"
+  }
+}
