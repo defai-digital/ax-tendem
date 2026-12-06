@@ -1,0 +1,61 @@
+{
+  "parent_sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
+  "baseline_sha256": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
+  "fitted_sha256": "3a784fc2814e2c18011911bed356585180abdd2100349ea7e64ef9e11c252202",
+  "layers": {
+    "layers.0.mlp.down_proj": {
+      "rtn": {
+        "weight_sse": 1586.4733863685105,
+        "validation_output_sse": 1031280.6312880565
+      },
+      "refined": {
+        "weight_sse": 1383.9767639425006,
+        "validation_output_sse": 795782.1688819228
+      }
+    },
+    "layers.1.mlp.down_proj": {
+      "rtn": {
+        "weight_sse": 1616.5866260649807,
+        "validation_output_sse": 2236877.1099450286
+      },
+      "refined": {
+        "weight_sse": 1442.661518832746,
+        "validation_output_sse": 1647843.0978887249
+      }
+    },
+    "layers.2.mlp.down_proj": {
+      "rtn": {
+        "weight_sse": 1630.073474222735,
+        "validation_output_sse": 8897799.365733175
+      },
+      "refined": {
+        "weight_sse": 1489.5490872716146,
+        "validation_output_sse": 6535510.518372562
+      }
+    },
+    "layers.3.mlp.down_proj": {
+      "rtn": {
+        "weight_sse": 1609.6710880179012,
+        "validation_output_sse": 43584267.05010649
+      },
+      "refined": {
+        "weight_sse": 1470.972510797302,
+        "validation_output_sse": 33623621.46228461
+      }
+    },
+    "layers.4.mlp.down_proj": {
+      "rtn": {
+        "weight_sse": 1540.850685011978,
+        "validation_output_sse": 332223038.1086456
+      },
+      "refined": {
+        "weight_sse": 1370.7471554772173,
+        "validation_output_sse": 260086025.45598248
+      }
+    }
+  },
+  "traces": {
+    "train": "23b3af873c95cc2b58e88dc9e68b47bcd95a8bb9fa99264a2cc9a4d787492fb5",
+    "validation": "cfd0c41159f4f5959fabb176788c8eb271f02019a5813d262b65580f020a693a"
+  }
+}

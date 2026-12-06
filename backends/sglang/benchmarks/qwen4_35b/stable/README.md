@@ -500,3 +500,56 @@ natural streams and rounds in each repeat. All four holdout routes passed
 1/12 coding problems, 6/12 math problems and 3/3 graded chat constraints.
 The 36-request fixed-64 throughput gains were +1.92% and +2.83%.
 [Per-launch results, task scores and hashes](bf16-confirmation-results.json)
+
+### Compare verifier supervision across target packs
+
+We ran the same W4A16 draft and frozen FP8 nomination on both the official
+BF16 target and the AX Quant NVFP4-expert target. The 48 train and 12
+validation prompts and their order were identical. Each trace replayed
+its own output stream and acceptance histogram.
+
+On the multilingual validation set the two runs shared 153 reached prefixes.
+The targets chose the same next token on 143. Of the 132 shared prefixes
+that were also reached at the same draft slot, 123 had the same target choice,
+and 116 had the same draft choice. Average draft hidden-state cosine was
+0.9892 on these 132 slots. The BF16 draft decisions matched their own target
+at nine positions where the NVFP4 decisions missed theirs. The reverse
+occurred twice. These counts condition on prefixes that survived divergence.
+
+On BF16 the raw pre-anchor PLE residual also failed to improve both seeds.
+The frozen first-slot replay scored 176/377. Real PLE scored 171 and 173.
+The shuffled control scored 175 and 170. [Same-prefix counts](cross-target-prefix-results.json) · [BF16 first-slot replay](ple-selector-bf16-results.json)
+
+```sh
+python "$BENCH/stable/cross_target_prefix.py" --bf16 ./bf16-capture --nvfp4 ./norm-capture
+```
+
+### Calibrating the W4A16 down-projection scales
+
+Using the original BF16 draft's captured MLP activations on 48 training
+requests, we fitted the five packed down projections with AX Quant's
+[calibrated scale search](https://github.com/defai-digital/ax-quant/blob/fa4acf1/src/axquant/nvfp4_refinement.py).
+It tries the two adjacent E4M3 codes on each side of each W4A16 block scale.
+The selection minimizes weight error weighted by the training inputs'
+per-channel second moments. It retains the original encoding on ties.
+
+On separate activations from 12 requests (1,472 rows per layer), the sum of
+squared projection-output errors over all five matrices fell **21.98%**.
+This is a reconstruction measurement on activations captured with MLX.
+Throughput and acceptance require fresh serving trials against public and
+the original W4A16 route. The old and new files have the same tensor shapes
+and data types. [Per-layer results, calibration and checkpoint hashes](refined-down-results.json)
+
+```sh
+PYTHONPATH="$AX_QUANT/src" python "$BENCH/stable/refine_draft_scales.py" \
+  --parent "$DRAFT" --quantized "$W4" --traces "$MLP_TRACES" \
+  --calibration "$MLX_BENCH/mlp-calibration.json" --output ./refined-w4a16
+```
+
+Use `--quantized ./refined-w4a16 --refined-scales` with
+`stable/compare_drafters.py` for the matched public serving comparison.
+
+For the scale-only control, run `stable/compare_scales.py` with the same
+target, public parent, basis, W4A16 and refined checkpoints and the 24-request
+confirmation plan. It starts four servers in original/refined/refined/original
+order. The two ranked routes use the same FP8 nomination and kernel code.

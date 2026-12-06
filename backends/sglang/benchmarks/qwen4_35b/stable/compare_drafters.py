@@ -37,10 +37,14 @@ def check_draft_load(log, *, lane, quantized):
         raise RuntimeError("draft calibration was active during timing")
 
 
-def check_quantized_artifacts(path):
+def check_quantized_artifacts(path, *, refined=False):
+    expected = (
+        "3a784fc2814e2c18011911bed356585180abdd2100349ea7e64ef9e11c252202"
+        if refined
+        else "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49"
+    )
     if (
-        panel.digest(path / "model.safetensors")
-        != "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49"
+        panel.digest(path / "model.safetensors") != expected
         or panel.digest(path / "config.json") != QUANT_CONFIG
     ):
         raise ValueError("unexpected weight-only drafter")
@@ -59,6 +63,11 @@ def main():
     for name in ("target", "parent", "basis", "output"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--quantized", type=Path, help="W4A16 draft in the Tendem lane")
+    p.add_argument(
+        "--refined-scales",
+        action="store_true",
+        help="use the calibrated W4A16 down projections",
+    )
     head = p.add_mutually_exclusive_group()
     head.add_argument(
         "--bf16-head", action="store_true", help="BF16 nomination in the Tendem lane"
@@ -94,7 +103,11 @@ def main():
     if not args.fp8_head and (args.fp8_rank, args.fp8_nominees) != (512, 1024):
         p.error("custom FP8 rank and nomination width require --fp8-head")
     panel.validate_artifacts(args)
-    if args.quantized:
+    if args.refined_scales and not args.quantized:
+        p.error("--refined-scales requires a calibrated --quantized checkpoint")
+    if args.refined_scales:
+        check_quantized_artifacts(args.quantized, refined=True)
+    elif args.quantized:
         check_quantized_artifacts(args.quantized)
     args.paired_shortlist = None
     args.output.mkdir()
@@ -141,12 +154,18 @@ def main():
                 "nomination": "fp8" if args.fp8_head else "bf16",
                 "stable_target": args.stable_target,
                 "ple_placement": args.ple_placement or "runtime_default",
+                **(
+                    {"down_projection_scales": "activation_second_moment"}
+                    if args.refined_scales
+                    else {}
+                ),
             },
             indent=2,
         )
         + "\n"
     )
     for rep, lane in enumerate(("ranked", "stock", "stock", "ranked")):
+        os.environ.pop("TENDEM_DRAFT_CHECK_W4A4", None)
         os.environ.pop("TENDEM_DRAFT_QUANT", None)
         os.environ.pop("TENDEM_DRAFT_CHECK_QWEN35", None)
         if args.quantized and lane == "ranked":
