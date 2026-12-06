@@ -1,0 +1,68 @@
+--- a/crates/ax-engine-mlx/src/folded_readout.rs
++++ b/crates/ax-engine-mlx/src/folded_readout.rs
+@@ -127,6 +127,23 @@
+         })
+     }
+
++    pub(super) fn load_discriminant(&mut self, checkpoint: &Path, rank: i32) -> Result<MlxArray, String> {
++        let mut arrays = mlx_sys::load_safetensors(checkpoint, None)?;
++        let encoder = arrays.remove("encoder").ok_or("missing fitted encoder")?;
++        let rows = arrays.remove("rows").ok_or("missing discriminant rows")?;
++        let bias = arrays.remove("bias").ok_or("missing discriminant bias")?;
++        let n = self.ids.as_ref().ok_or("expected calibrated shortlist")?.len() as i32;
++        if !arrays.is_empty() || encoder.dtype() != MlxDtype::Bfloat16
++            || encoder.shape() != [4096, rank] || rows.dtype() != MlxDtype::Bfloat16
++            || rows.shape() != [n, rank] || bias.dtype() != MlxDtype::Float32
++            || bias.shape() != [n] {
++            return Err("invalid discriminant checkpoint".into());
++        }
++        self.rows_t = transpose(&rows, &[1, 0], None);
++        self.bias = bias;
++        Ok(astype(&encoder, MlxDtype::Float32, None))
++    }
++
+     fn scores(&self, coordinates: &MlxArray) -> MlxArray {
+         let z = astype(coordinates, MlxDtype::Bfloat16, None);
+         let dot = astype(&matmul(&z, &self.rows_t, None), MlxDtype::Float32, None);
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -140,6 +140,22 @@
+             decoder,
+             bias,
+         })
++    }
++
++    pub fn open_rank_study(root: &Path, base: &Path, checkpoint: &Path) -> Result<Self, String> {
++        // The validated parent supplies the same target, tokenizer and shortlist as the controls.
++        let mut model = Self::open_folded(root, base, base)?;
++        if file_hash(&base.join("ids.json"))? != "b611728e077f606dc8cc8bf25453fa1717dea4e053623f1451040d2783f8a736" {
++            return Err("unexpected rank-study vocabulary".into());
++        }
++        let rank = match file_hash(checkpoint)?.as_str() {
++            "be507b67216bad449714022537895d3924e7e0ef69df810292e6622aedef2e24" => 64,
++            "56e71145b833ea944a2fbf56761f9e41239449103f315205bc5f41a378026da4" => 128,
++            _ => return Err("unexpected rank-study checkpoint".into()),
++        };
++        model.encoder = model.folded.as_mut().ok_or("missing base readout")?.load_discriminant(checkpoint, rank)?;
++        model.set_copy_mask(224);
++        Ok(model)
+     }
+
+     pub fn open_folded(root: &Path, parent: &Path, readout: &Path) -> Result<Self, String> {
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -30,6 +30,14 @@
+                 Path::new(target),Path::new(parent),Path::new(adapter),clear)?;
+             if mode=="history-scores" { Session::FeatureScores(model) } else { Session::Feature(model) }
+         }
++        [target, mode, parent, checkpoint, threshold] if mode == "rank-study" => {
++            let margin: f32 = threshold.to_str().ok_or("invalid margin")?.parse().map_err(|_| "invalid margin")?;
++            if !margin.is_finite() || margin < 0.0 { return Err("invalid rank-study margin".into()); }
++            let model = ax_engine_mlx::feature_student_probe::FeatureStudent::open_rank_study(
++                Path::new(target), Path::new(parent), Path::new(checkpoint),
++            )?;
++            Session::Gated(model, margin)
++        },
+         [target, mode, parent, readout, threshold, masks @ ..] if mode == "gated-feature" && masks.len() <= 1 => {
+             let margin: f32 = threshold.to_str().ok_or("invalid margin")?.parse().map_err(|_| "invalid margin")?;
+             if !margin.is_finite() || margin < 0. { return Err("invalid margin".into()); }

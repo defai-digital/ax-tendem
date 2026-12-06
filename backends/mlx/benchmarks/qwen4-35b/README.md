@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+On 48 short chat requests the selected rank-64 drafter reached 46.29 tokens/s, compared with 47.74 for direct and 48.16 for native Qwen MTP on M2 Ultra. [Readout rank, matched margins and exact proposal checks](discriminant-ranks.md)
+
 [Four-stream feature comparison](stream-student.md) reports matched two-seed training and live code and workflow measurements.
 
 [Suffix table and confidence model](cascade-student.md) compares the independent routes on 16 new Python requests and 12 longer retrieval tasks.

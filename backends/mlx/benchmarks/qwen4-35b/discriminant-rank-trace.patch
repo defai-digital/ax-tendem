@@ -1,0 +1,20 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -570,6 +570,7 @@
+     let mut anchor = greedy_id(logits.data_f32())?;
+     let mut history = request.token_ids.clone();
+     let mut ids = Vec::new();
++    eprintln!("AX_RANK_REQUEST {}", serde_json::json!([&request.token_ids, request.max_new_tokens]));
+     let mut stats = NativeMtpStats { copied: Some(0), ..Default::default() };
+     while !end.contains(&anchor) {
+         ids.push(anchor);
+@@ -613,6 +614,9 @@
+         }
+         let step = crate::model::qwen4_exp_mtp::verify_one(target, &output.state, 0,
+             anchor, draft.unwrap_or(0), if draft.is_some() { remaining } else { 1 }, &end)?;
++        eprintln!("AX_RANK_ACTION {}", serde_json::json!([
++            ids.len()-1, draft.map_or(-1_i64, i64::from), copied.is_some(), step.accepted
++        ]));
+         let verify_us = verify.elapsed().as_micros() as u64;
+         stats.verify_us += verify_us;
+         if draft.is_some() {
