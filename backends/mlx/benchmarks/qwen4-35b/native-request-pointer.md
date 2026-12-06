@@ -81,6 +81,8 @@ Separately time the existing schema-and-anchor drafter, public RadixArk DFlash2,
 
 With the existing schema-and-anchor policy, throughput changed by +2.29% (paired 95% interval +1.32% to +3.25%) versus direct, +18.11% (paired 95% interval +16.88% to +19.30%) versus public DFlash2 and -1.27% (paired 95% interval -1.96% to -0.54%) versus native Qwen MTP. These measurements include prefill and decode on one M2 Ultra at concurrency one. The new pointer did not qualify for serving measurement.
 
+The downloaded per-pass counters help explain the remaining gap to Qwen MTP. Across the same 32 answers in each pass, the independent drafter accepted 566 of 785 proposals and ran 1,321 verifier rounds. Native MTP accepted 896 of 979 and ran 991 rounds. Summed over requests and averaged across launches, the independent drafter saved 2.11 seconds of drafting but spent 3.00 more seconds verifying. These are instrumented phase totals. The throughput table uses complete request times. Investigate which positions make up the 330 additional rounds before changing the backbone.
+
 The direct target produced 3/32 strict reference matches and 4/32 ordered call matches after allowing leading narrative. 27/32 hit the 64-token limit. Two reference answers could not be scored under the declared tool schemas. All four routes had the same grading counts on both passes.
 
 ```sh
