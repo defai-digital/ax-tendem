@@ -12,8 +12,8 @@ from compact_prepack import ORIGINAL_PACKED_Q4
 from compact_prepacked_study import archived
 from native_pair import invoke, write
 from native_pointer_baselines import task_quality
-from toolcall_panel import SOURCE
 from suffix_precedence import SUFFIX
+from toolcall_panel import SOURCE
 
 PACKS = {
     "mxfp4": "b182d7c266fe7bccfc7e4a8ea3331de7a1cfe30795404152b7f1f170842fadd0",
