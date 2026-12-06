@@ -1,0 +1,370 @@
+{
+  "bf16": {
+    "first_proposal_retrieval": {
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "38cc6039e2b1a7c051778dc1e81b48d030561d36fdf81dce9408d5db538dd1fc",
+      "memory_rows": 1457,
+      "modes": {
+        "bf16": {
+          "threshold": 0.9,
+          "calibration": {
+            "rounds": 505,
+            "switches": 3,
+            "rescues": 2,
+            "breaks": 0,
+            "credited_extra_tokens": 2,
+            "lost_tokens": 0,
+            "net": 2,
+            "unconditional": {
+              "rounds": 505,
+              "switches": 192,
+              "rescues": 8,
+              "breaks": 141,
+              "credited_extra_tokens": 8,
+              "lost_tokens": 544,
+              "net": -536
+            }
+          },
+          "validation": {
+            "rounds": 361,
+            "switches": 0,
+            "rescues": 0,
+            "breaks": 0,
+            "credited_extra_tokens": 0,
+            "lost_tokens": 0,
+            "net": 0,
+            "unconditional": {
+              "rounds": 361,
+              "switches": 126,
+              "rescues": 2,
+              "breaks": 96,
+              "credited_extra_tokens": 2,
+              "lost_tokens": 420,
+              "net": -418
+            }
+          }
+        },
+        "row_int8": {
+          "threshold": 0.9,
+          "calibration": {
+            "rounds": 505,
+            "switches": 3,
+            "rescues": 2,
+            "breaks": 0,
+            "credited_extra_tokens": 2,
+            "lost_tokens": 0,
+            "net": 2,
+            "unconditional": {
+              "rounds": 505,
+              "switches": 192,
+              "rescues": 8,
+              "breaks": 141,
+              "credited_extra_tokens": 8,
+              "lost_tokens": 544,
+              "net": -536
+            }
+          },
+          "validation": {
+            "rounds": 361,
+            "switches": 0,
+            "rescues": 0,
+            "breaks": 0,
+            "credited_extra_tokens": 0,
+            "lost_tokens": 0,
+            "net": 0,
+            "unconditional": {
+              "rounds": 361,
+              "switches": 126,
+              "rescues": 2,
+              "breaks": 96,
+              "credited_extra_tokens": 2,
+              "lost_tokens": 420,
+              "net": -418
+            }
+          }
+        }
+      }
+    },
+    "linear_width_policy": {
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "38cc6039e2b1a7c051778dc1e81b48d030561d36fdf81dce9408d5db538dd1fc",
+      "clocks_sha256": "130fbadc8a01c54948d38be6720901c683c8a581ab9574307df0cfa3f406583e",
+      "training_rounds": 1457,
+      "cutoff": 1.0091490745544434,
+      "width4_verify_modeled_round_ms": 10.81576640043811,
+      "width8_measured_round_ms": 13.658464804422229,
+      "splits": {
+        "calibration": {
+          "rounds": 505,
+          "short_rounds": 282,
+          "logged_commits": 1922,
+          "retained_commits": 1829,
+          "modeled_gain_percent": 7.675503186449029,
+          "break_even_overhead_ms_per_round": 0.9265143633522417
+        },
+        "validation": {
+          "rounds": 361,
+          "short_rounds": 197,
+          "logged_commits": 1402,
+          "retained_commits": 1333,
+          "modeled_gain_percent": 7.260743490953714,
+          "break_even_overhead_ms_per_round": 0.8790717320658583
+        }
+      }
+    },
+    "width_controls": {
+      "target": "bf16",
+      "capture_sha256": "38cc6039e2b1a7c051778dc1e81b48d030561d36fdf81dce9408d5db538dd1fc",
+      "width4_verify_modeled_round_ms": 10.81576640043811,
+      "width8_measured_round_ms": 13.658464804422229,
+      "previous_acceptance_threshold": 1,
+      "splits": {
+        "train": {
+          "always_four": {
+            "rounds": 1962,
+            "short_rounds": 1962,
+            "logged_commits": 7269,
+            "retained_commits": 5376,
+            "modeled_gain_percent": -6.603805634595794
+          },
+          "always_eight": {
+            "rounds": 1962,
+            "short_rounds": 0,
+            "logged_commits": 7269,
+            "retained_commits": 7269,
+            "modeled_gain_percent": 0.0
+          },
+          "previous_acceptance": {
+            "rounds": 1962,
+            "short_rounds": 931,
+            "logged_commits": 7269,
+            "retained_commits": 6725,
+            "modeled_gain_percent": 2.654264556721042
+          },
+          "hindsight": {
+            "rounds": 1962,
+            "short_rounds": 1324,
+            "logged_commits": 7269,
+            "retained_commits": 7269,
+            "modeled_gain_percent": 16.339776199882827
+          }
+        },
+        "validation": {
+          "always_four": {
+            "rounds": 361,
+            "short_rounds": 361,
+            "logged_commits": 1402,
+            "retained_commits": 998,
+            "modeled_gain_percent": -10.106742842861728
+          },
+          "always_eight": {
+            "rounds": 361,
+            "short_rounds": 0,
+            "logged_commits": 1402,
+            "retained_commits": 1402,
+            "modeled_gain_percent": 0.0
+          },
+          "previous_acceptance": {
+            "rounds": 361,
+            "short_rounds": 169,
+            "logged_commits": 1402,
+            "retained_commits": 1302,
+            "modeled_gain_percent": 2.892512208769671
+          },
+          "hindsight": {
+            "rounds": 361,
+            "short_rounds": 234,
+            "logged_commits": 1402,
+            "retained_commits": 1402,
+            "modeled_gain_percent": 15.594635703111347
+          }
+        }
+      },
+      "clock_sha256": "130fbadc8a01c54948d38be6720901c683c8a581ab9574307df0cfa3f406583e"
+    }
+  },
+  "nvfp4": {
+    "first_proposal_retrieval": {
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "53ad2c6cc70166c0cffece7948072fcca859bae46760cd1b40e0e92969e447ac",
+      "memory_rows": 1510,
+      "modes": {
+        "bf16": {
+          "threshold": 0.85,
+          "calibration": {
+            "rounds": 521,
+            "switches": 2,
+            "rescues": 2,
+            "breaks": 0,
+            "credited_extra_tokens": 2,
+            "lost_tokens": 0,
+            "net": 2,
+            "unconditional": {
+              "rounds": 521,
+              "switches": 206,
+              "rescues": 8,
+              "breaks": 149,
+              "credited_extra_tokens": 8,
+              "lost_tokens": 554,
+              "net": -546
+            }
+          },
+          "validation": {
+            "rounds": 375,
+            "switches": 4,
+            "rescues": 1,
+            "breaks": 2,
+            "credited_extra_tokens": 1,
+            "lost_tokens": 5,
+            "net": -4,
+            "unconditional": {
+              "rounds": 375,
+              "switches": 131,
+              "rescues": 4,
+              "breaks": 98,
+              "credited_extra_tokens": 4,
+              "lost_tokens": 366,
+              "net": -362
+            }
+          }
+        },
+        "row_int8": {
+          "threshold": 0.85,
+          "calibration": {
+            "rounds": 521,
+            "switches": 2,
+            "rescues": 2,
+            "breaks": 0,
+            "credited_extra_tokens": 2,
+            "lost_tokens": 0,
+            "net": 2,
+            "unconditional": {
+              "rounds": 521,
+              "switches": 206,
+              "rescues": 8,
+              "breaks": 149,
+              "credited_extra_tokens": 8,
+              "lost_tokens": 554,
+              "net": -546
+            }
+          },
+          "validation": {
+            "rounds": 375,
+            "switches": 4,
+            "rescues": 1,
+            "breaks": 2,
+            "credited_extra_tokens": 1,
+            "lost_tokens": 5,
+            "net": -4,
+            "unconditional": {
+              "rounds": 375,
+              "switches": 131,
+              "rescues": 4,
+              "breaks": 98,
+              "credited_extra_tokens": 4,
+              "lost_tokens": 366,
+              "net": -362
+            }
+          }
+        }
+      }
+    },
+    "linear_width_policy": {
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "53ad2c6cc70166c0cffece7948072fcca859bae46760cd1b40e0e92969e447ac",
+      "clocks_sha256": "c3163369fe9f5b24f2344f5d7f9b301cbc3a102e62398c923d19292a85343e24",
+      "training_rounds": 1510,
+      "cutoff": 0.9189996123313904,
+      "width4_verify_modeled_round_ms": 8.617079039569944,
+      "width8_measured_round_ms": 9.96687572434681,
+      "splits": {
+        "calibration": {
+          "rounds": 521,
+          "short_rounds": 251,
+          "logged_commits": 1988,
+          "retained_commits": 1917,
+          "modeled_gain_percent": 3.1591610871551046,
+          "break_even_overhead_ms_per_round": 0.29432607953298096
+        },
+        "validation": {
+          "rounds": 375,
+          "short_rounds": 219,
+          "logged_commits": 1443,
+          "retained_commits": 1356,
+          "modeled_gain_percent": 2.0413556727798543,
+          "break_even_overhead_ms_per_round": 0.1873677586995921
+        }
+      }
+    },
+    "width_controls": {
+      "target": "nvfp4_experts",
+      "capture_sha256": "53ad2c6cc70166c0cffece7948072fcca859bae46760cd1b40e0e92969e447ac",
+      "width4_verify_modeled_round_ms": 8.617079039569944,
+      "width8_measured_round_ms": 9.96687572434681,
+      "previous_acceptance_threshold": null,
+      "splits": {
+        "train": {
+          "always_four": {
+            "rounds": 2031,
+            "short_rounds": 2031,
+            "logged_commits": 7565,
+            "retained_commits": 5601,
+            "modeled_gain_percent": -14.364151151260762
+          },
+          "always_eight": {
+            "rounds": 2031,
+            "short_rounds": 0,
+            "logged_commits": 7565,
+            "retained_commits": 7565,
+            "modeled_gain_percent": 2.220446049250313e-14
+          },
+          "previous_acceptance": {
+            "rounds": 2031,
+            "short_rounds": 0,
+            "logged_commits": 7565,
+            "retained_commits": 7565,
+            "modeled_gain_percent": 2.220446049250313e-14
+          },
+          "hindsight": {
+            "rounds": 2031,
+            "short_rounds": 1347,
+            "logged_commits": 7565,
+            "retained_commits": 7565,
+            "modeled_gain_percent": 9.868226286080484
+          }
+        },
+        "validation": {
+          "always_four": {
+            "rounds": 375,
+            "short_rounds": 375,
+            "logged_commits": 1443,
+            "retained_commits": 1042,
+            "modeled_gain_percent": -16.478102081882174
+          },
+          "always_eight": {
+            "rounds": 375,
+            "short_rounds": 0,
+            "logged_commits": 1443,
+            "retained_commits": 1443,
+            "modeled_gain_percent": 2.220446049250313e-14
+          },
+          "previous_acceptance": {
+            "rounds": 375,
+            "short_rounds": 0,
+            "logged_commits": 1443,
+            "retained_commits": 1443,
+            "modeled_gain_percent": 2.220446049250313e-14
+          },
+          "hindsight": {
+            "rounds": 375,
+            "short_rounds": 236,
+            "logged_commits": 1443,
+            "retained_commits": 1443,
+            "modeled_gain_percent": 9.317038896271823
+          }
+        }
+      },
+      "clock_sha256": "c3163369fe9f5b24f2344f5d7f9b301cbc3a102e62398c923d19292a85343e24"
+    }
+  }
+}

@@ -1102,3 +1102,43 @@ On BF16, 36/36 and 36/36 natural outputs matched public in the two passes. The e
 On NVFP4, 15/36 and 15/36 natural outputs matched public in the two passes. The executable coding scores were 1/12 for Tendem and 1/12 for public. Math scores were 7/12 and 7/12. Relative to the previously recorded original Tendem arm on the same host and target, the fitted model used 20 additional verification rounds in each pass. That historical comparison was collected separately.
 
 The fit did not reach the 15% serving goal on either target. Keep the original fusion. [Both panels, exact matches and task scores](mixed-teacher-serving.json)
+
+### Predicting verification width from the current draft
+
+The first draft hidden row is available after drafting and before target
+verification. We fitted one linear score per target to estimate how many
+committed tokens a width-four round would lose relative to width eight.
+Ninety-six mixed-domain training requests fitted the ridge regression.
+A separate 32 training requests selected the cutoff. Evaluation used the
+existing 24 held-out coding, chat and math requests. The score consumes no
+current-round verifier output.
+
+| Policy | BF16 modeled gain | NVFP4-expert modeled gain |
+| --- | ---: | ---: |
+| Always four | −10.11% | −16.48% |
+| Previous acceptance | +2.89% | 0.00% |
+| Current draft row | +7.26% | +2.04% |
+| Best four/eight choice with known outcomes | +15.59% | +9.32% |
+
+Each figure compares with width-eight Tendem on the recorded trajectories,
+holding draft and other stage costs fixed and substituting the target times
+previously measured on the PRO 6000. The policy shortened 197/361 BF16 rounds
+and 219/375 NVFP4 rounds. The estimated savings vanish at **0.879 ms per
+round** of added overhead on BF16 and **0.187 ms** on NVFP4. Changing width
+can also change future proposals and rounds. End-to-end evaluation requires
+physical four-row and eight-row verification, and the same width options on
+the public control. [Scores, controls and timing source hashes](mixed-width-and-retrieval.json)
+
+Using the same splits, a nearest-neighbor memory tried replacing the first
+proposal with a verified successor from training. It searched by draft
+hidden-state cosine similarity within the same anchor token. The calibrated
+gate changed zero held-out BF16 proposals. On NVFP4 it changed four, fixed
+one first rejection and broke two accepted prefixes. The two broken prefixes
+cost five logged tokens, for a conservative net of −4 after crediting one
+for the rescue. BF16 and row-INT8 memory keys gave the same counts. Keep
+this correction off the serving path.
+
+```sh
+python "$BENCH/stable/predict_verify_width.py" "$CAPTURE" "$PLAN" --save-policy width-policy.safetensors
+python "$BENCH/stable/retrieve_first_proposal.py" "$CAPTURE" "$PLAN"
+```
