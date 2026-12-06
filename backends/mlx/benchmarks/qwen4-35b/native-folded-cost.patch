@@ -1,0 +1,69 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -257,6 +257,35 @@
+     }
+
++    pub fn time_folded(&self, req: &Qwen4MoeRequest) -> Result<serde_json::Value, String> {
++        req.validate()?;
++        if !req.media.is_empty() { return Err("text-only folded timing".into()); }
++        let forward = |tokens: &[u32], state: &Qwen4ExpState| qwen4_exp::forward_with_rows(
++            &self.target, tokens, state, 0, ProjectionBatchPolicy::Shared, LogitRows::Last);
++        let mut out = forward(&req.token_ids, &Qwen4ExpState::new(&self.target, 0))?;
++        let mut ids = Vec::new();
++        let mut calls = Vec::new();
++        let end = [248044, 248046];
++        while ids.len() < req.max_new_tokens {
++            let row = astype(&out.logits, MlxDtype::Float32, None);
++            try_eval(&[&row]).map_err(|e| e.to_string())?;
++            let anchor = greedy_id(row.data_f32())?;
++            if end.contains(&anchor) { break; }
++            ids.push(anchor);
++            let remaining = req.max_new_tokens - ids.len();
++            if remaining == 0 { break; }
++            if remaining > 1 {
++                let start = Instant::now();
++                let nomination = self.gated_token(&out.hidden, anchor, 32.)?
++                    .filter(|id| !end.contains(id));
++                let ns = start.elapsed().as_nanos();
++                calls.push(serde_json::json!({"candidate":nomination,"ns":ns}));
++            }
++            out = forward(&[anchor], &out.state)?;
++        }
++        Ok(serde_json::json!({"token_ids":ids,"calls":calls}))
++    }
++
+     /// Score every direct anchor without feeding any student prediction to the target.
+     pub fn score_direct(&self, req: &Qwen4MoeRequest) -> Result<serde_json::Value, String> {
+         req.validate()?;
+         if !req.media.is_empty() { return Err("expected text".into()); }
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -9,6 +9,7 @@
+ enum Session {
+     Direct(Qwen4MoeSession),
+     Tool(ax_engine_mlx::native_mtp_probe::TargetCopyProbe, bool, bool),
++    FoldedCost(ax_engine_mlx::feature_student_probe::FeatureStudent),
+     FeatureScores(ax_engine_mlx::feature_student_probe::FeatureStudent),
+     MtpScores(NativeMtpProbe),
+     Mtp(NativeMtpProbe),
+@@ -47,6 +48,9 @@
+         [target, mode, parent, readout] if mode == "folded-feature" => Session::Feature(
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(
+                 Path::new(target), Path::new(parent), Path::new(readout))?),
++        [target, mode, bundle] if mode == "folded-cost" => Session::FoldedCost(
++            ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(
++                Path::new(target), Path::new(bundle), Path::new(bundle))?),
+         [target, mode, bundle] if mode == "student-scores" => Session::FeatureScores(
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_pair(
+                 Path::new(target), Path::new(bundle), PairMode::Conditional12)?),
+@@ -202,6 +206,10 @@
+         let started = Instant::now();
+         let (ids, ns, stats) = match &mut session {
+             Session::Tool(_, _, _) => unreachable!("handled above"),
++            Session::FoldedCost(model) => {
++                println!("{}",model.time_folded(&request)?);
++                continue;
++            }
+             Session::FeatureScores(model) => {
+                 println!("{}", model.score_direct(&request)?);
+                 continue;

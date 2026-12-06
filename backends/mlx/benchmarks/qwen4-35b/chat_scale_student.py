@@ -71,7 +71,18 @@ def training_batches(primary_size, prior_size, seed, steps=UPDATES):
         )
 
 
-def fit(parent, head, ids, prior, primary, seed, steps=UPDATES):
+def ranking_penalty(scores, labels, gold_ids):
+    """Penalize insufficient separation from the strongest non-gold competitor."""
+    gold_column = labels.clamp_min(0).unsqueeze(1)
+    positive = scores.gather(1, gold_column).squeeze(1)
+    rival = scores.scatter(1, gold_column, -float("inf")).amax(dim=1)
+    use = labels >= 0
+    for stop in EOS:
+        use = use & (gold_ids != stop)
+    return 0.5 * torch.where(use, F.relu(32.0 + rival - positive), 0.0).mean()
+
+
+def fit(parent, head, ids, prior, primary, seed, steps=UPDATES, *, ranking=False):
     lookup = torch.full((248077,), -1)
     lookup[ids] = torch.arange(len(ids))
     initial = parent.float()
@@ -82,7 +93,8 @@ def fit(parent, head, ids, prior, primary, seed, steps=UPDATES):
     for ia, ib in training_batches(len(sampled), len(prior["gold"]), seed, steps):
         sampled[ia] = True
         x = torch.cat([primary["x"][ia], prior["x"][ib]])
-        labels = lookup[torch.cat([primary["gold"][ia], prior["gold"][ib]])]
+        gold_ids = torch.cat([primary["gold"][ia], prior["gold"][ib]])
+        labels = lookup[gold_ids]
         z = x @ enc
         scores = z @ rows + head["bias"]
         top = scores.topk(2).values
@@ -94,6 +106,8 @@ def fit(parent, head, ids, prior, primary, seed, steps=UPDATES):
             ).mean()
             + 0.005 * (z - x @ initial).square().mean()
         )
+        if ranking:
+            loss = loss + ranking_penalty(scores, labels, gold_ids)
         optimizer.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_norm_([enc], 1.0)

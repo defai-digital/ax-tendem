@@ -32,6 +32,15 @@ from suffix_student import digest
 from toolcall_panel import SOURCE
 from trained_feature_manifest import export
 
+SCALE_MANIFESTS = {
+    "7351": "c40c1aa3620a7e9c87bf8e3d3eef8309db263f8e48a3e33f23697f462d624da7",
+    "7352": "f17a41bdff50771e0714bc1d2cd4904fd70f401ea7314324af9b9e1bbf99efed",
+}
+SCALE_FEATURES = {
+    TRAIN_PLAN: "b76db96f004b0c4a1412f9aef579183e455adefe78129b0140da3c0e0074e8ce",
+    FRESH_PLAN: "277944565b38c67e7a5b4171619a7b6c03dc062f5b0fef6b4f1a83afa32d0b79",
+}
+
 
 def expanded_receipt(folder, cases, plan_sha):
     receipt = json.loads((folder / "receipt.json").read_bytes())
@@ -39,6 +48,7 @@ def expanded_receipt(folder, cases, plan_sha):
     if (
         receipt["ids"] != [c["id"] for c in cases]
         or receipt["requests"] != [c["request"] for c in cases]
+        or meta["sha256"] != SCALE_FEATURES[plan_sha]
         or receipt["features"] != meta["sha256"]
         or receipt["output_ids"] != meta["output_ids"]
         or receipt["plan"] != plan_sha
@@ -123,7 +133,17 @@ def oracle_cost(base, neural, costs):
 
 
 def train(
-    model, parent, controls, capture, plan, extra, target, source, timing, output
+    model,
+    parent,
+    controls,
+    capture,
+    plan,
+    extra,
+    target,
+    source,
+    timing,
+    output,
+    ranking=False,
 ):
     from transformers import AutoTokenizer
 
@@ -161,15 +181,26 @@ def train(
     ids = torch.tensor(json.loads((parent / "ids.json").read_bytes()))
     output.mkdir()
     encoders, selected, panels, bundles = {}, {}, {}, {}
-    for seed, sha in MANIFESTS.items():
-        control = controls / seed
+    reference_prefix, fitted_prefix = ("172-", "rank-") if ranking else ("96-", "172-")
+    references = SCALE_MANIFESTS if ranking else MANIFESTS
+    for seed, sha in references.items():
+        control = controls / ("172-" + seed if ranking else seed)
         if export(control, 32, 224).stem != sha:
-            raise ValueError("unexpected 96-request checkpoint")
-        encoders["96-" + seed] = load_file(control / "token_fit.safetensors")["encoder"]
+            raise ValueError("unexpected control checkpoint")
+        encoders[reference_prefix + seed] = load_file(
+            control / "token_fit.safetensors"
+        )["encoder"]
         encoder, details = fit(
-            weights["encoder"], head, ids, data, residual, int(seed), steps=96
+            weights["encoder"],
+            head,
+            ids,
+            data,
+            residual,
+            int(seed),
+            steps=96,
+            ranking=ranking,
         )
-        arm = "172-" + seed
+        arm = fitted_prefix + seed
         encoders[arm] = encoder
         dest = output / arm
         metadata = {
@@ -183,7 +214,17 @@ def train(
             "additional_capture": new["features"],
             **details,
         }
-        save_encoder(parent, weights, encoder, dest, "native_tool_scale", metadata)
+        if ranking:
+            metadata["ranking_margin"] = 32
+            metadata["ranking_weight"] = 0.5
+        save_encoder(
+            parent,
+            weights,
+            encoder,
+            dest,
+            "native_tool_ranking" if ranking else "native_tool_scale",
+            metadata,
+        )
         bundles[arm] = export(dest, 32, 224).stem
 
     for split in (*RECEIPTS, "fresh"):
@@ -218,7 +259,7 @@ def train(
     passed = True
     for split in ("test", "confirmation", "fresh"):
         for seed in MANIFESTS:
-            a, b = "172-" + seed, "96-" + seed
+            a, b = fitted_prefix + seed, reference_prefix + seed
             scores = panels[split]
             passed &= scores[a][str(selected[a])]["modeled_ms"] < min(
                 scores[b][str(selected[b])]["modeled_ms"],
@@ -228,7 +269,7 @@ def train(
         output / "screen.json",
         {
             "costs_ms": costs,
-            "manifests": {**MANIFESTS, **bundles},
+            "manifests": {**references, **bundles},
             "selected": selected,
             "panels": panels,
             "passed": passed,
@@ -261,4 +302,9 @@ if __name__ == "__main__":
         "output",
     ):
         p.add_argument("--" + k, type=Path, required=True)
+    p.add_argument(
+        "--ranking",
+        action="store_true",
+        help="Compare the ranking loss with the v0.3.47 172-request checkpoints in --controls.",
+    )
     run(**vars(p.parse_args()))
