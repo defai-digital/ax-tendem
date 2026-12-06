@@ -1089,6 +1089,31 @@ inputs can therefore need different labels across packs.
 [Cross-pack probability bounds](mixed-teacher-packs.json) ·
 [AX Quant comparison](https://github.com/defai-digital/ax-quant/blob/6ebf02f/scripts/compare_qwen4_draft_teachers.py)
 
+### Replacing the seventh draft token with a sibling
+
+The width-eight trace contains one anchor and seven proposed tokens. On the
+24 held-out requests per target, we asked how many extra tokens could be
+committed at the *logged round starts* if the verifier could keep the chain
+or replace its seventh proposal with one alternate leaf branching at one of
+the first six positions. A correct sibling earns at most one token. The
+calculation clips at each request's actual end and checks every logged
+round boundary against the emitted token count.
+
+| Trace counts | BF16 | NVFP4 experts |
+| --- | ---: | ---: |
+| Logged rounds | 361 | 375 |
+| Committed tokens after the first anchor | 1,402 | 1,443 |
+| Extra tokens with perfect branch placement and any token in that slot's top 16 | 186 (13.27%) | 208 (14.41%) |
+| Extra tokens with perfect placement and the first nominee other than the chosen token | 68 (4.85%) | 80 (5.54%) |
+| Seventh tokens lost if a sibling always replaces that position | 75 | 69 |
+
+The first two extra-token counts allow the original chain whenever it would
+do better. They assume knowledge of the verifier's answer and keep the
+original round starts. A live tree would change later starts and incur
+branch verification and recurrent-state costs. The simple first-alternative
+rule has little headroom even with free placement. Keep the chain as the
+serving reference. [Train and validation counts by domain](mixed-proposal-support.json)
+
 ### Soft-teacher fusion in serving
 
 On the RTX PRO 6000, four mirrored launches per target compared the preselected rank-eight fusion trained with soft labels (seed 42) against public DFlash2. Each deployment used width eight, one request at a time and a pinned BF16 PLE table. The BF16 target used BF16 draft weights and a BF16 ranked readout. The NVFP4-expert target used W4A16 draft MLP weights and FP8 nomination in Tendem. Natural-stop holdout results cover 36 requests per launch.

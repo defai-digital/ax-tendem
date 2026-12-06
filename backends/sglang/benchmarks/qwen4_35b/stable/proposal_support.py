@@ -59,6 +59,39 @@ def support_counts(pool, reached, proposed, gold, teacher_ids, teacher_logp):
     )
 
 
+def sibling_counts(num_ids, offsets, pool, reached, proposed, gold):
+    """Trade the seventh proposal for one sibling of a node on the first six."""
+    remaining = num_ids - offsets - 1
+    accepted = (reached & proposed.eq(gold)).sum(1)
+    committed = torch.minimum(accepted + 1, remaining)
+    observed = torch.cat((offsets[1:] - offsets[:-1], remaining[-1:]))
+    if (remaining < 1).any() or not torch.equal(observed, committed):
+        raise ValueError("round offsets do not reconstruct the committed tokens")
+
+    # A sibling leaf can add at most one token. Reaching the natural stop or
+    # length cap with the original bonus leaves no additional token to earn.
+    recoverable = (accepted < 6) & (committed < remaining)
+    row = torch.arange(len(offsets), device=offsets.device)
+    slot = accepted.clamp(max=6)
+    nominees = pool[row, slot]
+    expected = gold[row, slot]
+    original = proposed[row, slot]
+    first_rival = torch.where(
+        nominees[:, 0] == original, nominees[:, 1], nominees[:, 0]
+    )
+    return Counter(
+        logged_commits=int(committed.sum()),
+        lost_seventh_tokens_if_always_branch=int((committed == 8).sum()),
+        oracle_sibling_any_token=int(recoverable.sum()),
+        oracle_sibling_from_pool=int(
+            (recoverable & nominees.eq(expected[:, None]).any(1)).sum()
+        ),
+        oracle_sibling_first_other_nominee=int(
+            (recoverable & first_rival.eq(expected)).sum()
+        ),
+    )
+
+
 def analyze(directory, calibration):
     provenance = json.loads((directory / "provenance.json").read_bytes())
     if provenance.get("teacher_top_k") != 32:
@@ -73,8 +106,11 @@ def analyze(directory, calibration):
     for split, samples in load_requests(directory, calibration).items():
         groups = defaultdict(Counter)
         for domain, sample in zip(ordered[split], samples, strict=True):
-            _, _, _, pool, reached, _, proposed, ids, logp, gold, _ = sample
+            tokens, _, offsets, pool, reached, _, proposed, ids, logp, gold, _ = sample
             counts = support_counts(pool, reached, proposed, gold, ids, logp)
+            counts.update(
+                sibling_counts(len(tokens), offsets, pool, reached, proposed, gold)
+            )
             groups[domain].update(counts)
             groups["all"].update(counts)
         for counts in groups.values():

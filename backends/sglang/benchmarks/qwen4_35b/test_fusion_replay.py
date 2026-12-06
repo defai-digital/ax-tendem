@@ -69,6 +69,29 @@ class TestFusionReplay(unittest.TestCase):
             counts["first_rejections_with_chosen_outside_teacher_top32"], 1
         )
 
+    def test_sibling_ceiling_counts_the_last_slot_and_clips_at_stop(self):
+        import torch
+        from stable.proposal_support import sibling_counts
+
+        # One full chain, a recoverable first rejection, then a terminal
+        # rejection where a correct sibling could only duplicate the bonus.
+        pool = torch.tensor([1, 2]).expand(3, 7, 2)
+        proposed = pool[:, :, 0]
+        gold = proposed.clone()
+        gold[1:, 0] = 2
+        reached = torch.ones_like(proposed, dtype=torch.bool)
+        reached[1:, 1:] = False
+        offsets = torch.tensor([3, 11, 12])
+        counts = sibling_counts(14, offsets, pool, reached, proposed, gold)
+        self.assertEqual(counts["logged_commits"], 10)
+        self.assertEqual(counts["lost_seventh_tokens_if_always_branch"], 1)
+        self.assertEqual(counts["oracle_sibling_from_pool"], 1)
+        self.assertEqual(counts["oracle_sibling_first_other_nominee"], 1)
+        with self.assertRaisesRegex(ValueError, "offsets"):
+            sibling_counts(
+                14, offsets + torch.tensor([0, 1, 0]), pool, reached, proposed, gold
+            )
+
     def test_branch_sampling_matches_budget_and_excludes_unavailable_rows(self):
         import torch
         from stable.fusion_replay import branch_mask
