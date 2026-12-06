@@ -1145,3 +1145,28 @@ this correction off the serving path.
 python "$BENCH/stable/predict_verify_width.py" "$CAPTURE" "$PLAN" --save-policy width-policy.safetensors
 python "$BENCH/stable/retrieve_first_proposal.py" "$CAPTURE" "$PLAN"
 ```
+
+### Fusing the gathered shortlist projection on SM120
+
+Set `AX_TENDEM_CUDA_GATHERED_PROJECTION=1` before launching the ranked
+drafter to multiply each hidden row by the nominated BF16 target head rows
+inside one Triton kernel. Both BF16 and FP8 nomination use this BF16
+reranker. Sorting, duplicate masking and top-k selection still use the
+same code. It accepts the three and seven draft positions used at physical
+verification widths four and eight.
+
+On an RTX PRO 6000, 24 first draft blocks from the BF16 mixed-domain
+validation requests supplied 168 rows for a full-logit comparison. All
+BF16-rounded logits matched the original gather and dense projection in
+each of four tile configurations. On the last pool replayed repeatedly
+inside CUDA graphs, the 64-by-64 configuration took 0.0103 ms for the
+projection versus 0.0266 ms for the original. This timing excludes
+nomination, sorting, selection, target verification and HTTP.
+
+On the same 24 BF16-target blocks, BF16 and FP8 nomination both reproduced
+the original ordered top-16 IDs and scores at all 72 three-slot positions
+and all 168 seven-slot positions. The separate verification-width predictor
+matched all 2,208 CPU decisions over three passes and took a mean 0.0251 ms
+on BF16-target inputs and 0.0248 ms on NVFP4-target inputs, including
+synchronous host readback under the serving PyTorch build. Width switching
+and target execution were outside that timer. [GPU measurements](gathered-projection-sm120.json)

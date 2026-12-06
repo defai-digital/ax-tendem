@@ -11,11 +11,20 @@ from safetensors.torch import load_file
 BASIS = "f26c6f78c9298e53752416150c42412063186335bcb4b2b21bbe15f79f5c8760"
 
 
+# Read once when the server imports the draft readout, before graph capture.
+_USE_GATHERED_PROJECTION = os.environ.get("AX_TENDEM_CUDA_GATHERED_PROJECTION") == "1"
+
+
 def rerank_union(hidden, weight, nominees, k):
     """Return each slot's top k distinct IDs from the shared nomination pool."""
     pool = nominees.flatten().sort().values
     duplicate = F.pad(pool[1:] == pool[:-1], (1, 0), value=False)
-    exact = F.linear(hidden, weight.index_select(0, pool)).float()
+    if _USE_GATHERED_PROJECTION:
+        from gathered_projection import project
+
+        exact = project(hidden, weight, pool)
+    else:
+        exact = F.linear(hidden, weight.index_select(0, pool)).float()
     exact.masked_fill_(duplicate.unsqueeze(0), -torch.inf)
     scores, local = exact.topk(k)
     return pool[local], scores
@@ -30,6 +39,11 @@ class RankedReadout:
             or weight.dtype != basis.dtype
         ):
             raise ValueError("expected Qwen4-35B BF16 target head and learned basis")
+        if _USE_GATHERED_PROJECTION and (
+            not weight.is_cuda
+            or torch.cuda.get_device_capability(weight.device) != (12, 0)
+        ):
+            raise ValueError("the gathered projection requires an SM120 CUDA device")
         # The coarse table (about 245 MiB) is built on the first draft call, after SGLang
         # has reserved --mem-fraction-static for weights and KV cache, so it comes out
         # of the remaining headroom. Fail clearly rather than inside CUDA graph warmup.

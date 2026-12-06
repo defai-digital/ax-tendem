@@ -1,0 +1,100 @@
+{
+  "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "torch": "2.14.1+cu130",
+  "projection_screen": [
+    {
+      "bn": 16,
+      "bk": 64,
+      "blocks": 24,
+      "slots": 168,
+      "unequal_logits": 0,
+      "changed_order": 0,
+      "changed_sets": 0,
+      "changed_top_values": 0,
+      "baseline_ms": 0.026656639575958253,
+      "candidate_ms": 0.018452320098876953
+    },
+    {
+      "bn": 32,
+      "bk": 64,
+      "blocks": 24,
+      "slots": 168,
+      "unequal_logits": 0,
+      "changed_order": 0,
+      "changed_sets": 0,
+      "changed_top_values": 0,
+      "baseline_ms": 0.02664631962776184,
+      "candidate_ms": 0.01231495976448059
+    },
+    {
+      "bn": 32,
+      "bk": 128,
+      "blocks": 24,
+      "slots": 168,
+      "unequal_logits": 0,
+      "changed_order": 0,
+      "changed_sets": 0,
+      "changed_top_values": 0,
+      "baseline_ms": 0.026648240089416506,
+      "candidate_ms": 0.012301999926567077
+    },
+    {
+      "bn": 64,
+      "bk": 64,
+      "blocks": 24,
+      "slots": 168,
+      "unequal_logits": 0,
+      "changed_order": 0,
+      "changed_sets": 0,
+      "changed_top_values": 0,
+      "baseline_ms": 0.02664896011352539,
+      "candidate_ms": 0.010263440012931824
+    }
+  ],
+  "top16_equivalence": [
+    {
+      "nomination": "bf16",
+      "width": 4,
+      "slots": 72,
+      "exact": 72
+    },
+    {
+      "nomination": "bf16",
+      "width": 8,
+      "slots": 168,
+      "exact": 168
+    },
+    {
+      "nomination": "fp8",
+      "width": 4,
+      "slots": 72,
+      "exact": 72
+    },
+    {
+      "nomination": "fp8",
+      "width": 8,
+      "slots": 168,
+      "exact": 168
+    }
+  ],
+  "width_policy_graph": {
+    "bf16": {
+      "rows": 361,
+      "passes": 3,
+      "matching_decisions": 1083,
+      "observations": 1083,
+      "mean_ms": 0.025112334256694367,
+      "median_ms": 0.02369,
+      "p95_ms": 0.024716999999999996
+    },
+    "nvfp4": {
+      "rows": 375,
+      "passes": 3,
+      "matching_decisions": 1125,
+      "observations": 1125,
+      "mean_ms": 0.024789303999999998,
+      "median_ms": 0.02361,
+      "p95_ms": 0.024376
+    }
+  }
+}

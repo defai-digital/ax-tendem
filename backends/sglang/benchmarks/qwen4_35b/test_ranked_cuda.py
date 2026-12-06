@@ -15,6 +15,24 @@ else:
 
 @unittest.skipIf(missing, f"missing optional CUDA benchmark dependency: {missing}")
 class TestUnion(unittest.TestCase):
+    @unittest.skipUnless(missing is None and torch.cuda.is_available(), "requires CUDA")
+    def test_gathered_projection_strides_tail_and_tied_rows(self):
+        if torch.cuda.get_device_capability() != (12, 0):
+            self.skipTest("requires SM120")
+        from gathered_projection import project
+
+        rng = torch.Generator(device="cuda").manual_seed(17)
+        # Small integers keep the dot products exactly representable independent
+        # of reduction order. A partial output tile must not write past the pool.
+        opts = {"device": "cuda", "dtype": torch.bfloat16, "generator": rng}
+        w = torch.randint(-4, 5, (129, 4096), **opts)[:, ::2]
+        w[1].copy_(w[0])
+        pool = torch.arange(65, device="cuda")
+        for rows in (3, 7):
+            h = torch.randint(-4, 5, (rows, 4096), **opts)[:, ::2]
+            wanted = torch.nn.functional.linear(h, w.index_select(0, pool)).float()
+            self.assertTrue(torch.equal(project(h, w, pool), wanted))
+
     def test_duplicate_nominees_and_cross_slot_recovery(self):
         weight = torch.tensor([[4, 0], [9, 1], [3, 8], [20, 20]], dtype=torch.bfloat16)
         hidden = torch.eye(2, dtype=weight.dtype)
