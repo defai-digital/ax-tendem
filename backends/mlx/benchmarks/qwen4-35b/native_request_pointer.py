@@ -121,16 +121,24 @@ def embedding_rows(shard, ids):
 
 
 class Pointer(nn.Module):
-    def __init__(self):
+    def __init__(self, *, residual=None):
         super().__init__()
         self.query = nn.Linear(256, 128)
         self.membership = nn.Linear(3, 1, bias=False)
         self.reject = nn.Linear(256, 1)
+        if residual not in (None, "hidden", "interaction"):
+            raise ValueError("unknown pointer residual")
+        self.residual = residual
+        if residual is not None:
+            self.scale = nn.Parameter(torch.zeros(128))
 
     def forward(self, query, keys, flags, valid):
-        scores = torch.bmm(keys, self.query(query).unsqueeze(2)).squeeze(2) / math.sqrt(
-            128
-        )
+        projected = self.query(query)
+        if self.residual is not None:
+            hidden, anchor = query.split(128, dim=1)
+            feature = hidden * anchor if self.residual == "interaction" else hidden
+            projected = projected + self.scale * feature
+        scores = torch.bmm(keys, projected.unsqueeze(2)).squeeze(2) / math.sqrt(128)
         scores = scores + self.membership(flags).squeeze(2)
         return torch.cat(
             (self.reject(query), scores.masked_fill(~valid, -torch.inf)), dim=1
@@ -197,9 +205,9 @@ def saving_mask(base, costs):
     return torch.tensor(mask, dtype=torch.bool)
 
 
-def fit(data, seed, hidden, labels):
+def fit(data, seed, hidden, labels, *, residual=None):
     torch.manual_seed(seed)
-    model = Pointer()
+    model = Pointer(residual=residual)
     opt = torch.optim.AdamW(model.parameters(), lr=0.0025)
     rng = torch.Generator().manual_seed(seed)
     available = torch.where(data.data.eligible)[0]
@@ -275,7 +283,18 @@ def coverage(data, predicted, vocab):
     return dict(counts)
 
 
-def experiment(target, source, model, capture, extra, plan, release, output):
+def experiment(
+    target,
+    source,
+    model,
+    capture,
+    extra,
+    plan,
+    release,
+    output,
+    *,
+    compare_residuals=False,
+):
     from transformers import AutoTokenizer
 
     shard = embedding_shard(target)
@@ -309,14 +328,25 @@ def experiment(target, source, model, capture, extra, plan, release, output):
         vocab = set(json.loads((bundle / "ids.json").read_bytes()))
         encoder = load_file(bundle / "token_fit.safetensors")["encoder"]
         projected = {s: project(p, encoder, shard) for s, p in panels.items()}
-        for arm in ("anchor", "state", "saving"):
+        arms = (
+            ("hidden", "interaction")
+            if compare_residuals
+            else ("anchor", "state", "saving")
+        )
+        for arm in arms:
             hidden = arm != "anchor"
             train = projected["train"]
             labels = train.data.labels
             if arm == "saving":
                 labels = torch.where(saving_mask(train.data.base, costs), labels, 0)
             name = f"{arm}-{seed}"
-            pointer = fit(train, int(seed), hidden, labels)
+            pointer = fit(
+                train,
+                int(seed),
+                hidden,
+                labels,
+                residual=arm if compare_residuals else None,
+            )
             checkpoint = output / (name + ".safetensors")
             save_file(
                 pointer.state_dict(),
@@ -389,4 +419,9 @@ if __name__ == "__main__":
         "output",
     ):
         p.add_argument("--" + name, type=Path, required=True)
+    p.add_argument(
+        "--compare-residuals",
+        action="store_true",
+        help="Compare matched hidden-only and predecessor-conditioned residuals.",
+    )
     run(**vars(p.parse_args()))

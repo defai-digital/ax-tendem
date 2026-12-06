@@ -36,6 +36,28 @@ class RequestPointerTests(unittest.TestCase):
         )
         self.assertTrue(logits.softmax(1).isfinite().all())
 
+    def test_matched_residuals_start_identical_and_differentiate_at_verified_anchor(
+        self,
+    ):
+        torch.manual_seed(7)
+        control = Pointer(residual="hidden")
+        torch.manual_seed(7)
+        interaction = Pointer(residual="interaction")
+        q = torch.cat((torch.ones(1, 128), torch.zeros(1, 128)), dim=1)
+        inputs = (
+            q,
+            torch.ones(1, 1, 128),
+            torch.zeros(1, 1, 3),
+            torch.ones(1, 1, dtype=torch.bool),
+        )
+        self.assertTrue(torch.equal(control(*inputs), interaction(*inputs)))
+        self.assertEqual(sum(v.numel() for v in control.parameters()), 33284)
+        self.assertEqual(sum(v.numel() for v in interaction.parameters()), 33284)
+        for model in (control, interaction):
+            model(*inputs)[0, 1].backward()
+        self.assertTrue(torch.all(control.scale.grad > 0))
+        self.assertEqual(interaction.scale.grad.count_nonzero().item(), 0)
+
     def test_empty_candidate_panel_replays_singleton_abstention(self):
         from direct_features import WIDTH
         from native_request_pointer import Panel, predictions, project
