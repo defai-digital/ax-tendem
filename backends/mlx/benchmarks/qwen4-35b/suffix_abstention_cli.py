@@ -47,7 +47,9 @@ def run(cli, target, model, first, study, output):
             draft = row["draft"]
             if any(draft[k] != stats[k] for k in COUNTERS):
                 raise ValueError("proposal schedule differs from expected counts")
-            direct_suffix = route == "suffix-copy" and preferred is None
+            direct_suffix = (
+                route in ("suffix-copy", "tool-suffix") and preferred is None
+            )
             if ("direct_suffix_steps" in draft) != direct_suffix:
                 raise ValueError("unexpected singleton telemetry for this route")
             if (

@@ -1,14 +1,14 @@
 """Locate residual Qwen4 tool prediction gaps on the frozen longer-catalog panel."""
 
 import argparse
-from collections import Counter
 import json
+from collections import Counter
 from pathlib import Path
 
 from compact_prepacked_study import archived
 from native_pair import write
 from native_tool_budget_audit import REFERENCE
-from native_tool_candidates import fragment_ids, transitions, simulate
+from native_tool_candidates import fragment_ids, simulate, transitions
 from native_tool_context import LONG_PLAN
 from native_tool_panel import functions
 from repository_edits import TOKENIZER

@@ -9,19 +9,18 @@
      pub rounds: usize,
      pub proposed: usize,
      pub accepted: usize,
-@@ -515,7 +517,10 @@
+@@ -515,7 +517,9 @@
          let mut anchor = greedy_id(logits.data_f32())?;
          let mut history = request.token_ids.clone();
          let mut ids = Vec::new();
 -        let mut stats = NativeMtpStats { copied: Some(0), ..Default::default() };
-+        let direct_suffix = tools.is_none()
-+            && self.suffixes.as_ref().is_some_and(|table| table.min_override_width.is_none());
++        let direct_suffix = self.suffixes.as_ref().is_some_and(|table| table.min_override_width.is_none());
 +        let mut stats = NativeMtpStats { copied: Some(0), direct_suffix_steps: direct_suffix.then_some(0),
 +            ..Default::default() };
          let mut copied_count = 0;
          while !end.contains(&anchor) {
              ids.push(anchor);
-@@ -538,6 +543,17 @@
+@@ -538,6 +542,17 @@
              copied_count += usize::from(copied);
              stats.draft_us += started.elapsed().as_micros() as u64;
              let verify = std::time::Instant::now();

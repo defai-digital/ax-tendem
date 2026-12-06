@@ -2,7 +2,7 @@
 
 ## When the independent drafter has no candidate
 
-On 32 Qwen4 tool requests, bypassing proposal verification when the suffix drafter had nothing to propose increased throughput from **45.44 to 45.94 output tokens/s**. The paired change was **+1.09%** (95% interval +0.29% to +1.95%). The buffered `--try-suffix-copy` command now advances the target directly on these steps when serving the copy-first table. Its optional `draft.direct_suffix_steps` field counts the actual calls to this path.
+On 32 Qwen4 tool requests, bypassing proposal verification when the suffix drafter had nothing to propose increased throughput from **45.44 to 45.94 output tokens/s**. The paired change was **+1.09%** (95% interval +0.29% to +1.95%). The buffered `--try-suffix-copy` and `--try-tool-suffix` commands now advance the target directly on these steps when serving the copy-first table. Their optional `draft.direct_suffix_steps` field counts the actual calls to this path.
 
 The matched comparison used the same executable, MXFP4 target and 620-entry independent table in old/new/new/old order, with 2,538 output tokens per pass. Each pass had 1,742 verification rounds, 1,112 proposals and 790 acceptances. The other 630 rounds averaged 18.69 ms on the original schedule and 18.07 ms on the new schedule. All 128 timed outputs matched the frozen direct references, and every per-request counter agreed with independent replay. An additional 50 runs covered short generation caps and transitions through consecutive abstentions, accepted candidates and rejections. [Frozen protocol](suffix-abstention-protocol.md)
 

@@ -1,10 +1,10 @@
 """Fit a Qwen4 tool drafter that transfers declared parameter positions across names."""
 
 import argparse
+import re
 from collections import Counter, defaultdict
 from fractions import Fraction
 from pathlib import Path
-import re
 
 from compact_prepacked_study import archived
 from native_pair import write
@@ -167,6 +167,7 @@ def evaluate(tools, tokenizer, req, ids, table, model, policies):
 
 def run(model, target, source, output):
     import json
+
     from transformers import AutoTokenizer
 
     if digest(source) != SOURCE or digest(target / "tokenizer.json") != TOKENIZER:
@@ -215,13 +216,13 @@ def run(model, target, source, output):
     )
     write(
         output,
-        dict(
-            selected=selected,
-            passed=passed,
-            panels=report,
-            support=fitted[1],
-            rank_votes=[{k: str(v) for k, v in c.items()} for c in fitted[0]],
-        ),
+        {
+            "selected": selected,
+            "passed": passed,
+            "panels": report,
+            "support": fitted[1],
+            "rank_votes": [{k: str(v) for k, v in c.items()} for c in fitted[0]],
+        },
     )
 
 

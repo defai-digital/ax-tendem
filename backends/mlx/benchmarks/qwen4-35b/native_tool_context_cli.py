@@ -74,8 +74,7 @@ def run(cli, default, target, model, source, study, output):
             if any(row["draft"][k] != expected[k] for k in COUNTERS):
                 raise ValueError("long request proposal counts differ")
             if (
-                label == "suffix-copy"
-                and row["draft"]["direct_suffix_steps"]
+                row["draft"]["direct_suffix_steps"]
                 != expected["rounds"] - expected["proposed"]
             ):
                 raise ValueError("wrong number of direct singleton steps")

@@ -1,5 +1,5 @@
-from collections import Counter
 import unittest
+from collections import Counter
 
 from native_parameter_slot import binding, candidates, fit, predict
 

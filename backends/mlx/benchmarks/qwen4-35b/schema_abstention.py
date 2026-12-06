@@ -2,8 +2,8 @@
 
 import argparse
 import json
-from pathlib import Path
 import time
+from pathlib import Path
 
 from compact_mtp import digest, validate_target
 from compact_prepacked_study import archived
