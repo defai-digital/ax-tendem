@@ -93,7 +93,7 @@ def run(
     grade(output, source, target, suffix)
 
 
-def grade(output, source, target, suffix):
+def grade(output, source, target, suffix, *, plan_sha=PANEL):
     from transformers import AutoTokenizer
 
     if digest(source) != SOURCE or digest(suffix) != SUFFIX:
@@ -106,7 +106,7 @@ def grade(output, source, target, suffix):
     cases = json.loads((live / "plan.json").read_bytes())
     if (
         digest(live / "plan.json") != digest(output / "plan.json")
-        or digest(output / "plan.json") != PANEL
+        or digest(output / "plan.json") != plan_sha
     ):
         raise ValueError("expected the frozen native replication plan")
     refs = json.loads((output / "reference.json").read_bytes())

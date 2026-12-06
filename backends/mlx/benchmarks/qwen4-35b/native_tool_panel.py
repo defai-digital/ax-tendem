@@ -58,9 +58,11 @@ def functions(item):
     ]
 
 
-def native_requests(cases, items, tokenizer, *, cap=64):
+def native_requests(cases, items, tokenizer, *, cap=64, context_limit=512):
     if type(cap) is not int or not 1 <= cap <= 128:
         raise ValueError("expected an output budget in [1, 128]")
+    if type(context_limit) is not int or not cap <= context_limit <= 2048:
+        raise ValueError("invalid text context budget")
     rows, skipped = [], []
     for c in cases:
         item = items[c["id"]]
@@ -72,7 +74,7 @@ def native_requests(cases, items, tokenizer, *, cap=64):
             tokenize=True,
             return_dict=False,
         )
-        if len(ids) + cap > 512:
+        if len(ids) + cap > context_limit:
             skipped.append(c["id"])
             continue
         rows.append(
