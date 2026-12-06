@@ -1,0 +1,1222 @@
+{
+  "fusion-bf16-42": {
+    "frozen": {
+      "totals": {
+        "slots": 660,
+        "rounds": 377,
+        "fixed_correct": 288,
+        "fresh_correct": 288,
+        "fresh_prefix_correct": 288,
+        "fixed_served_agreement": 648,
+        "fresh_served_agreement": 646,
+        "fresh_covered": 484,
+        "hidden_mean_cosine": 0.9999239917957421
+      },
+      "per_request": [
+        {
+          "slots": 55,
+          "rounds": 40,
+          "fixed_correct": 15,
+          "fresh_correct": 15,
+          "fresh_prefix_correct": 15,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 33,
+          "cosine_sum": 54.99561417102814
+        },
+        {
+          "slots": 55,
+          "rounds": 39,
+          "fixed_correct": 16,
+          "fresh_correct": 16,
+          "fresh_prefix_correct": 16,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 33,
+          "cosine_sum": 54.99669849872589
+        },
+        {
+          "slots": 55,
+          "rounds": 33,
+          "fixed_correct": 23,
+          "fresh_correct": 23,
+          "fresh_prefix_correct": 23,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 36,
+          "cosine_sum": 54.99582713842392
+        },
+        {
+          "slots": 55,
+          "rounds": 36,
+          "fixed_correct": 20,
+          "fresh_correct": 20,
+          "fresh_prefix_correct": 20,
+          "fixed_served_agreement": 52,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 30,
+          "cosine_sum": 54.99671411514282
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 44,
+          "cosine_sum": 54.996480882167816
+        },
+        {
+          "slots": 55,
+          "rounds": 38,
+          "fixed_correct": 19,
+          "fresh_correct": 19,
+          "fresh_prefix_correct": 19,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 38,
+          "cosine_sum": 54.9957554936409
+        },
+        {
+          "slots": 55,
+          "rounds": 31,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 36,
+          "cosine_sum": 54.99419140815735
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 49,
+          "cosine_sum": 54.9959362745285
+        },
+        {
+          "slots": 55,
+          "rounds": 20,
+          "fixed_correct": 35,
+          "fresh_correct": 35,
+          "fresh_prefix_correct": 35,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 49,
+          "cosine_sum": 54.995695650577545
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 40,
+          "cosine_sum": 54.99565052986145
+        },
+        {
+          "slots": 55,
+          "rounds": 25,
+          "fixed_correct": 29,
+          "fresh_correct": 29,
+          "fresh_prefix_correct": 29,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 45,
+          "cosine_sum": 54.9949751496315
+        },
+        {
+          "slots": 55,
+          "rounds": 25,
+          "fixed_correct": 31,
+          "fresh_correct": 31,
+          "fresh_prefix_correct": 31,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 51,
+          "cosine_sum": 54.996295273303986
+        }
+      ]
+    },
+    "folded": {
+      "totals": {
+        "slots": 660,
+        "rounds": 377,
+        "fixed_correct": 285,
+        "fresh_correct": 285,
+        "fresh_prefix_correct": 285,
+        "fixed_served_agreement": 647,
+        "fresh_served_agreement": 645,
+        "fresh_covered": 484,
+        "hidden_mean_cosine": 0.9999213053421541
+      },
+      "per_request": [
+        {
+          "slots": 55,
+          "rounds": 40,
+          "fixed_correct": 15,
+          "fresh_correct": 15,
+          "fresh_prefix_correct": 15,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 33,
+          "cosine_sum": 54.99548751115799
+        },
+        {
+          "slots": 55,
+          "rounds": 39,
+          "fixed_correct": 16,
+          "fresh_correct": 16,
+          "fresh_prefix_correct": 16,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 33,
+          "cosine_sum": 54.99659126996994
+        },
+        {
+          "slots": 55,
+          "rounds": 33,
+          "fixed_correct": 22,
+          "fresh_correct": 22,
+          "fresh_prefix_correct": 22,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 36,
+          "cosine_sum": 54.99576646089554
+        },
+        {
+          "slots": 55,
+          "rounds": 36,
+          "fixed_correct": 20,
+          "fresh_correct": 20,
+          "fresh_prefix_correct": 20,
+          "fixed_served_agreement": 52,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 30,
+          "cosine_sum": 54.99677038192749
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 44,
+          "cosine_sum": 54.996124505996704
+        },
+        {
+          "slots": 55,
+          "rounds": 38,
+          "fixed_correct": 19,
+          "fresh_correct": 19,
+          "fresh_prefix_correct": 19,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 38,
+          "cosine_sum": 54.99560904502869
+        },
+        {
+          "slots": 55,
+          "rounds": 31,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 36,
+          "cosine_sum": 54.994151175022125
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 49,
+          "cosine_sum": 54.99585938453674
+        },
+        {
+          "slots": 55,
+          "rounds": 20,
+          "fixed_correct": 34,
+          "fresh_correct": 34,
+          "fresh_prefix_correct": 34,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 49,
+          "cosine_sum": 54.995365023612976
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 40,
+          "cosine_sum": 54.99502182006836
+        },
+        {
+          "slots": 55,
+          "rounds": 25,
+          "fixed_correct": 29,
+          "fresh_correct": 29,
+          "fresh_prefix_correct": 29,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 45,
+          "cosine_sum": 54.995472967624664
+        },
+        {
+          "slots": 55,
+          "rounds": 25,
+          "fixed_correct": 30,
+          "fresh_correct": 30,
+          "fresh_prefix_correct": 30,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 51,
+          "cosine_sum": 54.99584197998047
+        }
+      ]
+    },
+    "seed": 42,
+    "train_requests": 48,
+    "validation_requests": 12,
+    "target_index_sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+    "capture_sha256": "aaaf19ea06064ddb13d2a6efd028b672dcc336b8f264d49670e97a90f84d62af",
+    "capture_manifest_sha256": "2da097076d293946ab80e7f1351223194ad9f56e1f2e8128536208db196105f1",
+    "calibration_sha256": "508da1e60fb1a2cfc0d96ccf96555c31a3677635df66631a16a790da99fcfc10",
+    "draft_sha256": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
+    "weight_sha256": "4dee29fc6f460b3cfd7e7de0d0156ce6636d8a487da62be60d0ab51b162113a3"
+  },
+  "fusion-bf16-43": {
+    "frozen": {
+      "totals": {
+        "slots": 660,
+        "rounds": 377,
+        "fixed_correct": 288,
+        "fresh_correct": 288,
+        "fresh_prefix_correct": 288,
+        "fixed_served_agreement": 648,
+        "fresh_served_agreement": 646,
+        "fresh_covered": 484,
+        "hidden_mean_cosine": 0.9999239917957421
+      },
+      "per_request": [
+        {
+          "slots": 55,
+          "rounds": 40,
+          "fixed_correct": 15,
+          "fresh_correct": 15,
+          "fresh_prefix_correct": 15,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 33,
+          "cosine_sum": 54.99561417102814
+        },
+        {
+          "slots": 55,
+          "rounds": 39,
+          "fixed_correct": 16,
+          "fresh_correct": 16,
+          "fresh_prefix_correct": 16,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 33,
+          "cosine_sum": 54.99669849872589
+        },
+        {
+          "slots": 55,
+          "rounds": 33,
+          "fixed_correct": 23,
+          "fresh_correct": 23,
+          "fresh_prefix_correct": 23,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 36,
+          "cosine_sum": 54.99582713842392
+        },
+        {
+          "slots": 55,
+          "rounds": 36,
+          "fixed_correct": 20,
+          "fresh_correct": 20,
+          "fresh_prefix_correct": 20,
+          "fixed_served_agreement": 52,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 30,
+          "cosine_sum": 54.99671411514282
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 44,
+          "cosine_sum": 54.996480882167816
+        },
+        {
+          "slots": 55,
+          "rounds": 38,
+          "fixed_correct": 19,
+          "fresh_correct": 19,
+          "fresh_prefix_correct": 19,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 38,
+          "cosine_sum": 54.9957554936409
+        },
+        {
+          "slots": 55,
+          "rounds": 31,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 36,
+          "cosine_sum": 54.99419140815735
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 49,
+          "cosine_sum": 54.9959362745285
+        },
+        {
+          "slots": 55,
+          "rounds": 20,
+          "fixed_correct": 35,
+          "fresh_correct": 35,
+          "fresh_prefix_correct": 35,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 49,
+          "cosine_sum": 54.995695650577545
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 40,
+          "cosine_sum": 54.99565052986145
+        },
+        {
+          "slots": 55,
+          "rounds": 25,
+          "fixed_correct": 29,
+          "fresh_correct": 29,
+          "fresh_prefix_correct": 29,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 45,
+          "cosine_sum": 54.9949751496315
+        },
+        {
+          "slots": 55,
+          "rounds": 25,
+          "fixed_correct": 31,
+          "fresh_correct": 31,
+          "fresh_prefix_correct": 31,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 51,
+          "cosine_sum": 54.996295273303986
+        }
+      ]
+    },
+    "folded": {
+      "totals": {
+        "slots": 660,
+        "rounds": 377,
+        "fixed_correct": 287,
+        "fresh_correct": 287,
+        "fresh_prefix_correct": 287,
+        "fixed_served_agreement": 653,
+        "fresh_served_agreement": 652,
+        "fresh_covered": 483,
+        "hidden_mean_cosine": 0.9999221954381827
+      },
+      "per_request": [
+        {
+          "slots": 55,
+          "rounds": 40,
+          "fixed_correct": 15,
+          "fresh_correct": 15,
+          "fresh_prefix_correct": 15,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 33,
+          "cosine_sum": 54.99562585353851
+        },
+        {
+          "slots": 55,
+          "rounds": 39,
+          "fixed_correct": 16,
+          "fresh_correct": 16,
+          "fresh_prefix_correct": 16,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 33,
+          "cosine_sum": 54.99662983417511
+        },
+        {
+          "slots": 55,
+          "rounds": 33,
+          "fixed_correct": 22,
+          "fresh_correct": 22,
+          "fresh_prefix_correct": 22,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 36,
+          "cosine_sum": 54.995790243148804
+        },
+        {
+          "slots": 55,
+          "rounds": 36,
+          "fixed_correct": 20,
+          "fresh_correct": 20,
+          "fresh_prefix_correct": 20,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 30,
+          "cosine_sum": 54.99675476551056
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 44,
+          "cosine_sum": 54.99603945016861
+        },
+        {
+          "slots": 55,
+          "rounds": 38,
+          "fixed_correct": 19,
+          "fresh_correct": 19,
+          "fresh_prefix_correct": 19,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 38,
+          "cosine_sum": 54.995646715164185
+        },
+        {
+          "slots": 55,
+          "rounds": 31,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 36,
+          "cosine_sum": 54.99399209022522
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 49,
+          "cosine_sum": 54.99606937170029
+        },
+        {
+          "slots": 55,
+          "rounds": 20,
+          "fixed_correct": 35,
+          "fresh_correct": 35,
+          "fresh_prefix_correct": 35,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 49,
+          "cosine_sum": 54.99554651975632
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 40,
+          "cosine_sum": 54.995059072971344
+        },
+        {
+          "slots": 55,
+          "rounds": 25,
+          "fixed_correct": 30,
+          "fresh_correct": 30,
+          "fresh_prefix_correct": 30,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 45,
+          "cosine_sum": 54.995359778404236
+        },
+        {
+          "slots": 55,
+          "rounds": 25,
+          "fixed_correct": 30,
+          "fresh_correct": 30,
+          "fresh_prefix_correct": 30,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 50,
+          "cosine_sum": 54.99613529443741
+        }
+      ]
+    },
+    "seed": 43,
+    "train_requests": 48,
+    "validation_requests": 12,
+    "target_index_sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+    "capture_sha256": "aaaf19ea06064ddb13d2a6efd028b672dcc336b8f264d49670e97a90f84d62af",
+    "capture_manifest_sha256": "2da097076d293946ab80e7f1351223194ad9f56e1f2e8128536208db196105f1",
+    "calibration_sha256": "508da1e60fb1a2cfc0d96ccf96555c31a3677635df66631a16a790da99fcfc10",
+    "draft_sha256": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
+    "weight_sha256": "ed3a2952a770965f40ae0f594e9a998c7fbda4204e54d63a53e8d53ae97d1337"
+  },
+  "fusion-nvfp4-42": {
+    "frozen": {
+      "totals": {
+        "slots": 660,
+        "rounds": 397,
+        "fixed_correct": 268,
+        "fresh_correct": 269,
+        "fresh_prefix_correct": 269,
+        "fixed_served_agreement": 644,
+        "fresh_served_agreement": 639,
+        "fresh_covered": 465,
+        "hidden_mean_cosine": 0.9999210079511006
+      },
+      "per_request": [
+        {
+          "slots": 55,
+          "rounds": 44,
+          "fixed_correct": 12,
+          "fresh_correct": 12,
+          "fresh_prefix_correct": 12,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 32,
+          "cosine_sum": 54.99523800611496
+        },
+        {
+          "slots": 55,
+          "rounds": 34,
+          "fixed_correct": 23,
+          "fresh_correct": 23,
+          "fresh_prefix_correct": 23,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 37,
+          "cosine_sum": 54.99685448408127
+        },
+        {
+          "slots": 55,
+          "rounds": 35,
+          "fixed_correct": 20,
+          "fresh_correct": 20,
+          "fresh_prefix_correct": 20,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 36,
+          "cosine_sum": 54.995571315288544
+        },
+        {
+          "slots": 55,
+          "rounds": 40,
+          "fixed_correct": 16,
+          "fresh_correct": 16,
+          "fresh_prefix_correct": 16,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 28,
+          "cosine_sum": 54.99654847383499
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 40,
+          "cosine_sum": 54.9964075088501
+        },
+        {
+          "slots": 55,
+          "rounds": 36,
+          "fixed_correct": 18,
+          "fresh_correct": 18,
+          "fresh_prefix_correct": 18,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 35,
+          "cosine_sum": 54.99610882997513
+        },
+        {
+          "slots": 55,
+          "rounds": 44,
+          "fixed_correct": 11,
+          "fresh_correct": 11,
+          "fresh_prefix_correct": 11,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 28,
+          "cosine_sum": 54.994037091732025
+        },
+        {
+          "slots": 55,
+          "rounds": 29,
+          "fixed_correct": 26,
+          "fresh_correct": 26,
+          "fresh_prefix_correct": 26,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 44,
+          "cosine_sum": 54.99606591463089
+        },
+        {
+          "slots": 55,
+          "rounds": 21,
+          "fixed_correct": 34,
+          "fresh_correct": 34,
+          "fresh_prefix_correct": 34,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 48,
+          "cosine_sum": 54.994379103183746
+        },
+        {
+          "slots": 55,
+          "rounds": 27,
+          "fixed_correct": 27,
+          "fresh_correct": 27,
+          "fresh_prefix_correct": 27,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 40,
+          "cosine_sum": 54.99469202756882
+        },
+        {
+          "slots": 55,
+          "rounds": 28,
+          "fixed_correct": 29,
+          "fresh_correct": 30,
+          "fresh_prefix_correct": 30,
+          "fixed_served_agreement": 52,
+          "fresh_served_agreement": 51,
+          "fresh_covered": 44,
+          "cosine_sum": 54.99572050571442
+        },
+        {
+          "slots": 55,
+          "rounds": 29,
+          "fixed_correct": 27,
+          "fresh_correct": 27,
+          "fresh_prefix_correct": 27,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 53,
+          "cosine_sum": 54.996241986751556
+        }
+      ]
+    },
+    "folded": {
+      "totals": {
+        "slots": 660,
+        "rounds": 397,
+        "fixed_correct": 268,
+        "fresh_correct": 269,
+        "fresh_prefix_correct": 269,
+        "fixed_served_agreement": 647,
+        "fresh_served_agreement": 640,
+        "fresh_covered": 465,
+        "hidden_mean_cosine": 0.9999210013584657
+      },
+      "per_request": [
+        {
+          "slots": 55,
+          "rounds": 44,
+          "fixed_correct": 12,
+          "fresh_correct": 12,
+          "fresh_prefix_correct": 12,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 32,
+          "cosine_sum": 54.99516826868057
+        },
+        {
+          "slots": 55,
+          "rounds": 34,
+          "fixed_correct": 22,
+          "fresh_correct": 22,
+          "fresh_prefix_correct": 22,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 37,
+          "cosine_sum": 54.99683737754822
+        },
+        {
+          "slots": 55,
+          "rounds": 35,
+          "fixed_correct": 21,
+          "fresh_correct": 21,
+          "fresh_prefix_correct": 21,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 36,
+          "cosine_sum": 54.99544441699982
+        },
+        {
+          "slots": 55,
+          "rounds": 40,
+          "fixed_correct": 16,
+          "fresh_correct": 16,
+          "fresh_prefix_correct": 16,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 28,
+          "cosine_sum": 54.99661183357239
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 40,
+          "cosine_sum": 54.996461391448975
+        },
+        {
+          "slots": 55,
+          "rounds": 36,
+          "fixed_correct": 18,
+          "fresh_correct": 18,
+          "fresh_prefix_correct": 18,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 35,
+          "cosine_sum": 54.995504915714264
+        },
+        {
+          "slots": 55,
+          "rounds": 44,
+          "fixed_correct": 11,
+          "fresh_correct": 11,
+          "fresh_prefix_correct": 11,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 28,
+          "cosine_sum": 54.99384528398514
+        },
+        {
+          "slots": 55,
+          "rounds": 29,
+          "fixed_correct": 26,
+          "fresh_correct": 26,
+          "fresh_prefix_correct": 26,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 44,
+          "cosine_sum": 54.99609303474426
+        },
+        {
+          "slots": 55,
+          "rounds": 21,
+          "fixed_correct": 34,
+          "fresh_correct": 34,
+          "fresh_prefix_correct": 34,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 48,
+          "cosine_sum": 54.99426740407944
+        },
+        {
+          "slots": 55,
+          "rounds": 27,
+          "fixed_correct": 28,
+          "fresh_correct": 28,
+          "fresh_prefix_correct": 28,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 40,
+          "cosine_sum": 54.99532276391983
+        },
+        {
+          "slots": 55,
+          "rounds": 28,
+          "fixed_correct": 28,
+          "fresh_correct": 29,
+          "fresh_prefix_correct": 29,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 44,
+          "cosine_sum": 54.99604320526123
+        },
+        {
+          "slots": 55,
+          "rounds": 29,
+          "fixed_correct": 27,
+          "fresh_correct": 27,
+          "fresh_prefix_correct": 27,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 53,
+          "cosine_sum": 54.99626100063324
+        }
+      ]
+    },
+    "seed": 42,
+    "train_requests": 48,
+    "validation_requests": 12,
+    "target_index_sha256": "63968d98280650ad301730b766d7b188eb6ae55100a58df08ddffc1187c9996e",
+    "capture_sha256": "baadae763a7047615eb96d2b4788e86ffd83186eb4710d096115f67745fadf90",
+    "capture_manifest_sha256": "125dd53b5c0c75bd9c73467fde27a487731c7c461fade52cc73bfcccd87de9fa",
+    "calibration_sha256": "508da1e60fb1a2cfc0d96ccf96555c31a3677635df66631a16a790da99fcfc10",
+    "draft_sha256": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
+    "weight_sha256": "03296a12bf14d4df57934794862cec8d1309b0e373fff2365661c4b4c25a6874"
+  },
+  "fusion-nvfp4-43": {
+    "frozen": {
+      "totals": {
+        "slots": 660,
+        "rounds": 397,
+        "fixed_correct": 268,
+        "fresh_correct": 269,
+        "fresh_prefix_correct": 269,
+        "fixed_served_agreement": 644,
+        "fresh_served_agreement": 639,
+        "fresh_covered": 465,
+        "hidden_mean_cosine": 0.9999210079511006
+      },
+      "per_request": [
+        {
+          "slots": 55,
+          "rounds": 44,
+          "fixed_correct": 12,
+          "fresh_correct": 12,
+          "fresh_prefix_correct": 12,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 32,
+          "cosine_sum": 54.99523800611496
+        },
+        {
+          "slots": 55,
+          "rounds": 34,
+          "fixed_correct": 23,
+          "fresh_correct": 23,
+          "fresh_prefix_correct": 23,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 37,
+          "cosine_sum": 54.99685448408127
+        },
+        {
+          "slots": 55,
+          "rounds": 35,
+          "fixed_correct": 20,
+          "fresh_correct": 20,
+          "fresh_prefix_correct": 20,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 52,
+          "fresh_covered": 36,
+          "cosine_sum": 54.995571315288544
+        },
+        {
+          "slots": 55,
+          "rounds": 40,
+          "fixed_correct": 16,
+          "fresh_correct": 16,
+          "fresh_prefix_correct": 16,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 28,
+          "cosine_sum": 54.99654847383499
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 25,
+          "fresh_prefix_correct": 25,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 40,
+          "cosine_sum": 54.9964075088501
+        },
+        {
+          "slots": 55,
+          "rounds": 36,
+          "fixed_correct": 18,
+          "fresh_correct": 18,
+          "fresh_prefix_correct": 18,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 35,
+          "cosine_sum": 54.99610882997513
+        },
+        {
+          "slots": 55,
+          "rounds": 44,
+          "fixed_correct": 11,
+          "fresh_correct": 11,
+          "fresh_prefix_correct": 11,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 28,
+          "cosine_sum": 54.994037091732025
+        },
+        {
+          "slots": 55,
+          "rounds": 29,
+          "fixed_correct": 26,
+          "fresh_correct": 26,
+          "fresh_prefix_correct": 26,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 44,
+          "cosine_sum": 54.99606591463089
+        },
+        {
+          "slots": 55,
+          "rounds": 21,
+          "fixed_correct": 34,
+          "fresh_correct": 34,
+          "fresh_prefix_correct": 34,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 48,
+          "cosine_sum": 54.994379103183746
+        },
+        {
+          "slots": 55,
+          "rounds": 27,
+          "fixed_correct": 27,
+          "fresh_correct": 27,
+          "fresh_prefix_correct": 27,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 40,
+          "cosine_sum": 54.99469202756882
+        },
+        {
+          "slots": 55,
+          "rounds": 28,
+          "fixed_correct": 29,
+          "fresh_correct": 30,
+          "fresh_prefix_correct": 30,
+          "fixed_served_agreement": 52,
+          "fresh_served_agreement": 51,
+          "fresh_covered": 44,
+          "cosine_sum": 54.99572050571442
+        },
+        {
+          "slots": 55,
+          "rounds": 29,
+          "fixed_correct": 27,
+          "fresh_correct": 27,
+          "fresh_prefix_correct": 27,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 53,
+          "cosine_sum": 54.996241986751556
+        }
+      ]
+    },
+    "folded": {
+      "totals": {
+        "slots": 660,
+        "rounds": 397,
+        "fixed_correct": 270,
+        "fresh_correct": 271,
+        "fresh_prefix_correct": 271,
+        "fixed_served_agreement": 647,
+        "fresh_served_agreement": 643,
+        "fresh_covered": 466,
+        "hidden_mean_cosine": 0.9999219340808464
+      },
+      "per_request": [
+        {
+          "slots": 55,
+          "rounds": 44,
+          "fixed_correct": 12,
+          "fresh_correct": 12,
+          "fresh_prefix_correct": 12,
+          "fixed_served_agreement": 52,
+          "fresh_served_agreement": 51,
+          "fresh_covered": 32,
+          "cosine_sum": 54.99526447057724
+        },
+        {
+          "slots": 55,
+          "rounds": 34,
+          "fixed_correct": 23,
+          "fresh_correct": 22,
+          "fresh_prefix_correct": 22,
+          "fixed_served_agreement": 53,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 37,
+          "cosine_sum": 54.996788680553436
+        },
+        {
+          "slots": 55,
+          "rounds": 35,
+          "fixed_correct": 21,
+          "fresh_correct": 21,
+          "fresh_prefix_correct": 21,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 36,
+          "cosine_sum": 54.99558287858963
+        },
+        {
+          "slots": 55,
+          "rounds": 40,
+          "fixed_correct": 16,
+          "fresh_correct": 16,
+          "fresh_prefix_correct": 16,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 28,
+          "cosine_sum": 54.99670732021332
+        },
+        {
+          "slots": 55,
+          "rounds": 30,
+          "fixed_correct": 25,
+          "fresh_correct": 26,
+          "fresh_prefix_correct": 26,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 53,
+          "fresh_covered": 41,
+          "cosine_sum": 54.99659180641174
+        },
+        {
+          "slots": 55,
+          "rounds": 36,
+          "fixed_correct": 18,
+          "fresh_correct": 18,
+          "fresh_prefix_correct": 18,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 35,
+          "cosine_sum": 54.99581676721573
+        },
+        {
+          "slots": 55,
+          "rounds": 44,
+          "fixed_correct": 11,
+          "fresh_correct": 11,
+          "fresh_prefix_correct": 11,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 28,
+          "cosine_sum": 54.993873953819275
+        },
+        {
+          "slots": 55,
+          "rounds": 29,
+          "fixed_correct": 26,
+          "fresh_correct": 26,
+          "fresh_prefix_correct": 26,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 44,
+          "cosine_sum": 54.996151089668274
+        },
+        {
+          "slots": 55,
+          "rounds": 21,
+          "fixed_correct": 34,
+          "fresh_correct": 34,
+          "fresh_prefix_correct": 34,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 48,
+          "cosine_sum": 54.99444216489792
+        },
+        {
+          "slots": 55,
+          "rounds": 27,
+          "fixed_correct": 28,
+          "fresh_correct": 28,
+          "fresh_prefix_correct": 28,
+          "fixed_served_agreement": 54,
+          "fresh_served_agreement": 54,
+          "fresh_covered": 40,
+          "cosine_sum": 54.99538964033127
+        },
+        {
+          "slots": 55,
+          "rounds": 28,
+          "fixed_correct": 29,
+          "fresh_correct": 30,
+          "fresh_prefix_correct": 30,
+          "fixed_served_agreement": 52,
+          "fresh_served_agreement": 51,
+          "fresh_covered": 44,
+          "cosine_sum": 54.99582767486572
+        },
+        {
+          "slots": 55,
+          "rounds": 29,
+          "fixed_correct": 27,
+          "fresh_correct": 27,
+          "fresh_prefix_correct": 27,
+          "fixed_served_agreement": 55,
+          "fresh_served_agreement": 55,
+          "fresh_covered": 53,
+          "cosine_sum": 54.99604004621506
+        }
+      ]
+    },
+    "seed": 43,
+    "train_requests": 48,
+    "validation_requests": 12,
+    "target_index_sha256": "63968d98280650ad301730b766d7b188eb6ae55100a58df08ddffc1187c9996e",
+    "capture_sha256": "baadae763a7047615eb96d2b4788e86ffd83186eb4710d096115f67745fadf90",
+    "capture_manifest_sha256": "125dd53b5c0c75bd9c73467fde27a487731c7c461fade52cc73bfcccd87de9fa",
+    "calibration_sha256": "508da1e60fb1a2cfc0d96ccf96555c31a3677635df66631a16a790da99fcfc10",
+    "draft_sha256": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
+    "weight_sha256": "6030e9e33ba688721588fd70ba1b1a3d27f3f8d5a54446bd472f328c34e4258f"
+  }
+}

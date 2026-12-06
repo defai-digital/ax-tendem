@@ -1,0 +1,124 @@
+{
+  "ranked-head-confirmation": {
+    "direct-00-fp8/direct": {
+      "coding": [
+        0,
+        2
+      ],
+      "math": [
+        1,
+        2
+      ]
+    },
+    "stock-01-bf16/stock": {
+      "coding": [
+        0,
+        2
+      ],
+      "math": [
+        1,
+        2
+      ]
+    },
+    "ranked-02-fp8/ranked": {
+      "coding": [
+        0,
+        2
+      ],
+      "math": [
+        1,
+        2
+      ]
+    },
+    "direct-03-bf16/direct": {
+      "coding": [
+        0,
+        2
+      ],
+      "math": [
+        1,
+        2
+      ]
+    },
+    "stock-04-fp8/stock": {
+      "coding": [
+        0,
+        2
+      ],
+      "math": [
+        1,
+        2
+      ]
+    },
+    "ranked-05-bf16/ranked": {
+      "coding": [
+        0,
+        2
+      ],
+      "math": [
+        1,
+        2
+      ]
+    },
+    "ranked-06-bf16/ranked": {
+      "math": [
+        1,
+        2
+      ],
+      "coding": [
+        0,
+        2
+      ]
+    },
+    "stock-07-fp8/stock": {
+      "math": [
+        1,
+        2
+      ],
+      "coding": [
+        0,
+        2
+      ]
+    },
+    "direct-08-bf16/direct": {
+      "math": [
+        1,
+        2
+      ],
+      "coding": [
+        0,
+        2
+      ]
+    },
+    "ranked-09-fp8/ranked": {
+      "math": [
+        1,
+        2
+      ],
+      "coding": [
+        0,
+        2
+      ]
+    },
+    "stock-10-bf16/stock": {
+      "math": [
+        1,
+        2
+      ],
+      "coding": [
+        0,
+        2
+      ]
+    },
+    "direct-11-fp8/direct": {
+      "math": [
+        1,
+        2
+      ],
+      "coding": [
+        0,
+        2
+      ]
+    }
+  }
+}

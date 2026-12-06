@@ -20,6 +20,8 @@ def analyze(directory, precision=False):
     token_capacity = defaultdict(list)
     order = conditions(precision)
     control, candidate = ("bf16", "fp8") if precision else ("pinned", "device")
+    if precision == "int8":
+        candidate = "int8"
     for i, (lane, place) in enumerate((*order, *reversed(order))):
         label = f"{lane}-{i:02d}-{place}"
         path = directory / (label + ".json")
@@ -47,6 +49,8 @@ def analyze(directory, precision=False):
             raise ValueError(f"{label} has inconsistent PLE runtime settings")
         if precision and ("downcasting is lossy" in log) != (place == "fp8"):
             raise ValueError(f"{label} has unexpected PLE table precision")
+        if precision and ("AX PLE row INT8 storage:" in log) != (place == "int8"):
+            raise ValueError(f"{label} has inconsistent row INT8 storage")
         loaded = re.findall(
             r"Load weight end\.[^\n]*type=Qwen4ExpForConditionalGeneration,[^\n]*mem usage=([0-9.]+) GB\.",
             log,
@@ -76,6 +80,13 @@ def analyze(directory, precision=False):
                 "tokens_per_second": sum(len(r["token_ids"]) for r in rows)
                 * 1e9
                 / sum(r["ns"] for r in rows),
+                "tokens_per_second_by_launch": [
+                    sum(len(pair[arm][rep]["token_ids"]) for pair in pairs.values())
+                    * 1e9
+                    / sum(pair[arm][rep]["ns"] for pair in pairs.values())
+                    for rep in (0, 1)
+                ],
+                "output_tokens": sum(len(r["token_ids"]) for r in rows),
                 "rounds": sum(r["meta"]["spec_verify_ct"] for r in rows),
                 "load_weight_memory_gb_as_logged": memory[f"{lane}-{arm}"],
                 "scheduler_token_capacity": token_capacity[f"{lane}-{arm}"],
@@ -97,12 +108,27 @@ def analyze(directory, precision=False):
             for rep in (0, 1)
         ]
         results[lane] = stats
-    return {"routes": results, "capture_sha256": files}
+    same_target = {}
+    for arm in (control, candidate):
+        pairs = {
+            key: {lane: groups[lane][key][arm] for lane in ("ranked", "stock")}
+            for key in sorted(keys)
+        }
+        same_target[arm] = estimate(pairs, "ranked", "stock", 42)
+    return {
+        "routes": results,
+        "ranked_vs_stock_same_target": same_target,
+        "capture_sha256": files,
+    }
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--precision", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--precision", action="store_true")
+    group.add_argument(
+        "--row-int8", dest="precision", action="store_const", const="int8"
+    )
     args = parser.parse_args()
     print(json.dumps(analyze(args.directory, args.precision), indent=2))

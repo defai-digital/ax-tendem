@@ -15,6 +15,14 @@ from score import observed
 
 def launches(layout):
     direct = {f"direct-{i}-stable": ("direct",) for i in range(2)}
+    if layout in ("ple", "ple_int8"):
+        from stable.ple_placement import conditions
+
+        order = conditions("int8" if layout == "ple_int8" else True)
+        return {
+            f"{lane}-{i:02d}-{precision}": (lane,)
+            for i, (lane, precision) in enumerate((*order, *reversed(order)))
+        }
     if layout == "direct":
         return direct
     if layout == "nominees":
@@ -56,13 +64,26 @@ def score(args):
         if digest(tokdir / "tokenizer.json") != plan["tokenizer_sha256"]:
             raise ValueError("unexpected tokenizer")
         rows = []
-        identities = {(c["domain"], c["id"]) for c in plan["cases"]}
+        cases = plan["cases"]
+        if args.layout in ("ple", "ple_int8"):
+            from stable.ple_placement import PLAN
+
+            if sha != PLAN:
+                raise ValueError("unexpected PLE development panel")
+            cases = [
+                case
+                for domain in dict.fromkeys(c["domain"] for c in cases)
+                for case in [c for c in cases if c["domain"] == domain][:2]
+            ]
+        identities = {(c["domain"], c["id"]) for c in cases}
         for launch, heads in launches(args.layout).items():
             records = json.loads((args.directory / (launch + ".json")).read_text())
             expected = {
                 (arm, domain, idx) for arm in heads for domain, idx in identities
             }
             for row in records:
+                if args.layout in ("ple", "ple_int8"):
+                    row = dict(row, arm=heads[0], panel=path.stem, mode="natural")
                 if row["panel"] == path.stem and row["mode"] == "natural":
                     key = (row["arm"], row["domain"], row["id"])
                     if key not in expected:
@@ -132,7 +153,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("directory", "target", "engine", "humaneval", "gsm8k"):
         p.add_argument("--" + name, type=Path, required=True)
-    p.add_argument("--plans", type=Path, nargs=2, required=True)
+    p.add_argument("--plans", type=Path, nargs="+", required=True)
     p.add_argument(
         "--layout",
         choices=(
@@ -144,6 +165,8 @@ if __name__ == "__main__":
             "combined",
             "direct",
             "nominees",
+            "ple",
+            "ple_int8",
         ),
         default="bounded",
     )

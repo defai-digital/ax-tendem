@@ -771,3 +771,55 @@ is folded into its BF16 weights. Evaluation uses both the original nominees
 and a freshly computed full-head top 16. Prefix counts end at the first
 error or the last available reference position. Request-level serving
 comparisons are needed to measure actual acceptance and latency.
+
+### PLE storage precision during serving
+
+On the AX Quant NVFP4-expert target, twelve fresh launches measured the same
+eight development requests twice per route at concurrency one. Both PLE tables
+used pinned host memory. The FP8 view converts only the 128 BF16 lookup shards
+to E4M3 at unit scale in memory. The configuration controls were checked in
+every server log.
+
+| Route | BF16 table tokens/s | FP8 table tokens/s | Identical token streams across precisions, each pass |
+| --- | ---: | ---: | ---: |
+| Direct | 146.14 | 146.68 | 1/8 |
+| Public DFlash2 | 260.35 | 271.62 | 0/8 |
+| Tendem FP8 nomination | 244.58 | 283.65 | 0/8 |
+
+Using **the same FP8-table target for both drafters**, Tendem gained 4.43%
+over public DFlash2 (prompt-bootstrap 95% interval +2.00% to +5.98%).
+The within-Tendem comparison between different target precisions gave
++15.97%, with different outputs, 294 versus 336 verification rounds, and a
+slow second BF16-table launch (225.04 versus 267.84 tokens/s on the first).
+Every arm reproduced all eight of its own outputs. Every launch passed
+0/2 coding and 1/2 math cases. This panel has little power to detect
+a task-quality regression. Keep the BF16 table as the CUDA reference.
+[Per-pass speed, token agreement and same-target comparisons](ple-storage-precision-results.json) ·
+[Task grades](ple-storage-precision-grades.json)
+
+On the original 377 BF16 lookup positions, AX Quant also evaluated one
+symmetric INT8 code per channel with one BF16 scale per 128-channel row.
+Relative RMSE was 0.663% at lookup, 0.315% after key projection and
+0.623% after value projection. MLX's eight-bit affine representation with a
+128-channel group gave 0.793%, 0.381% and 0.741% respectively. Symmetric
+INT8 uses 130 bytes per row versus 256 for BF16 and 128 for unit-scale FP8,
+before allocator padding. The opt-in CUDA experiment uses a pinned code
+table and a separate pinned array of scales. Run `check_ple_row_kernel.py`
+on the patched runtime before testing `ple_placement.py --row-int8`. Use
+`analyze_ple.py --row-int8` and task scoring with `bounded/quality.py
+--layout ple_int8`. [Relative errors by request](ple-table-precision.json) ·
+[AX Quant implementation](https://github.com/defai-digital/ax-quant/blob/bbefdc6/scripts/measure_qwen4_ple_precision.py)
+
+### Fitting the existing five-layer fusion input
+
+Four training runs on the RTX PRO 6000 folded a rank-eight update into the
+existing 2,048-by-10,240 fusion projection. Each used 48 training requests
+and one update per request. On 12 held-out multilingual requests per target,
+the frozen replay reached mean hidden-state cosine 0.99992 on both targets.
+Using the full vocabulary for fresh nomination, the frozen replay matched
+the deployed first choice at 646/660 reached slots on BF16 and 639/660 on
+NVFP4. On BF16, the frozen replay predicted 288 correct tokens and the
+folded model predicted 285 and 287 across two seeds. On NVFP4 the counts
+were 269 frozen and 269 and 271 folded. These are predictions at reached
+positions conditioned on recorded histories. Keep the original fusion weights.
+[Per-request results and artifact hashes](fusion-replay-results.json)

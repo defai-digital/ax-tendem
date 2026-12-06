@@ -70,6 +70,46 @@
       },
       "key_proj_relative_rmse": 0.05594908153627674,
       "value_proj_relative_rmse": 0.10820532873614018
+    },
+    "int8_row_bf16_scale": {
+      "lookup_relative_rmse": 0.006631110118155991,
+      "nonzero_values_rounded_to_zero": 6885,
+      "per_request_lookup_relative_rmse": {
+        "axverify-validation-000": 0.006665637894859915,
+        "axverify-validation-001": 0.006598095517042553,
+        "axverify-validation-002": 0.0066719600387652785,
+        "axverify-validation-003": 0.006560584554125616,
+        "axverify-validation-004": 0.006682936905468528,
+        "axverify-validation-005": 0.006640336967399163,
+        "axverify-validation-006": 0.006613263534995371,
+        "axverify-validation-007": 0.006630694485606058,
+        "axverify-validation-008": 0.006580317981887131,
+        "axverify-validation-009": 0.006626503540578338,
+        "axverify-validation-010": 0.006642529790851477,
+        "axverify-validation-011": 0.006654108304677059
+      },
+      "key_proj_relative_rmse": 0.003154801831185375,
+      "value_proj_relative_rmse": 0.00622700503329704
+    },
+    "mlx_affine8_group128": {
+      "lookup_relative_rmse": 0.007929689142595375,
+      "nonzero_values_rounded_to_zero": 306,
+      "per_request_lookup_relative_rmse": {
+        "axverify-validation-000": 0.007836200638572542,
+        "axverify-validation-001": 0.007834762893831573,
+        "axverify-validation-002": 0.007895043621338282,
+        "axverify-validation-003": 0.00793631044550752,
+        "axverify-validation-004": 0.00805966692738541,
+        "axverify-validation-005": 0.007843637465314633,
+        "axverify-validation-006": 0.00796598300058702,
+        "axverify-validation-007": 0.007978235222127263,
+        "axverify-validation-008": 0.007943246663025962,
+        "axverify-validation-009": 0.007885803235136466,
+        "axverify-validation-010": 0.00805944089389058,
+        "axverify-validation-011": 0.008049708944844221
+      },
+      "key_proj_relative_rmse": 0.0038093008981475813,
+      "value_proj_relative_rmse": 0.007410907589629709
     }
   }
 }

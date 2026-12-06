@@ -27,17 +27,20 @@ ORDER = (
 def conditions(precision):
     if not precision:
         return ORDER
+    candidate = "int8" if precision == "int8" else "fp8"
     return tuple(
-        (lane, "fp8" if place == "device" else "bf16") for lane, place in ORDER
+        (lane, candidate if place == "device" else "bf16") for lane, place in ORDER
     )
 
 
-def make_fp8_view(source, directory):
+def make_precision_view(source, directory, *, row_int8=False):
     config = json.loads((source / "config.json").read_bytes())
     current = config["text_config"].get("ple_embedding_dtype")
     if current not in (None, "bfloat16"):
         raise ValueError("precision control requires a BF16 source PLE table")
-    config["text_config"]["ple_embedding_dtype"] = "float8_e4m3fn"
+    config["text_config"]["ple_embedding_dtype"] = (
+        "ax_int8_row" if row_int8 else "float8_e4m3fn"
+    )
     for member in source.iterdir():
         if member.name != "config.json":
             (directory / member.name).symlink_to(
@@ -46,9 +49,9 @@ def make_fp8_view(source, directory):
     (directory / "config.json").write_text(json.dumps(config))
 
 
-def measure_lane(base, cases, control, log, *, lane, reverse):
+def measure_lane(base, cases, control, log, *, lane, reverse, quantized=False):
     if lane != "direct":
-        check_draft_load(log, lane=lane, quantized=False)
+        check_draft_load(log, lane=lane, quantized=quantized)
     return measure(base, cases, control, log, reverse=reverse)
 
 
@@ -57,10 +60,18 @@ def main():
     for key in ("target", "parent", "basis", "plan", "output"):
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--port", type=int, default=31465)
-    parser.add_argument(
+    precision = parser.add_mutually_exclusive_group()
+    precision.add_argument(
         "--precision",
         action="store_true",
         help="compare pinned BF16 and FP8 PLE at unit scale",
+    )
+    precision.add_argument(
+        "--row-int8",
+        action="store_const",
+        dest="precision",
+        const="int8",
+        help="compare pinned BF16 with the experimental row-scaled INT8 kernel",
     )
     args = parser.parse_args()
     args.paired_shortlist = None
@@ -94,9 +105,9 @@ def main():
     order = conditions(args.precision)
     with tempfile.TemporaryDirectory() as tmp:
         if args.precision:
-            make_fp8_view(source, Path(tmp))
+            make_precision_view(source, Path(tmp), row_int8=args.precision == "int8")
         for i, (lane, condition) in enumerate((*order, *reversed(order))):
-            args.target = Path(tmp) if condition == "fp8" else source
+            args.target = Path(tmp) if condition in ("fp8", "int8") else source
             args.ple_placement = "pinned" if args.precision else condition
             label = f"{lane}-{i:02d}-{condition}"
             panel.run(

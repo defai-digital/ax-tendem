@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from stable.ple_placement import make_fp8_view
+from stable.ple_placement import make_precision_view
 
 
 class TestPLEPrecision(unittest.TestCase):
@@ -17,12 +17,20 @@ class TestPLEPrecision(unittest.TestCase):
             (source / "config.json").write_text(json.dumps(config))
             (source / "model.safetensors").write_bytes(b"weights")
             (source / "tokenizer-compat").mkdir()
-            make_fp8_view(source, view)
+            make_precision_view(source, view)
             new = json.loads((view / "config.json").read_text())
             self.assertEqual(
                 new["text_config"].pop("ple_embedding_dtype"), "float8_e4m3fn"
             )
             self.assertEqual(new, config)
             self.assertEqual(json.loads((source / "config.json").read_text()), config)
+            int8 = Path(temp) / "row"
+            int8.mkdir()
+            make_precision_view(source, int8, row_int8=True)
+            row_config = json.loads((int8 / "config.json").read_text())
+            self.assertEqual(
+                row_config["text_config"].pop("ple_embedding_dtype"), "ax_int8_row"
+            )
+            self.assertEqual(row_config, config)
             for name in ("model.safetensors", "tokenizer-compat"):
                 self.assertTrue((source / name).samefile(view / name))
