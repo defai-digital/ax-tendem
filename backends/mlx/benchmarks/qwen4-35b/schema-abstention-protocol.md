@@ -1,0 +1,5 @@
+# Direct target steps and tool-schema proposals on longer Qwen4 requests
+
+Use all 16 requests from the v0.3.45 larger-catalog panel. Cross the original suffix verifier and direct-on-abstention verifier with the released four-token schema source off and on. Build all four routes in one executable. Run the arms in order old plain, new plain, old schema, new schema, then reverse both arm and request order. Keep the 620-entry model, target, native request, generation cap and tokenizer fixed. Include prefill, fragment index construction and decode in request time. Record client fragment preparation separately.
+
+Primary comparison is new schema versus old schema. Secondary comparisons are new schema versus new plain, new plain versus old plain and old schema versus old plain. Check every output against the original direct reference and all proposal counts against independent replay. Adopt direct abstention for the existing opt-in schema route if its primary paired 95% interval is positive. Report the comparisons with schema disabled regardless of outcome. Continue to require separate host, deployment and task qualification for changing general defaults.
