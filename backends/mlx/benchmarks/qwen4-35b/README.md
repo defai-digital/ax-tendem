@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+A request-specific tool candidate source is available in the buffered inference CLI. [Measured coverage and serving results](native-tool-candidate-results.md)
+
 The 128-token confirmation compares the independent table with native MTP and DFlash2 on 32 fresh requests. [Measured results](native-tool-replication-results.md)
 
 The independent Qwen4 suffix student was trained and measured on native tool-call prompts. [Serving results and updated model](native-tool-results.md)
