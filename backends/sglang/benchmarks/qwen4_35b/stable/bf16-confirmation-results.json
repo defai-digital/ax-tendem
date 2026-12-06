@@ -1,0 +1,538 @@
+{
+  "bf16": {
+    "regime": {
+      "target_precision": "bf16",
+      "target_index_sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+      "block_size": 8,
+      "drafter_precision": "bf16",
+      "nomination": "bf16",
+      "stable_target": true,
+      "ple_placement": "runtime_default"
+    },
+    "panels": {
+      "ranked-head-holdout": {
+        "natural": {
+          "gain_percent": 2.3006143267509715,
+          "prompt_bootstrap_95_percent": [
+            1.984373465498157,
+            2.631328728628657
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 7078,
+              "tps": 230.5104222303119,
+              "rounds": 1902,
+              "tokens_per_round": 3.7213459516298633,
+              "equal_streams_across_launches": 36
+            },
+            "stock": {
+              "tokens": 7078,
+              "tps": 225.32652784865522,
+              "rounds": 1902,
+              "tokens_per_round": 3.7213459516298633,
+              "equal_streams_across_launches": 36
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            1.8200601511665582,
+            2.7834804323636497
+          ]
+        },
+        "fixed64": {
+          "gain_percent": 1.920712705307892,
+          "prompt_bootstrap_95_percent": [
+            1.525796659934775,
+            2.294958092128474
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 4608,
+              "tps": 204.33351216775552,
+              "rounds": 1304,
+              "tokens_per_round": 3.5337423312883436,
+              "equal_streams_across_launches": 36
+            },
+            "stock": {
+              "tokens": 4608,
+              "tps": 200.4828133007297,
+              "rounds": 1304,
+              "tokens_per_round": 3.5337423312883436,
+              "equal_streams_across_launches": 36
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            1.7549805011401576,
+            2.0866768253131163
+          ]
+        }
+      },
+      "ranked-head-confirmation": {
+        "natural": {
+          "gain_percent": 2.0870221985104465,
+          "prompt_bootstrap_95_percent": [
+            1.694011236287718,
+            2.4350039055057504
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 4294,
+              "tps": 246.59063148295954,
+              "rounds": 1028,
+              "tokens_per_round": 4.1770428015564205,
+              "equal_streams_across_launches": 24
+            },
+            "stock": {
+              "tokens": 4294,
+              "tps": 241.5494410283206,
+              "rounds": 1028,
+              "tokens_per_round": 4.1770428015564205,
+              "equal_streams_across_launches": 24
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            1.935764793896988,
+            2.2384337171530877
+          ]
+        },
+        "fixed64": {
+          "gain_percent": 2.9180914532457303,
+          "prompt_bootstrap_95_percent": [
+            2.076366032558652,
+            4.133159144571619
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 3072,
+              "tps": 201.16738025357444,
+              "rounds": 882,
+              "tokens_per_round": 3.4829931972789114,
+              "equal_streams_across_launches": 24
+            },
+            "stock": {
+              "tokens": 3072,
+              "tps": 195.46357439494687,
+              "rounds": 882,
+              "tokens_per_round": 3.4829931972789114,
+              "equal_streams_across_launches": 24
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            2.945454073743714,
+            2.8907902037076383
+          ]
+        }
+      }
+    },
+    "grades": {
+      "ranked-head-confirmation": {
+        "ranked-0-bf16/ranked": {
+          "coding": [
+            1,
+            8
+          ],
+          "math": [
+            4,
+            8
+          ],
+          "chat": [
+            2,
+            2
+          ]
+        },
+        "stock-1-bf16/stock": {
+          "coding": [
+            1,
+            8
+          ],
+          "math": [
+            4,
+            8
+          ],
+          "chat": [
+            2,
+            2
+          ]
+        },
+        "stock-2-bf16/stock": {
+          "math": [
+            4,
+            8
+          ],
+          "coding": [
+            1,
+            8
+          ],
+          "chat": [
+            2,
+            2
+          ]
+        },
+        "ranked-3-bf16/ranked": {
+          "math": [
+            4,
+            8
+          ],
+          "chat": [
+            2,
+            2
+          ],
+          "coding": [
+            1,
+            8
+          ]
+        }
+      },
+      "ranked-head-holdout": {
+        "ranked-0-bf16/ranked": {
+          "coding": [
+            1,
+            12
+          ],
+          "math": [
+            6,
+            12
+          ],
+          "chat": [
+            3,
+            3
+          ]
+        },
+        "stock-1-bf16/stock": {
+          "math": [
+            6,
+            12
+          ],
+          "coding": [
+            1,
+            12
+          ],
+          "chat": [
+            3,
+            3
+          ]
+        },
+        "stock-2-bf16/stock": {
+          "math": [
+            6,
+            12
+          ],
+          "chat": [
+            3,
+            3
+          ],
+          "coding": [
+            1,
+            12
+          ]
+        },
+        "ranked-3-bf16/ranked": {
+          "coding": [
+            1,
+            12
+          ],
+          "math": [
+            6,
+            12
+          ],
+          "chat": [
+            3,
+            3
+          ]
+        }
+      }
+    },
+    "matched_outputs_and_rounds": {
+      "ranked-head-confirmation/fixed64": [
+        24,
+        24
+      ],
+      "ranked-head-holdout/fixed64": [
+        36,
+        36
+      ],
+      "ranked-head-confirmation/natural": [
+        24,
+        24
+      ],
+      "ranked-head-holdout/natural": [
+        36,
+        36
+      ]
+    },
+    "files_sha256": {
+      "ranked-0-bf16.json": "4e1e4f5609d3c80672f915df2fa10ec3e960e70d8389dca8d6cf95fd4f278dff",
+      "ranked-3-bf16.json": "3fb206a4b6edbd559dd98bd28f3dd4cc6e4ac656af2690baf46c8ccb5a3ad022",
+      "regime.json": "c15a17f5f00b3faba1516c4972b5afe0e5562e1908501337b9333c0efb471ecb",
+      "stock-1-bf16.json": "bd9d30a6a8af5a735da76c43600270a4a3e7177e6223dde5cf2a84f418be3c0d",
+      "stock-2-bf16.json": "0f0fd205267287eb54085dd181ede5cc6b498b6fb52c82c94e9511cdb94b32d8"
+    }
+  },
+  "combined": {
+    "regime": {
+      "target_precision": "bf16",
+      "target_index_sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+      "block_size": 8,
+      "drafter_precision": "w4a16_mlp",
+      "nomination": "fp8",
+      "stable_target": true,
+      "ple_placement": "runtime_default"
+    },
+    "panels": {
+      "ranked-head-holdout": {
+        "natural": {
+          "gain_percent": 3.1597735334725208,
+          "prompt_bootstrap_95_percent": [
+            2.0657646848290634,
+            4.177092908551505
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 7078,
+              "tps": 232.12550192336093,
+              "rounds": 1904,
+              "tokens_per_round": 3.717436974789916,
+              "equal_streams_across_launches": 36
+            },
+            "stock": {
+              "tokens": 7078,
+              "tps": 225.01552104323164,
+              "rounds": 1902,
+              "tokens_per_round": 3.7213459516298633,
+              "equal_streams_across_launches": 36
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            2.95105018622861,
+            3.3687213644331804
+          ]
+        },
+        "fixed64": {
+          "gain_percent": 2.8324146809204365,
+          "prompt_bootstrap_95_percent": [
+            1.366377372752292,
+            4.151583419839278
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 4608,
+              "tps": 205.769205487672,
+              "rounds": 1304,
+              "tokens_per_round": 3.5337423312883436,
+              "equal_streams_across_launches": 36
+            },
+            "stock": {
+              "tokens": 4608,
+              "tps": 200.10150119119055,
+              "rounds": 1304,
+              "tokens_per_round": 3.5337423312883436,
+              "equal_streams_across_launches": 36
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            3.1465446235792838,
+            2.520539870423888
+          ]
+        }
+      },
+      "ranked-head-confirmation": {
+        "natural": {
+          "gain_percent": 3.4907732535227165,
+          "prompt_bootstrap_95_percent": [
+            2.256030566657241,
+            4.807323833452615
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 4294,
+              "tps": 248.70435933493823,
+              "rounds": 1022,
+              "tokens_per_round": 4.201565557729941,
+              "equal_streams_across_launches": 24
+            },
+            "stock": {
+              "tokens": 4294,
+              "tps": 240.31549046955504,
+              "rounds": 1028,
+              "tokens_per_round": 4.1770428015564205,
+              "equal_streams_across_launches": 24
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            3.3730818087496894,
+            3.608084082481189
+          ]
+        },
+        "fixed64": {
+          "gain_percent": 3.48709916783414,
+          "prompt_bootstrap_95_percent": [
+            2.535116392531367,
+            4.476217003009952
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 3072,
+              "tps": 202.5910902806146,
+              "rounds": 880,
+              "tokens_per_round": 3.4909090909090907,
+              "equal_streams_across_launches": 24
+            },
+            "stock": {
+              "tokens": 3072,
+              "tps": 195.76458506393615,
+              "rounds": 882,
+              "tokens_per_round": 3.4829931972789114,
+              "equal_streams_across_launches": 24
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            3.2229449621279826,
+            3.7491848576222564
+          ]
+        }
+      }
+    },
+    "grades": {
+      "ranked-head-confirmation": {
+        "ranked-0-combined/ranked": {
+          "coding": [
+            1,
+            8
+          ],
+          "math": [
+            4,
+            8
+          ],
+          "chat": [
+            2,
+            2
+          ]
+        },
+        "stock-1-combined/stock": {
+          "coding": [
+            1,
+            8
+          ],
+          "math": [
+            4,
+            8
+          ],
+          "chat": [
+            2,
+            2
+          ]
+        },
+        "stock-2-combined/stock": {
+          "math": [
+            4,
+            8
+          ],
+          "coding": [
+            1,
+            8
+          ],
+          "chat": [
+            2,
+            2
+          ]
+        },
+        "ranked-3-combined/ranked": {
+          "math": [
+            4,
+            8
+          ],
+          "chat": [
+            2,
+            2
+          ],
+          "coding": [
+            1,
+            8
+          ]
+        }
+      },
+      "ranked-head-holdout": {
+        "ranked-0-combined/ranked": {
+          "coding": [
+            1,
+            12
+          ],
+          "math": [
+            6,
+            12
+          ],
+          "chat": [
+            3,
+            3
+          ]
+        },
+        "stock-1-combined/stock": {
+          "math": [
+            6,
+            12
+          ],
+          "coding": [
+            1,
+            12
+          ],
+          "chat": [
+            3,
+            3
+          ]
+        },
+        "stock-2-combined/stock": {
+          "math": [
+            6,
+            12
+          ],
+          "chat": [
+            3,
+            3
+          ],
+          "coding": [
+            1,
+            12
+          ]
+        },
+        "ranked-3-combined/ranked": {
+          "coding": [
+            1,
+            12
+          ],
+          "math": [
+            6,
+            12
+          ],
+          "chat": [
+            3,
+            3
+          ]
+        }
+      }
+    },
+    "matched_outputs_and_rounds": {
+      "ranked-head-confirmation/fixed64": [
+        18,
+        18
+      ],
+      "ranked-head-holdout/fixed64": [
+        26,
+        26
+      ],
+      "ranked-head-confirmation/natural": [
+        15,
+        15
+      ],
+      "ranked-head-holdout/natural": [
+        22,
+        22
+      ]
+    },
+    "files_sha256": {
+      "ranked-0-combined.json": "0bbc7ea72595bbd2f16549bec72db679556276026ab66423e285a7e13d3c32e2",
+      "ranked-3-combined.json": "745078b424d4aa209b84c42308427981600a7bd1f9b6bbae8807495efc8e3be6",
+      "regime.json": "53d12348bd00b4ec2ff451381fe00307f049920329cf8b538b47bc28eee6fa21",
+      "stock-1-combined.json": "d270168e46f603d751619a8e0af08563d839708bd0971e81236c2aba00e716ee",
+      "stock-2-combined.json": "d2c0952e793f326df381476f130ff3d4e52bcc1b9eb2defa6481b3aa2885565a"
+    }
+  }
+}

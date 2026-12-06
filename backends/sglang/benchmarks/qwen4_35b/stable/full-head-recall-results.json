@@ -1,0 +1,160 @@
+{
+  "device": "cuda",
+  "torch": "2.14.1+cu130",
+  "target_index_sha256": "63968d98280650ad301730b766d7b188eb6ae55100a58df08ddffc1187c9996e",
+  "capture_responses_sha256": "baadae763a7047615eb96d2b4788e86ffd83186eb4710d096115f67745fadf90",
+  "splits": {
+    "train": {
+      "coverage": {
+        "in_served_pool": {
+          "slots": 1980,
+          "ranks": {
+            "16": {
+              "guaranteed": 1974,
+              "possible": 1980
+            },
+            "32": {
+              "guaranteed": 1980,
+              "possible": 1980
+            },
+            "64": {
+              "guaranteed": 1980,
+              "possible": 1980
+            },
+            "128": {
+              "guaranteed": 1980,
+              "possible": 1980
+            },
+            "1024": {
+              "guaranteed": 1980,
+              "possible": 1980
+            }
+          }
+        },
+        "outside_served_pool": {
+          "slots": 468,
+          "ranks": {
+            "16": {
+              "guaranteed": 0,
+              "possible": 3
+            },
+            "32": {
+              "guaranteed": 100,
+              "possible": 112
+            },
+            "64": {
+              "guaranteed": 185,
+              "possible": 190
+            },
+            "128": {
+              "guaranteed": 264,
+              "possible": 268
+            },
+            "1024": {
+              "guaranteed": 393,
+              "possible": 395
+            }
+          }
+        }
+      },
+      "selector": {
+        "16": {
+          "same_as_deployed": 2446,
+          "recovered": 0,
+          "lost": 1
+        },
+        "32": {
+          "same_as_deployed": 2379,
+          "recovered": 13,
+          "lost": 3
+        },
+        "64": {
+          "same_as_deployed": 2344,
+          "recovered": 15,
+          "lost": 4
+        },
+        "128": {
+          "same_as_deployed": 2325,
+          "recovered": 17,
+          "lost": 5
+        }
+      }
+    },
+    "validation": {
+      "coverage": {
+        "in_served_pool": {
+          "slots": 464,
+          "ranks": {
+            "16": {
+              "guaranteed": 463,
+              "possible": 464
+            },
+            "32": {
+              "guaranteed": 464,
+              "possible": 464
+            },
+            "64": {
+              "guaranteed": 464,
+              "possible": 464
+            },
+            "128": {
+              "guaranteed": 464,
+              "possible": 464
+            },
+            "1024": {
+              "guaranteed": 464,
+              "possible": 464
+            }
+          }
+        },
+        "outside_served_pool": {
+          "slots": 196,
+          "ranks": {
+            "16": {
+              "guaranteed": 0,
+              "possible": 2
+            },
+            "32": {
+              "guaranteed": 42,
+              "possible": 45
+            },
+            "64": {
+              "guaranteed": 77,
+              "possible": 81
+            },
+            "128": {
+              "guaranteed": 104,
+              "possible": 106
+            },
+            "1024": {
+              "guaranteed": 173,
+              "possible": 173
+            }
+          }
+        }
+      },
+      "selector": {
+        "16": {
+          "same_as_deployed": 658,
+          "recovered": 1,
+          "lost": 0
+        },
+        "32": {
+          "same_as_deployed": 625,
+          "recovered": 5,
+          "lost": 3
+        },
+        "64": {
+          "same_as_deployed": 608,
+          "recovered": 4,
+          "lost": 6
+        },
+        "128": {
+          "same_as_deployed": 596,
+          "recovered": 7,
+          "lost": 6
+        }
+      }
+    }
+  }
+}

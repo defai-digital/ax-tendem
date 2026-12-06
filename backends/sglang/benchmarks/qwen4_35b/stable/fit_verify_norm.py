@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import panel
 
 
-def load_positions(directory, device="cuda"):
+def load_positions(directory, device="cuda", *, include_path=False, round_starts=None):
     batches = defaultdict(list)
     for path in sorted((directory / "rounds").glob("*.safetensors")):
         with safe_open(path, framework="pt") as fn:
@@ -71,8 +71,13 @@ def load_positions(directory, device="cuda"):
                 )
             hist[n] += 1
             used = min(n + 1, 7, len(output) - len(ids))
+            if round_starts is not None:
+                round_starts[split].append((len(positions[split]), rid, len(ids) - 1))
             for i in range(used):
-                positions[split].append((hidden[i], pool[i], gold[i]))
+                position = (hidden[i], pool[i], gold[i])
+                if include_path:
+                    position += (draft[i], draft[i + 1])
+                positions[split].append(position)
                 hit = i < n
                 tally[split][
                     "selected"

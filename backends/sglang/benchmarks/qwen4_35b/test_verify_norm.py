@@ -64,3 +64,21 @@ class TestVerifyNorm(unittest.TestCase):
         )
         torch.nn.functional.cross_entropy(logits, labels).backward()
         self.assertTrue(torch.isfinite(scale.grad).all())
+
+    def test_ple_features_exclude_bonus_and_rejected_suffix(self):
+        from stable.ple_selector import suffix_window
+
+        self.assertEqual(suffix_window([1, 2, 3], [4, 5, 6], 0, 9), [1, 2, 3])
+        self.assertEqual(suffix_window([1, 2, 3], [4, 5, 6], 1, 9), [2, 3, 4])
+        self.assertEqual(suffix_window([1, 2, 3], [4, 8, 7], 1, 9), [2, 3, 4])
+        self.assertEqual(suffix_window([5, 9, 3], [1], 0, 9), [9, 9, 3])
+
+    def test_ple_shuffle_keeps_rows_outside_the_source_request(self):
+        import torch
+        from stable.ple_selector import permutation
+
+        rids = ["a", "b", "c", "a", "a", "c", "d"]
+        for seed in (42, 43):
+            indices = permutation(rids, torch.Generator().manual_seed(seed)).tolist()
+            self.assertEqual(sorted(indices), list(range(len(rids))))
+            self.assertTrue(all(rids[i] != rids[j] for i, j in enumerate(indices)))

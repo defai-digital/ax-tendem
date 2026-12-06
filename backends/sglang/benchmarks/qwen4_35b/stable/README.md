@@ -418,3 +418,85 @@ python "$BENCH/stable/compare_verify_norm.py" --target "$TARGET" --parent "$DRAF
   --quantized "$W4" --basis "$BASIS" --calibration "$CALIBRATION" \
   --fitted ./norm-fitted --output ./norm-dev
 ```
+
+### PLE as a drafter input on verified prefixes
+
+On the AX Quant NVFP4-expert target, we tested the BF16 PLE lookup for the
+last token the target had consumed **before** the round's bonus anchor. At
+the first draft round this is the final prompt token. The probe concatenates
+the 16 bigram/trigram embedding rows (2,048 values). This is the raw lookup
+before the target's gate and convolution.
+
+We froze the actual 16 nominees, successor codebook, and replayed base
+scores. A fixed random projection reduced each feature vector to 32
+dimensions. A trained 32 × 256 matrix added a correction to the selector
+query. Each seed used the same projection and optimization settings for
+real PLE, PLE shuffled across distinct requests within each split, and draft
+hidden features. Only training requests determined the centering, scaling
+and updates. Training used first slots whose reference token occurred in
+the fixed pool. Evaluation counted every reached first slot.
+
+| First-slot input | Seed 42 correct / 397 | Seed 43 correct / 397 |
+| --- | ---: | ---: |
+| Frozen selector | 166 | 166 |
+| Real PLE | 164 | 169 |
+| Shuffled PLE | 167 | 163 |
+| Draft hidden | 170 | 172 |
+
+The 12 multilingual development requests were held out from the 48 training
+requests. The frozen replay reproduced all 397 deployed validation choices.
+The PLE correction recovered seven correct choices and lost nine at seed 42.
+At seed 43 it recovered nine and lost six. This raw lookup probe gave no
+consistent incremental benefit. The comparison measures first-slot choices
+on the original serving histories. It does not measure new rollouts, a
+post-gate target feature, or throughput.
+[Per-request validation and training results](ple-selector-results.json)
+
+```sh
+python "$BENCH/stable/ple_selector.py" --capture ./norm-capture --target "$TARGET" \
+  --draft "$W4" --calibration "$CALIBRATION"
+```
+
+### Full-vocabulary recall on the deployed draft trace
+
+A replay on the same RTX PRO 6000 scored the 248,320-token vocabulary for
+every reached draft slot. We used the unchanged BF16 language-model head,
+FP32 accumulation and BF16 logit rounding. The rank interval allows all
+tie-breaks at the cutoff. Of the 196 validation labels missing from the
+served pool, zero were guaranteed to enter the full top 16 and two could
+enter on a tie. At width 32, 42–45 labels were reachable. At width 64,
+77–81 were reachable. The additional labels still need a selector that
+can identify them from the actual prefix.
+
+We kept the original 16 candidates, added full-head nominees, and replayed
+the frozen predecessor-conditioned selector at the original reached
+predecessors. Against the 660 serving choices, width 16 matched 658. Width
+32 recovered five correct decisions and lost three. Width 64 recovered
+four and lost six. These counts describe fixed histories, including the two
+width-16 replay discrepancies. They do not establish an end-to-end benefit
+from enlarging the lattice. [Full GPU replay](full-head-recall-results.json)
+
+```sh
+python "$BENCH/stable/full_head_recall.py" --capture ./norm-capture \
+  --target "$TARGET" --draft "$W4" --device cuda
+```
+
+### BF16 target confirmation on the RTX PRO 6000
+
+The official BF16 target and pinned host PLE ran two separate four-launch
+crossovers on the same GPU. Each candidate and its public DFlash2 control
+used width eight. All rates include prefill and request time.
+
+| Natural-stop requests | AX BF16 draft / BF16 head | Public | AX W4A16 MLP / FP8 head | Public |
+| --- | ---: | ---: | ---: | ---: |
+| 24 confirmation | 246.59 (+2.09%) | 241.55 | 248.70 (+3.49%) | 240.32 |
+| 36 holdout | 230.51 (+2.30%) | 225.33 | 232.13 (+3.16%) | 225.02 |
+
+The holdout prompt-bootstrap 95% intervals were +1.98% to +2.63% for BF16
+and +2.07% to +4.18% for the mixed draft. BF16 and public returned identical
+token streams and verification counts for all 60 requests in both repeats,
+with either stopping rule. The mixed draft matched public on 22/36 holdout
+natural streams and rounds in each repeat. All four holdout routes passed
+1/12 coding problems, 6/12 math problems and 3/3 graded chat constraints.
+The 36-request fixed-64 throughput gains were +1.92% and +2.83%.
+[Per-launch results, task scores and hashes](bf16-confirmation-results.json)
