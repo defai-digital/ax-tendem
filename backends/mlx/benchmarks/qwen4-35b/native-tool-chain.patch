@@ -1,0 +1,89 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -482,6 +482,7 @@
+     Gated(&'a crate::feature_student_probe::FeatureStudent, f32),
+     Feature(&'a crate::feature_student_probe::FeatureStudent),
+     Suffix(&'a SuffixTable),
++    SuffixChain(&'a SuffixTable),
+     Tool(&'a SuffixTable, &'a ToolCandidates),
+ }
+
+@@ -592,6 +593,7 @@
+     mask: u8,
+     pub span_width: Option<(usize,usize)>,
+     pub defer_second: bool,
++    learned_chain: bool,
+ }
+
+ impl TargetCopyProbe {
+@@ -599,12 +601,12 @@
+         let artifacts = NativeModelArtifacts::open_qwen4_35b(root).map_err(|e| e.to_string())?;
+         let mut target = load_probe_trunk(root, &artifacts, true, true)?;
+         target.pair_mode = Some(PairMode::Conditional12);
+-        Ok(Self { target, mask, span_width: None, defer_second: false, suffixes: None })
++        Ok(Self { target, mask, span_width: None, defer_second: false, learned_chain: false, suffixes: None })
+     }
+
+     pub fn generate(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+         generate_copy(&self.target, request, self.mask, self.span_width, self.defer_second,
+-            self.suffixes.as_ref().map(CopyFallback::Suffix))
++            self.suffixes.as_ref().map(|table| if self.learned_chain { CopyFallback::SuffixChain(table) } else { CopyFallback::Suffix(table) }))
+     }
+
+     pub fn generate_tools(&self, request: &Qwen4MoeRequest, fragments: &[Vec<u32>]) -> Result<(Vec<u32>, NativeMtpStats), String> {
+@@ -614,6 +616,16 @@
+             return Err("tool mode requires request-local copy precedence".into());
+         }
+         generate_copy(&self.target, request, self.mask, None, false, Some(CopyFallback::Tool(table, &candidates)))
++    }
++
++    pub fn open_learned_chain(root: &Path, path: &Path) -> Result<Self, String> {
++        let mut model = Self::open_suffix(root, path)?;
++        if model.suffixes.as_ref().is_some_and(|table| table.min_override_width.is_some()) {
++            return Err("learned chain requires copy-first precedence".into());
++        }
++        model.learned_chain = true;
++        model.defer_second = true;
++        Ok(model)
+     }
+
+     pub fn open_suffix(root: &Path, path: &Path) -> Result<Self, String> {
+@@ -673,15 +685,25 @@
+                 }
+                 (None, Some(CopyFallback::Gated(model,margin))) if remaining > 1 => model.gated_token(&output.hidden,anchor,*margin)?,
+                 (None, Some(CopyFallback::Feature(model))) if remaining > 1 => Some(model.propose(&output.hidden, anchor)?),
+-                (None, Some(CopyFallback::Suffix(table))) if remaining > 1 => table.lookup(&history),
++                (None, Some(CopyFallback::Suffix(table) | CopyFallback::SuffixChain(table))) if remaining > 1 => table.lookup(&history),
+                 _ => copied,
+             };
+             (token, span.map_or(usize::from(copied.is_some()), |s| s.len()))
+         };
++        // Only the final four verified IDs can precede the first nominee in a width-five key.
++        let chain = if remaining > 2
++            && let (Some(first), Some(CopyFallback::SuffixChain(table))) = (draft, &fallback)
++        {
++            let mut tail = [0; 5];
++            let n = history.len().min(4);
++            tail[..n].copy_from_slice(&history[history.len()-n..]);
++            tail[n] = first;
++            table.lookup(&tail[..=n]).map(|second| [first, second])
++        } else { None };
+         *stats.copied.as_mut().unwrap() += copies;
+         stats.draft_us += started.elapsed().as_micros() as u64;
+         let verify = std::time::Instant::now();
+-        if let Some(&[a, b]) = span {
++        if let Some(&[a, b]) = chain.as_ref().map(|pair| &pair[..]).or(span) {
+             let (accepted, committed, next) = verify_span(
+                 target, &output.state, [anchor, a, b], &end, defer_second,
+             )?;
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -92,6 +92,8 @@
+         [target, mode, bundle] if mode == "schema-control" || mode == "schema-tools" => Session::Tool(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(Path::new(target), Path::new(bundle))?,
+             mode == "schema-tools"),
++        [target, mode, bundle] if mode == "suffix-chain" => Session::TargetCopy(
++            ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_learned_chain(Path::new(target), Path::new(bundle))?),
+         [target, mode, bundle] if mode == "suffix-copy" => Session::TargetCopy(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(Path::new(target), Path::new(bundle))?),
+         [target, mode, mask] if mode == "target-copy" => Session::TargetCopy(
