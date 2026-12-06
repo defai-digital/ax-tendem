@@ -650,6 +650,17 @@ both the drafter precision and the nomination head. Use the scales-only
 crossover for a causal comparison with the original W4A16 packing.
 [Timing, cross-arm token agreement, grades and file hashes](refined-serving-results.json)
 
+Four additional servers isolated the down-projection scales on the NVFP4
+target, keeping the W4A16 kernels, FP8 head, prompts and target fixed. On
+24 natural-stop requests the original round-to-nearest scales delivered
+320.60 tokens/s and the calibrated scales delivered 310.98 (−3.00%, paired
+95% interval −5.23% to −0.70%). The calibrated scales needed 1,016 rounds
+across two runs versus 970. At fixed length the rates were 254.58 versus
+256.04 (−0.57%, −6.40% to +7.36%). Both arms reproduced all 24 outputs
+within arm; 11/24 matched between arms in each pass at each stopping rule.
+Retain the original scales for this route.
+[Scales-only crossover](scale-isolation-results.json)
+
 For an isolated PLE precision experiment, add `--precision` to both
 `ple_placement.py` and `analyze_ple.py`. The runner keeps the table in
 pinned memory for every arm and makes a temporary model view with only the
