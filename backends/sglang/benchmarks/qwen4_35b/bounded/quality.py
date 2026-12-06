@@ -12,9 +12,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from paired.score_repeats import COUNTS, MLX, digest
 from score import observed
 
+SMALL_CONFIRMATION_LAYOUTS = ("ple", "ple_int8", "moe_tiles")
+
 
 def launches(layout):
     direct = {f"direct-{i}-stable": ("direct",) for i in range(2)}
+    if layout == "moe_tiles":
+        from stable.verify_moe_tiles import tile_launches
+
+        return {label: (lane,) for label, lane, _, _ in tile_launches(True)}
     if layout in ("ple", "ple_int8"):
         from stable.ple_placement import conditions
 
@@ -65,11 +71,11 @@ def score(args):
             raise ValueError("unexpected tokenizer")
         rows = []
         cases = plan["cases"]
-        if args.layout in ("ple", "ple_int8"):
+        if args.layout in SMALL_CONFIRMATION_LAYOUTS:
             from stable.ple_placement import PLAN
 
             if sha != PLAN:
-                raise ValueError("unexpected PLE development panel")
+                raise ValueError("unexpected eight-request development panel")
             cases = [
                 case
                 for domain in dict.fromkeys(c["domain"] for c in cases)
@@ -82,7 +88,7 @@ def score(args):
                 (arm, domain, idx) for arm in heads for domain, idx in identities
             }
             for row in records:
-                if args.layout in ("ple", "ple_int8"):
+                if args.layout in SMALL_CONFIRMATION_LAYOUTS:
                     row = dict(row, arm=heads[0], panel=path.stem, mode="natural")
                 if row["panel"] == path.stem and row["mode"] == "natural":
                     key = (row["arm"], row["domain"], row["id"])
@@ -167,6 +173,7 @@ if __name__ == "__main__":
             "nominees",
             "ple",
             "ple_int8",
+            "moe_tiles",
         ),
         default="bounded",
     )

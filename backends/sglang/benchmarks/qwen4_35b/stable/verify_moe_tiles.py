@@ -48,6 +48,15 @@ def make_view(src, dst):
     return dest / NAME
 
 
+def tile_launches(public_control):
+    order = (("ranked", False), ("ranked", True))
+    if public_control:
+        order = (("ranked", False), ("stock", True), ("stock", False), ("ranked", True))
+    for i, (lane, tuned) in enumerate((*order, *reversed(order))):
+        label = f"{lane}-{i}-{'tuned' if tuned else 'default'}"
+        yield label, lane, tuned, i >= len(order)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("target", "parent", "basis", "plan", "output", "config-root"):
@@ -93,19 +102,15 @@ def main():
         AX_TENDEM_STABLE_NVFP4_ROUTES="1",
         AX_TENDEM_ORDERED_NVFP4_REDUCE="1",
     )
-    order = (("ranked", False), ("ranked", True))
-    if a.public_control:
-        order = (("ranked", False), ("stock", True), ("stock", False), ("ranked", True))
-    for i, (lane, tuned) in enumerate((*order, *reversed(order))):
+    for label, lane, tuned, reverse in tile_launches(a.public_control):
         os.environ["SGLANG_MOE_CONFIG_DIR"] = str(
             root if tuned else a.config_root.resolve()
         )
-        label = f"{lane}-{i}-{'tuned' if tuned else 'default'}"
         panel.run(
             a,
             label,
             cases,
-            measurement=partial(measure_lane, lane=lane, reverse=i >= len(order)),
+            measurement=partial(measure_lane, lane=lane, reverse=reverse),
         )
         log = (a.output / (label + ".log")).read_text()
         marker = f"Using MoE kernel config from {config}."
