@@ -10,15 +10,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import panel
 from paired.analyze import estimate
-from stable.ple_placement import ORDER
+from stable.ple_placement import conditions
 
 
-def analyze(directory):
+def analyze(directory, precision=False):
     groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     files = {}
     memory = defaultdict(list)
     token_capacity = defaultdict(list)
-    for i, (lane, place) in enumerate((*ORDER, *reversed(ORDER))):
+    order = conditions(precision)
+    control, candidate = ("bf16", "fp8") if precision else ("pinned", "device")
+    for i, (lane, place) in enumerate((*order, *reversed(order))):
         label = f"{lane}-{i:02d}-{place}"
         path = directory / (label + ".json")
         rows = json.loads(path.read_bytes())
@@ -38,10 +40,13 @@ def analyze(directory):
             groups[lane][row["domain"], row["id"]][place].append(row)
         files[path.name] = panel.digest(path)
         log = (directory / (label + ".log")).read_text()
-        if f"'ple_offload_embedding': {place == 'pinned'}," not in log or (
-            place == "pinned" and "'ple_offload_backend': 'pinned'" not in log
+        pinned = precision or place == "pinned"
+        if f"'ple_offload_embedding': {pinned}," not in log or (
+            pinned and "'ple_offload_backend': 'pinned'" not in log
         ):
             raise ValueError(f"{label} has inconsistent PLE runtime settings")
+        if precision and ("downcasting is lossy" in log) != (place == "fp8"):
+            raise ValueError(f"{label} has unexpected PLE table precision")
         loaded = re.findall(
             r"Load weight end\.[^\n]*type=Qwen4ExpForConditionalGeneration,[^\n]*mem usage=([0-9.]+) GB\.",
             log,
@@ -60,12 +65,12 @@ def analyze(directory):
             len(keys) != 8
             or set(pairs) != keys
             or any(
-                len(p[arm]) != 2 for p in pairs.values() for arm in ("pinned", "device")
+                len(p[arm]) != 2 for p in pairs.values() for arm in (control, candidate)
             )
         ):
             raise ValueError("unmatched requests or launch")
-        stats = estimate(pairs, "device", "pinned", 42)
-        for arm in ("pinned", "device"):
+        stats = estimate(pairs, candidate, control, 42)
+        for arm in (control, candidate):
             rows = [r for pair in pairs.values() for r in pair[arm]]
             stats[arm] = {
                 "tokens_per_second": sum(len(r["token_ids"]) for r in rows)
@@ -79,9 +84,14 @@ def analyze(directory):
                     for p in pairs.values()
                 ),
             }
-        stats["exact_between_placements_per_launch"] = [
+        agreement = (
+            "exact_between_precisions_per_launch"
+            if precision
+            else "exact_between_placements_per_launch"
+        )
+        stats[agreement] = [
             sum(
-                p["device"][rep]["token_ids"] == p["pinned"][rep]["token_ids"]
+                p[candidate][rep]["token_ids"] == p[control][rep]["token_ids"]
                 for p in pairs.values()
             )
             for rep in (0, 1)
@@ -93,4 +103,6 @@ def analyze(directory):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    print(json.dumps(analyze(parser.parse_args().directory), indent=2))
+    parser.add_argument("--precision", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(analyze(args.directory, args.precision), indent=2))

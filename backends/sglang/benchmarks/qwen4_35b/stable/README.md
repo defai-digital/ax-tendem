@@ -618,3 +618,42 @@ the previous round's last consumed input. Prefill and the current round's
 verification labels cannot supply that feature. The shuffled-contribution and
 draft-hidden controls use the same requests, capacity and training budget.
 Benchmarking a serving change requires a separate run without capture.
+
+### Serving with calibrated W4A16 scales
+
+On the same RTX PRO 6000, four warmed width-eight servers per target ran
+Tendem, public DFlash2, public DFlash2 and Tendem in order. Tendem used the
+five calibrated draft down projections and FP8 nomination. The public control
+used its original draft and head. Both kept the target PLE in pinned host
+memory at BF16. Rates include localhost HTTP and prefill with one request in
+flight. Intervals resample prompts within domains, retaining both launches.
+
+| Target | Panel | Stop | Public tokens/s | Tendem tokens/s | Gain (95% interval) |
+| --- | --- | --- | ---: | ---: | --- |
+| BF16 | 24 | Natural | 241.40 | 247.24 | +2.42% (+1.15%, +3.57%) |
+| BF16 | 36 holdout | Natural | 225.42 | 231.79 | +2.82% (+1.97%, +3.74%) |
+| BF16 | 24 | Fixed 64 | 196.60 | 200.67 | +2.07% (+1.10%, +3.06%) |
+| BF16 | 36 holdout | Fixed 64 | 200.38 | 204.73 | +2.17% (+0.94%, +3.35%) |
+| NVFP4 experts | 24 | Natural | 295.00 | 312.88 | +6.06% (+3.88%, +8.46%) |
+| NVFP4 experts | 36 holdout | Natural | 281.85 | 286.08 | +1.50% (−0.55%, +3.43%) |
+| NVFP4 experts | 24 | Fixed 64 | 241.00 | 255.94 | +6.20% (+1.59%, +12.43%) |
+| NVFP4 experts | 36 holdout | Fixed 64 | 243.74 | 255.32 | +4.75% (+1.61%, +8.16%) |
+
+All arms repeated their own token streams. On the natural-stop holdout the
+BF16 target needed 1,914 Tendem versus 1,902 public rounds across both runs.
+The NVFP4 target needed 2,052 versus 1,960. On NVFP4, Tendem solved 6/12
+GSM8K tasks and public solved 7/12. On BF16 both solved 6/12. All four
+arms solved 1/12 HumanEval tasks and met 3/3 graded chat constraints. No
+speed result qualifies for the 15% objective. The 21.98% reduction in
+projection error measures reconstruction, and the public comparison changes
+both the drafter precision and the nomination head. Use the scales-only
+crossover for a causal comparison with the original W4A16 packing.
+[Timing, cross-arm token agreement, grades and file hashes](refined-serving-results.json)
+
+For an isolated PLE precision experiment, add `--precision` to both
+`ple_placement.py` and `analyze_ple.py`. The runner keeps the table in
+pinned memory for every arm and makes a temporary model view with only the
+text configuration's PLE dtype changed to E4M3. SGLang downcasts the original
+BF16 weights on load at unit scale. The analyzer checks each target load log
+and pairs direct, public and Tendem within the same storage configuration.
+This experiment changes target numerics and requires separate task scoring.

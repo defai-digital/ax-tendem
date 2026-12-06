@@ -1,0 +1,424 @@
+{
+  "bf16": {
+    "regime": {
+      "target_precision": "bf16",
+      "target_index_sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+      "block_size": 8,
+      "drafter_precision": "w4a16_mlp",
+      "nomination": "fp8",
+      "stable_target": true,
+      "ple_placement": "runtime_default",
+      "down_projection_scales": "activation_second_moment"
+    },
+    "panels": {
+      "ranked-head-holdout": {
+        "natural": {
+          "gain_percent": 2.824299341474812,
+          "prompt_bootstrap_95_percent": [
+            1.9672283539855728,
+            3.741675699743219
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 7078,
+              "tps": 231.79141933818548,
+              "rounds": 1914,
+              "tokens_per_round": 3.6980146290491116,
+              "equal_streams_across_launches": 36
+            },
+            "stock": {
+              "tokens": 7078,
+              "tps": 225.42474961917,
+              "rounds": 1902,
+              "tokens_per_round": 3.7213459516298633,
+              "equal_streams_across_launches": 36
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            2.475227555958548,
+            3.175557563399556
+          ],
+          "streams_equal_to_public_per_launch": [
+            36,
+            36
+          ],
+          "task_scores": {
+            "ranked": {
+              "coding": [
+                1,
+                12
+              ],
+              "math": [
+                6,
+                12
+              ],
+              "chat": [
+                3,
+                3
+              ]
+            },
+            "stock": {
+              "math": [
+                6,
+                12
+              ],
+              "coding": [
+                1,
+                12
+              ],
+              "chat": [
+                3,
+                3
+              ]
+            }
+          }
+        },
+        "fixed64": {
+          "gain_percent": 2.170904750517222,
+          "prompt_bootstrap_95_percent": [
+            0.9354676118847216,
+            3.345643547828403
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 4608,
+              "tps": 204.7348176661671,
+              "rounds": 1318,
+              "tokens_per_round": 3.496206373292868,
+              "equal_streams_across_launches": 36
+            },
+            "stock": {
+              "tokens": 4608,
+              "tps": 200.38465761470187,
+              "rounds": 1304,
+              "tokens_per_round": 3.5337423312883436,
+              "equal_streams_across_launches": 36
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            2.307155666071359,
+            2.034662561785905
+          ],
+          "streams_equal_to_public_per_launch": [
+            36,
+            36
+          ]
+        }
+      },
+      "ranked-head-confirmation": {
+        "natural": {
+          "gain_percent": 2.416695794157686,
+          "prompt_bootstrap_95_percent": [
+            1.1480174767848128,
+            3.5727070443772213
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 4294,
+              "tps": 247.23797335167717,
+              "rounds": 1036,
+              "tokens_per_round": 4.144787644787645,
+              "equal_streams_across_launches": 24
+            },
+            "stock": {
+              "tokens": 4294,
+              "tps": 241.40397367299244,
+              "rounds": 1028,
+              "tokens_per_round": 4.1770428015564205,
+              "equal_streams_across_launches": 24
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            2.507674705476548,
+            2.3258365442165196
+          ],
+          "streams_equal_to_public_per_launch": [
+            24,
+            24
+          ],
+          "task_scores": {
+            "ranked": {
+              "coding": [
+                1,
+                8
+              ],
+              "math": [
+                4,
+                8
+              ],
+              "chat": [
+                2,
+                2
+              ]
+            },
+            "stock": {
+              "coding": [
+                1,
+                8
+              ],
+              "math": [
+                4,
+                8
+              ],
+              "chat": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        "fixed64": {
+          "gain_percent": 2.069875808546029,
+          "prompt_bootstrap_95_percent": [
+            1.0994963643086608,
+            3.057647878384384
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 3072,
+              "tps": 200.66814068272458,
+              "rounds": 894,
+              "tokens_per_round": 3.436241610738255,
+              "equal_streams_across_launches": 24
+            },
+            "stock": {
+              "tokens": 3072,
+              "tps": 196.59878989087906,
+              "rounds": 882,
+              "tokens_per_round": 3.4829931972789114,
+              "equal_streams_across_launches": 24
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            1.7880325934301222,
+            2.3515856982883276
+          ],
+          "streams_equal_to_public_per_launch": [
+            24,
+            24
+          ]
+        }
+      }
+    },
+    "sha256": {
+      "regime.json": "c4c139891679678e990202a66d0806428c8be7d740cda7366ac916537360ed9d",
+      "summary.json": "b17872a8b56b172882e343c5af68ad588c6e5c2bbca012c18c44b7390fc75848",
+      "refined-bf16-grades.json": "46090a0f381b875554643391c9fd60cf98f4dee8c861dcfab48b7898f20c77cf",
+      "ranked-0-combined.json": "927222cd62b4ee64b80b30af52fd4b788e01a3d72457974ea9c0f1d8c58d967b",
+      "stock-1-combined.json": "30876ee5a0bee42302a2e3ec0d09751e5af5515d4a475436cb72658e5f897266",
+      "stock-2-combined.json": "7f33c9d16c17f2a74f50cdf81202ec11fc6783a54df59f52c0e036604e877e9d",
+      "ranked-3-combined.json": "72b53191e9ead0f25c1a6af01474e57ae6135ed29d8dfc1b91c8cb2c5a141438"
+    }
+  },
+  "nvfp4": {
+    "regime": {
+      "target_precision": "nvfp4_experts_w4a16",
+      "target_index_sha256": "63968d98280650ad301730b766d7b188eb6ae55100a58df08ddffc1187c9996e",
+      "block_size": 8,
+      "drafter_precision": "w4a16_mlp",
+      "nomination": "fp8",
+      "stable_target": true,
+      "ple_placement": "runtime_default",
+      "down_projection_scales": "activation_second_moment"
+    },
+    "panels": {
+      "ranked-head-holdout": {
+        "natural": {
+          "gain_percent": 1.5025011201046823,
+          "prompt_bootstrap_95_percent": [
+            -0.5531152375761406,
+            3.434839220629149
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 7100,
+              "tps": 286.08250786341085,
+              "rounds": 2052,
+              "tokens_per_round": 3.460038986354776,
+              "equal_streams_across_launches": 36
+            },
+            "stock": {
+              "tokens": 7050,
+              "tps": 281.84774237720364,
+              "rounds": 1960,
+              "tokens_per_round": 3.5969387755102042,
+              "equal_streams_across_launches": 36
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            1.3412372784188609,
+            1.664103633664471
+          ],
+          "streams_equal_to_public_per_launch": [
+            14,
+            14
+          ],
+          "task_scores": {
+            "ranked": {
+              "coding": [
+                1,
+                12
+              ],
+              "math": [
+                6,
+                12
+              ],
+              "chat": [
+                3,
+                3
+              ]
+            },
+            "stock": {
+              "math": [
+                7,
+                12
+              ],
+              "coding": [
+                1,
+                12
+              ],
+              "chat": [
+                3,
+                3
+              ]
+            }
+          }
+        },
+        "fixed64": {
+          "gain_percent": 4.751739598800597,
+          "prompt_bootstrap_95_percent": [
+            1.6139765418592855,
+            8.16152788947402
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 4608,
+              "tps": 255.32454597759536,
+              "rounds": 1370,
+              "tokens_per_round": 3.3635036496350366,
+              "equal_streams_across_launches": 36
+            },
+            "stock": {
+              "tokens": 4608,
+              "tps": 243.7425354036973,
+              "rounds": 1374,
+              "tokens_per_round": 3.353711790393013,
+              "equal_streams_across_launches": 36
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            5.288173206135727,
+            4.21588936126196
+          ],
+          "streams_equal_to_public_per_launch": [
+            18,
+            18
+          ]
+        }
+      },
+      "ranked-head-confirmation": {
+        "natural": {
+          "gain_percent": 6.0616135594564025,
+          "prompt_bootstrap_95_percent": [
+            3.88181507489338,
+            8.457782190917706
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 4110,
+              "tps": 312.88018694325945,
+              "rounds": 1016,
+              "tokens_per_round": 4.0452755905511815,
+              "equal_streams_across_launches": 24
+            },
+            "stock": {
+              "tokens": 4182,
+              "tps": 294.9985168459312,
+              "rounds": 1062,
+              "tokens_per_round": 3.937853107344633,
+              "equal_streams_across_launches": 24
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            6.352632580992945,
+            5.771192099995126
+          ],
+          "streams_equal_to_public_per_launch": [
+            11,
+            11
+          ],
+          "task_scores": {
+            "ranked": {
+              "coding": [
+                1,
+                8
+              ],
+              "math": [
+                3,
+                8
+              ],
+              "chat": [
+                2,
+                2
+              ]
+            },
+            "stock": {
+              "coding": [
+                1,
+                8
+              ],
+              "math": [
+                3,
+                8
+              ],
+              "chat": [
+                2,
+                2
+              ]
+            }
+          }
+        },
+        "fixed64": {
+          "gain_percent": 6.196805487088453,
+          "prompt_bootstrap_95_percent": [
+            1.5935844200314797,
+            12.42581356668817
+          ],
+          "metrics": {
+            "ranked": {
+              "tokens": 3072,
+              "tps": 255.93540510294457,
+              "rounds": 906,
+              "tokens_per_round": 3.390728476821192,
+              "equal_streams_across_launches": 24
+            },
+            "stock": {
+              "tokens": 3072,
+              "tps": 241.0010394654117,
+              "rounds": 928,
+              "tokens_per_round": 3.310344827586207,
+              "equal_streams_across_launches": 24
+            }
+          },
+          "gain_by_launch_pair_percent": [
+            6.357081072348025,
+            6.036722727733279
+          ],
+          "streams_equal_to_public_per_launch": [
+            12,
+            12
+          ]
+        }
+      }
+    },
+    "sha256": {
+      "regime.json": "cf8cda7095f04118da7ea5a51132f14896871b7cb83b97b38ccde98f4e69d04f",
+      "summary.json": "5bded5391e6d404c366b78e71d73dc598efb6b8afe71e3903116c86a7c4f2769",
+      "refined-nvfp4-grades.json": "8767c0121ae7f32e562783624d7af562d5c935daa5a177b713b9377e713d436f",
+      "ranked-0-combined.json": "2429c888a35b3a42fc68f99cc514723569a76b8fba00e5fd1bbf9671ba6c9dc1",
+      "stock-1-combined.json": "65cf1f21d715cac5e991f636451e50a0aa9c1edf7107415a2bc7246fbecbb711",
+      "stock-2-combined.json": "f51b36d3d7548414c955ac0a6cad4060359f7b5b9298976d27f3420af776d6ad",
+      "ranked-3-combined.json": "c404e79eec1029a9e699be0713e758c3f6c2e469afca6ef84079c864874ae2f1"
+    }
+  }
+}
