@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.39 evaluates the independent drafter on unseen tool names.** The expanded Qwen4 drafter reached 34.51 tokens/s on 32 new ToolACE requests on M2 Ultra. Its paired change against the released tail was +0.36% (-0.18% to +0.90%) and against direct decoding -0.32% (-1.04% to +0.44%). [Model, task scores and seven-route comparison](backends/mlx/benchmarks/qwen4-35b/toolcall-results.md)
+
 **v0.3.38 measures the independent readout on Python and structured workflows.** The v0.3.37 drafter reached 45.03 tokens/s on 16 Python tasks and 39.55 on 18 workflows on M2 Ultra. Against direct decoding the paired changes were +2.58% (+1.70% to +3.56%) and -0.62% (-1.10% to -0.13%). All four routes matched direct in both passes. [Task results and intervals](backends/mlx/benchmarks/qwen4-35b/contrastive-tasks.md)
 
 **v0.3.37 trains the independent Qwen4 readout against competing tokens.** On 32 new chats on M2 Ultra, the selected trained drafter reached 47.14 tokens/s, its parent 46.65, direct decoding 47.20 and native Qwen MTP 47.73. All 34 Python and workflow transfer outputs matched direct. [Weights, paired timings and reproduction](backends/mlx/benchmarks/qwen4-35b/contrastive-results.md)

@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+The expanded Qwen4 drafter reached 34.51 tokens/s on 32 new ToolACE requests on M2 Ultra. Its paired change against the released tail was +0.36% (-0.18% to +0.90%) and against direct decoding -0.32% (-1.04% to +0.44%). [Tool-call measurements and opt-in checkpoint](toolcall-results.md)
+
 On 16 Python tasks the contrastive drafter gained 2.58% over direct decoding (paired 95% interval +1.70% to +3.56%). On 18 structured workflows it was 0.62% slower. [Natural-stop transfer measurements](contrastive-tasks.md)
 
 The contrastive Qwen4 readout reached 47.14 tokens/s on 32 new M2 Ultra chat requests. [Readout training and task transfer](contrastive-results.md)

@@ -80,9 +80,13 @@ def audit(plan, capture, live, bundle, expanded, tokenizer, output):
                 raise ValueError(f"direct stream changed on {name}/{j}")
             if name in schedules:
                 counts = schedules[name][j]
-                if any(
-                    row["stats"][k] != counts[k]
-                    for k in ("rounds", "accepted", "proposed")
+                copies = counts["proposed"] - counts["feature_proposed"]
+                if (
+                    any(
+                        row["stats"][k] != counts[k]
+                        for k in ("rounds", "accepted", "proposed")
+                    )
+                    or row["stats"]["copied"] != copies
                 ):
                     raise ValueError(f"live schedule differs on {name}/{j}")
             outcome.append(
