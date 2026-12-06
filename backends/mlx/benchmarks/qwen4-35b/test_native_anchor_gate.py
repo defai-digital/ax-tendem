@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -92,18 +93,22 @@ class NativeAnchorTests(unittest.TestCase):
         }
         self.assertEqual(frozen_pairs(report), FROZEN_PAIRS)
         for policy in ("disabled", "always"):
-            with self.subTest(policy=policy):
-                with self.assertRaisesRegex(ValueError, "support-selected"):
-                    frozen_pairs(dict(report, selected={"table": policy}))
+            with (
+                self.subTest(policy=policy),
+                self.assertRaisesRegex(ValueError, "support-selected"),
+            ):
+                frozen_pairs(dict(report, selected={"table": policy}))
 
         with TemporaryDirectory() as tmp:
             output = Path(tmp) / "nested" / "timing"
-            with patch(
-                "native_anchor_live.measure_and_check",
-                side_effect=ValueError("replay mismatch"),
+            with (
+                patch(
+                    "native_anchor_live.measure_and_check",
+                    side_effect=ValueError("replay mismatch"),
+                ),
+                self.assertRaisesRegex(ValueError, "replay mismatch"),
             ):
-                with self.assertRaisesRegex(ValueError, "replay mismatch"):
-                    live_run(*([None] * 8), output)
+                live_run(*([None] * 8), output)
             self.assertFalse(output.exists())
             output.mkdir()
             with self.assertRaises(FileExistsError):
@@ -119,7 +124,6 @@ class NativeAnchorTests(unittest.TestCase):
             with patch("native_anchor_live.measure_and_check", side_effect=complete):
                 live_run(*([None] * 8), valid)
             self.assertEqual((valid / "summary.json").read_text(), "{}")
-
 
     def test_first_complete_publisher_wins_and_failed_serialization_can_retry(self):
         from concurrent.futures import ThreadPoolExecutor
@@ -145,5 +149,5 @@ class NativeAnchorTests(unittest.TestCase):
             with ThreadPoolExecutor(2) as pool:
                 wins = [i for i in pool.map(publish, (0, 1)) if i is not None]
             self.assertEqual(len(wins), 1)
-            self.assertEqual(output.read_text(), '{\n  "winner": %d\n}\n' % wins[0])
+            self.assertEqual(json.loads(output.read_bytes()), {"winner": wins[0]})
             self.assertEqual(list(output.parent.iterdir()), [output])
