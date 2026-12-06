@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+The two-entry anchor fallback reached 46.24 tokens/s on 32 short native tool requests and 37.10 on 16 larger catalogs. A fixed-compute study compares 96 and 172 training requests on unseen tools. [Serving and training results](native-tool-anchor-results.md)
+
 The research tool-schema drafter measured 37.92 tokens/s on the 16 larger catalogs with direct target steps on abstention. [Four-route comparison and residual coverage](native-tool-schema-results.md)
 
 The independent tool drafter now takes a direct target step when it has no candidate. A separate five-route comparison covers 16 fresh requests with larger tool catalogs. [Results and reproduction](suffix-tool-context.md)
