@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from compact_mtp import digest, validate_target
 from compact_prepack import ORIGINAL_PACKED_Q4
@@ -84,6 +85,16 @@ def native_requests(cases, items, tokenizer):
 
 
 def run(engine, target, source, plan, confirmation, expanded, four, output):
+    if output.exists():
+        raise FileExistsError(output)
+    output.parent.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=output.parent) as temp:
+        staged = Path(temp) / "run"
+        collect(engine, target, source, plan, confirmation, expanded, four, staged)
+        staged.rename(output)
+
+
+def collect(engine, target, source, plan, confirmation, expanded, four, output):
     from transformers import AutoTokenizer
 
     validate_target(target)
