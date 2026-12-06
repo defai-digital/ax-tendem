@@ -1,0 +1,27 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -473,13 +473,18 @@
+             let remaining = request.max_new_tokens - ids.len();
+             if remaining == 0 { break; }
+             let started = std::time::Instant::now();
+-            let copied = if remaining > 1 && self.mask != 0 {
++            let local_copy = || if self.mask == 0 { None } else {
+                 crate::feature_student_probe::prefix_copy(&history, self.mask)
+-            } else { None };
+-            copied_count += usize::from(copied.is_some());
+-            let draft = if remaining > 1 {
+-                copied.or_else(|| self.suffixes.as_ref().and_then(|table| table.lookup(&history)))
+-            } else { None };
++            };
++            let (draft, copied) = if remaining < 2 {
++                (None, false)
++            } else if let Some(table) = &self.suffixes {
++                table.propose(&history, local_copy)
++            } else {
++                let token = local_copy();
++                (token, token.is_some())
++            };
++            copied_count += usize::from(copied);
+             stats.draft_us += started.elapsed().as_micros() as u64;
+             let verify = std::time::Instant::now();
+             let step = crate::model::qwen4_exp_mtp::verify_one(&self.target, &output.state, 0,

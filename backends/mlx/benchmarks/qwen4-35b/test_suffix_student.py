@@ -46,6 +46,25 @@ class SuffixStudentTests(unittest.TestCase):
         self.assertEqual(lookup((3, 2, 1), {(1,): 4, (2, 1): 5}), 5)
         self.assertIsNone(lookup((), {(1,): 4}))
 
+    def test_precedence_tracks_selected_source_and_preserves_fallback(self):
+        table = {(1,): 3, (2, 1): 4}
+        tests = [
+            ((2, 1), 5, 4, {(2, 1): 4}, 0, 1),
+            ((1,), 5, 5, {(2, 1): 4}, 1, 0),
+            ((1,), None, 3, {(2, 1): 4}, 0, 1),
+            ((1,), 3, 3, table, 0, 1),
+            ((7,), 6, 6, table, 1, 0),
+        ]
+        for hist, copy, gold, preferred, copies, table_hits in tests:
+            with self.subTest(hist=hist, copy=copy, preferred=preferred):
+                r = replay([(4, [(hist, copy, gold)])], table, preferred=preferred)
+                self.assertEqual(
+                    (r["accepted"], r["copied"], r["table_hit"]),
+                    (1, copies, table_hits),
+                )
+        r = replay([(2, [((1,), 3, 3)])], table, preferred=table)
+        self.assertEqual((r["accepted"], r["proposed"], r["copied"]), (0, 0, 0))
+
     def test_copy_precedence_rejection_and_cap(self):
         rows = [(5, [((1,), 2, 2), ((2,), None, 3), ((3,), None, 4), ((4,), None, 5)])]
         result = replay(rows, {(1,): 0, (2,): 9, (3,): 0, (4,): 5})

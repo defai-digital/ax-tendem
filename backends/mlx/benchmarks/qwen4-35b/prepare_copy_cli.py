@@ -84,6 +84,8 @@ def prepare(runtime_patch, output, upstream=UPSTREAM):
         apply("confidence-cli")
         apply("trained-feature-cli")
         apply("trained-abstention-cli")
+        apply("suffix-precedence-table")
+        apply("suffix-precedence-cli")
         shutil.copyfile(HERE / "folded_readout.rs", src / "folded_readout.rs")
         tree.rename(output)
 

@@ -58,7 +58,9 @@ def functions(item):
     ]
 
 
-def native_requests(cases, items, tokenizer):
+def native_requests(cases, items, tokenizer, *, cap=64):
+    if type(cap) is not int or not 1 <= cap <= 128:
+        raise ValueError("expected an output budget in [1, 128]")
     rows, skipped = [], []
     for c in cases:
         item = items[c["id"]]
@@ -70,7 +72,7 @@ def native_requests(cases, items, tokenizer):
             tokenize=True,
             return_dict=False,
         )
-        if len(ids) + 64 > 512:
+        if len(ids) + cap > 512:
             skipped.append(c["id"])
             continue
         rows.append(
@@ -78,7 +80,7 @@ def native_requests(cases, items, tokenizer):
                 "id": str(c["id"]),
                 "panel": "native-tool",
                 "domain": "tool",
-                "request": {"token_ids": list(ids), "max_new_tokens": 64},
+                "request": {"token_ids": list(ids), "max_new_tokens": cap},
             }
         )
     return rows, skipped

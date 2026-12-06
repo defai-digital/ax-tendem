@@ -1,0 +1,40 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -606,18 +606,28 @@
+         let span = span_width.map(|(width,min_match)| prompt_candidates(
+             &request.token_ids, &history, mask, width.min(remaining - 1), min_match,
+         ));
+-        let copied = if let Some(span) = span {
+-            span.first().copied()
+-        } else if remaining > 1 && mask != 0 {
++        let local_copy = || if remaining > 1 && mask != 0 {
+             crate::feature_student_probe::prefix_copy(&history, mask)
+         } else { None };
+-        let draft = match (copied, &fallback) {
+-            (None, Some(CopyFallback::Gated(model,margin))) if remaining > 1 => model.gated_token(&output.hidden,anchor,*margin)?,
+-            (None, Some(CopyFallback::Feature(model))) if remaining > 1 => Some(model.propose(&output.hidden, anchor)?),
+-            (None, Some(CopyFallback::Suffix(table))) if remaining > 1 => table.lookup(&history),
+-            _ => copied,
++        let (draft, copies) = if remaining > 1 && span.is_none()
++            && let Some(CopyFallback::Suffix(table)) = &fallback
++        {
++            let (token, copied) = table.propose(&history, local_copy);
++            (token, usize::from(copied))
++        } else {
++            let copied = match span {
++                Some(tokens) => tokens.first().copied(),
++                None => local_copy(),
++            };
++            let token = match (copied, &fallback) {
++                (None, Some(CopyFallback::Gated(model,margin))) if remaining > 1 => model.gated_token(&output.hidden,anchor,*margin)?,
++                (None, Some(CopyFallback::Feature(model))) if remaining > 1 => Some(model.propose(&output.hidden, anchor)?),
++                (None, Some(CopyFallback::Suffix(table))) if remaining > 1 => table.lookup(&history),
++                _ => copied,
++            };
++            (token, span.map_or(usize::from(copied.is_some()), |s| s.len()))
+         };
+-        *stats.copied.as_mut().unwrap() += span.map_or(usize::from(copied.is_some()), |s| s.len());
++        *stats.copied.as_mut().unwrap() += copies;
+         stats.draft_us += started.elapsed().as_micros() as u64;
+         let verify = std::time::Instant::now();
+         if let Some(&[a, b]) = span {

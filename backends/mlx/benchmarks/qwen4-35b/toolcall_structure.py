@@ -79,7 +79,7 @@ def bracket(cursor, schemas):
     if cursor.take("]"):
         return calls
     while True:
-        name = cursor.name(r"[\w. -]+")
+        name = cursor.name(r"[^()\[\],=<>\r\n]+")
         if name not in schemas:
             raise ValueError("undeclared function")
         cursor.expect("(")

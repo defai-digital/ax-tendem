@@ -1,0 +1,67 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -488,18 +488,27 @@
+ struct SuffixBundle {
+     schema: String,
+     target_index: String,
+     width: usize,
++    min_override_width: Option<usize>,
+     entries: Vec<(Vec<u32>, u32)>,
+ }
+
+-pub(crate) struct SuffixTable(std::collections::HashMap<Vec<u32>, u32>);
++pub(crate) struct SuffixTable {
++    entries: std::collections::HashMap<Vec<u32>, u32>,
++    min_override_width: Option<usize>,
++}
+
+ impl SuffixTable {
+     fn open(path: &Path) -> Result<Self, String> {
+         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+         let bundle: SuffixBundle = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+-        if bundle.schema != "ax-tendem.qwen4-suffix.v1" || bundle.width != 5 ||
++        let min_override_width = match (bundle.schema.as_str(), bundle.min_override_width) {
++            ("ax-tendem.qwen4-suffix.v1", None) => None,
++            ("ax-tendem.qwen4-suffix-first.v1", Some(width @ 1..=5)) => Some(width),
++            _ => return Err("unexpected Qwen4 suffix table schema or override width".into()),
++        };
++        if bundle.width != 5 ||
+             bundle.target_index != "015a6456b0b0b5bbc7ec9ede9f9e3b4134931dd5b4dd7121174de62a7e09306d" {
+             return Err("unexpected Qwen4 suffix table schema, target or width".into());
+         }
+         let mut entries = std::collections::HashMap::new();
+@@ -511,14 +520,31 @@
+             if entries.insert(key, value).is_some() {
+                 return Err("duplicate suffix table key".into());
+             }
+         }
+-        Ok(Self(entries))
++        Ok(Self { entries, min_override_width })
++    }
++
++    fn longest_match(&self, history: &[u32]) -> Option<(usize, u32)> {
++        (1..=history.len().min(5)).rev()
++            .find_map(|n| self.entries.get(&history[history.len()-n..]).map(|&token| (n, token)))
+     }
+
+     fn lookup(&self, history: &[u32]) -> Option<u32> {
+-        (1..=history.len().min(5)).rev()
+-            .find_map(|n| self.0.get(&history[history.len()-n..]).copied())
++        self.longest_match(history).map(|(_, token)| token)
++    }
++
++    fn propose(&self, history: &[u32], copy: impl FnOnce() -> Option<u32>) -> (Option<u32>, bool) {
++        if let Some(min_width) = self.min_override_width {
++            let learned = self.longest_match(history);
++            if let Some((width, token)) = learned && width >= min_width {
++                return (Some(token), false);
++            }
++            let local = copy();
++            return (local.or(learned.map(|(_, token)| token)), local.is_some());
++        }
++        let local = copy();
++        (local.or_else(|| self.lookup(history)), local.is_some())
+     }
+ }
+
+ pub struct TargetCopyProbe {

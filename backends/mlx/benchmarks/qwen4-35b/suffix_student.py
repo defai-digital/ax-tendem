@@ -90,7 +90,7 @@ def prepare(rows):
     return result
 
 
-def replay(requests, table):
+def replay(requests, table, *, preferred=None):
     total = Counter(
         rounds=0, proposed=0, accepted=0, copied=0, table_hit=0, table_miss=0
     )
@@ -99,14 +99,19 @@ def replay(requests, table):
         while pos < len(steps):
             hist, copy, gold = steps[pos]
             guess = None
+            copied = False
             if pos + 2 < cap:
-                guess = copy if copy is not None else lookup(hist, table)
+                if preferred:
+                    guess = lookup(hist, preferred)
+                if guess is None:
+                    copied = copy is not None
+                    guess = copy if copied else lookup(hist, table)
             hit = guess is not None and guess == gold
             total["rounds"] += 1
             total["proposed"] += int(guess is not None)
             total["accepted"] += int(hit)
-            total["copied"] += int(pos + 2 < cap and copy is not None)
-            if guess is not None and copy is None:
+            total["copied"] += int(copied)
+            if guess is not None and not copied:
                 total["table_hit" if hit else "table_miss"] += 1
             pos += 1 + int(hit)
     return dict(total)

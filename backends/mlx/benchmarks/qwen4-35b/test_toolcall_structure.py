@@ -76,6 +76,18 @@ class ToolStructureTest(unittest.TestCase):
                 status(self.gold, payload, self.schemas, "native") == "match", match
             )
 
+    def test_declared_slash_name(self):
+        schema = {"venues/get-stats": {"type": "object", "properties": {}}}
+        gold = "[venues/get-stats()]"
+        self.assertEqual(status(gold, gold, schema, "bracket"), "match")
+        self.assertEqual(
+            status(gold, "[get-stats()]", schema, "bracket"), "invalid_response"
+        )
+        self.assertEqual(
+            status(gold, "[venues/get-stats(), Hidden()]", schema, "bracket"),
+            "invalid_response",
+        )
+
     def test_types_and_schema(self):
         for text in (
             '[Get Info(s="01",s="01")]',

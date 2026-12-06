@@ -33,3 +33,14 @@ identified table format. Compare the two policies with the same newly built
 executable on the frozen fifth panel in a mirrored two-arm run. Compare
 their exact output streams and per-request counters with direct replay.
 Treat a speed gain as demonstrated only if its paired interval excludes zero.
+
+## Candidate coverage diagnostic
+
+On the frozen direct outputs, count eligible nonterminal positions with the
+next token in the local-copy proposal, the learned proposal, both or neither.
+Replay a reference-only oracle that can choose a correct member of that pair
+at every reached position and abstains otherwise. Two accepted positions
+cannot overlap in a one-token speculative schedule. Taking the earliest
+available success therefore maximizes nonoverlapping successes. This
+establishes a verifier-round lower bound for this candidate set and cap
+policy. It does not estimate wall-clock speed or serve as a deployable route.

@@ -24,17 +24,9 @@ TOPIC = re.compile(
 MARKER = "Here is a list of functions in JSON format that you can invoke:"
 
 
-def prepare(source, target, output, confirmation=False):
-    from transformers import AutoTokenizer
-
-    if digest(source) != SOURCE:
-        raise ValueError("expected pinned ToolACE data.json")
-    tk = AutoTokenizer.from_pretrained(target, local_files_only=True)
-    cases = json.loads(source.read_bytes())
+def eligible(cases):
     indices = list(range(len(cases)))
     random.Random(94103).shuffle(indices)
-    pool = []
-    seen = set()
     for i in indices:
         case = cases[i]
         system, turns = case["system"], case["conversations"]
@@ -49,7 +41,6 @@ def prepare(source, target, output, confirmation=False):
         if (
             not TOPIC.search(prompt)
             or not re.fullmatch(r"\[[^\n\[\]]{2,200}\]", answer)
-            or prompt.casefold() in seen
             or MARKER not in system
         ):
             continue
@@ -63,6 +54,21 @@ def prepare(source, target, output, confirmation=False):
             continue
         names = sorted({re.sub(r"[^a-z0-9]", "", x["name"].casefold()) for x in tools})
         if not all(names):
+            continue
+        yield i, prompt, system, names, answer
+
+
+def prepare(source, target, output, confirmation=False):
+    from transformers import AutoTokenizer
+
+    if digest(source) != SOURCE:
+        raise ValueError("expected pinned ToolACE data.json")
+    tk = AutoTokenizer.from_pretrained(target, local_files_only=True)
+    cases = json.loads(source.read_bytes())
+    pool = []
+    seen = set()
+    for i, prompt, system, names, answer in eligible(cases):
+        if prompt.casefold() in seen:
             continue
         msgs = [
             {"role": "system", "content": system},
