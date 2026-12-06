@@ -16,7 +16,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import panel
 
 
-def load_positions(directory, device="cuda", *, include_path=False, round_starts=None):
+def load_positions(
+    directory,
+    device="cuda",
+    *,
+    include_path=False,
+    round_starts=None,
+    verified_ple=None,
+):
     batches = defaultdict(list)
     for path in sorted((directory / "rounds").glob("*.safetensors")):
         with safe_open(path, framework="pt") as fn:
@@ -36,6 +43,7 @@ def load_positions(directory, device="cuda", *, include_path=False, round_starts
         split = rid.split("-")[1]
         ids = [int(events[0]["draft"][0])]
         hist = Counter()
+        previous_ple = None
         for r in events[:rounds]:
             draft, gold, pool, hidden = [
                 r[k] for k in ("draft", "target", "pool", "hidden")
@@ -73,6 +81,17 @@ def load_positions(directory, device="cuda", *, include_path=False, round_starts
             used = min(n + 1, 7, len(output) - len(ids))
             if round_starts is not None:
                 round_starts[split].append((len(positions[split]), rid, len(ids) - 1))
+            if verified_ple is not None:
+                if previous_ple is not None:
+                    verified_ple[(rid, len(ids) - 1)] = previous_ple
+                previous_ple = r.get("verified_ple")
+                if (
+                    previous_ple is None
+                    or previous_ple.shape != (3, 2048)
+                    or previous_ple.dtype != torch.bfloat16
+                    or not previous_ple.isfinite().all()
+                ):
+                    raise ValueError("missing or invalid verified PLE feature")
             for i in range(used):
                 position = (hidden[i], pool[i], gold[i])
                 if include_path:

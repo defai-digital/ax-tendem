@@ -1,0 +1,47 @@
+--- a/python/sglang/srt/models/qwen4_exp.py
++++ b/python/sglang/srt/models/qwen4_exp.py
+@@ -1814,6 +1814,8 @@
+         self.hc_count = config.hc_count
+         self.hidden_size = config.hidden_size
+         self.ple = None
++        self.ax_probe_ple = os.environ.get("AX_TENDEM_PLE_CAPTURE") == "1"
++        self.ax_ple_rows = None
+         self._ple_forward_batch = None
+         self._ple_batch = None
+         self._hc_norms = None
+@@ -1963,7 +1965,17 @@
+             full_rows = cp_gather_after_forward(residual, forward_batch)
+             embedding = self.ple(full_rows, forward_batch, ple_batch)
+             return residual + cp_shard_hidden_states(embedding, forward_batch)
+-        return residual + self.ple(residual, forward_batch, ple_batch)
++        delta = self.ple(residual, forward_batch, ple_batch)
++        augmented = residual + delta
++        if self.ax_probe_ple and ple_batch.mode.is_target_verify() and residual.shape[0] == 8:
++            if self.ax_ple_rows is None:
++                self.ax_ple_ids = torch.empty_like(forward_batch.input_ids)
++                self.ax_ple_rows = residual.new_empty((8, 3, self.ple.hidden_size))
++            self.ax_ple_ids.copy_(forward_batch.input_ids)
++            for slot, value in enumerate((residual, delta, augmented)):
++                rows = value.reshape(8, self.ple.hc_count, self.ple.hidden_size)
++                self.ax_ple_rows[:, slot].copy_(rows.mean(dim=1))
++        return augmented
+
+     def _prepare_attn_stage(
+         self,
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -3699,6 +3699,14 @@
+                 "accepted": accept_len[:1],
+                 "bonus": bonus[:1],
+             }
++            ple_layer = target_model.model.layers[1]
++            if getattr(ple_layer, "ax_probe_ple", False):
++                if (not can_run_cuda_graph or ple_layer.ax_ple_rows is None
++                        or not torch.equal(ple_layer.ax_ple_ids, candidates[0])):
++                    raise ValueError("target PLE rows do not match this draft graph")
++                # Row n consumed the last accepted input and predicted the bonus.
++                # Its features become available to the NEXT drafting round.
++                tensors["verified_ple"] = ple_layer.ax_ple_rows[int(accept_len[0])]
+             path = Path(sampler.ax_trace_dir) / f"{sampler.ax_trace_seq:08d}.safetensors"
+             save_file({k: v.cpu().contiguous() for k, v in tensors.items()}, str(path),
+                       metadata={"rid": batch.reqs[0].rid})

@@ -585,3 +585,36 @@ and the same parent and AX Quant checkout as the W4A16 conversion. Supply
 the resulting directory as `--w4a4` to `stable/activation_precision.py measure`.
 Use `stable/analyze_precision_controls.py <timing-directory> --study activations`
 to reproduce the comparison.
+
+### Timing the verifier at matched prefixes
+
+Apply `verify-stage-clock.patch` after `verify-norm-trace.patch` in the pinned
+runtime. Run `verify_stage_clock.py` with the same target, public parent, basis
+and confirmation plan as the placement study. Supply the original W4A16 draft
+with `--quantized` for the NVFP4 target, or use `--bf16-target` for the pure
+BF16 route. The runner warms four independent servers at widths 4, 8, 8 and 4.
+Eight fixed-length requests run per launch. Stage timing uses six CUDA events,
+one final synchronization per round, single-stream static verification and the
+draft and target graph paths. These instrumented stage times omit HTTP and
+prefill. Compare end-to-end throughput separately on uninstrumented servers.
+
+`analyze_stage_clock.py DIRECTORY` reconstructs each emitted response and its
+acceptance histogram. It reports all rounds and the intersection of identical
+request, committed prefix and first four verifier input IDs across the four
+launches. Width eight includes four additional input rows. A common prefix
+can be easier to predict than an unmatched one. Read its sample count alongside
+the full distributions before attributing a difference to verifier width.
+
+### Isolating the layer-two PLE contribution
+
+Apply `verified-ple-trace.patch` after `verify-norm-trace.patch` and pass
+`--verified-ple` to both `capture_verify_norm.py` and `ple_selector.py`.
+On each width-eight verification graph, the probe records the input to the
+PLE addition, the PLE contribution after gating and convolution, and the sum
+used by the model. It averages each vector over the four hyper-connections
+and checks the eight target input IDs against the draft. The experiment fits
+the existing first-slot selector correction on each feature separately using
+the previous round's last consumed input. Prefill and the current round's
+verification labels cannot supply that feature. The shuffled-contribution and
+draft-hidden controls use the same requests, capacity and training budget.
+Benchmarking a serving change requires a separate run without capture.

@@ -51,6 +51,7 @@ def main():
         p.add_argument("--" + key, required=True, type=Path)
     p.add_argument("--port", type=int, default=31465)
     p.add_argument("--bf16-target", action="store_true")
+    p.add_argument("--verified-ple", action="store_true")
     args = p.parse_args()
     args.paired_shortlist = None
     args.block_size = 8
@@ -89,10 +90,13 @@ def main():
             for r in cases
         },
     }
+    if args.verified_ple:
+        provenance["ple_features"] = ["pre", "delta", "post"]
     (args.output / "provenance.json").write_text(
         json.dumps(provenance, indent=2) + "\n"
     )
     os.environ.update(
+        AX_TENDEM_PLE_CAPTURE=str(int(args.verified_ple)),
         AX_TENDEM_VERIFY_TRACE=str(sub.resolve()),
         AX_TENDEM_STABLE_HC="1",
         AX_TENDEM_STABLE_NVFP4_ROUTES="1",

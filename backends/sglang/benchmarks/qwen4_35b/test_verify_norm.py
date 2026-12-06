@@ -65,6 +65,51 @@ class TestVerifyNorm(unittest.TestCase):
         torch.nn.functional.cross_entropy(logits, labels).backward()
         self.assertTrue(torch.isfinite(scale.grad).all())
 
+    def test_verified_ple_is_available_only_on_next_round_of_same_request(self):
+        import torch
+        from safetensors.torch import save_file
+        from stable.fit_verify_norm import load_positions
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "rounds").mkdir()
+            rows = []
+            expected = {}
+            for j, split in enumerate(("train", "validation")):
+                rid = f"axverify-{split}-000"
+                for i in range(2):
+                    marker = 10 * j + i + 1
+                    tensors = {
+                        "accepted": torch.tensor([0]),
+                        "bonus": torch.tensor([7]),
+                        "draft": torch.arange(7, 15),
+                        "target": torch.full((8,), 7),
+                        "pool": torch.arange(16).repeat(7, 1),
+                        "hidden": torch.zeros(7, 2048, dtype=torch.bfloat16),
+                        "verified_ple": torch.full(
+                            (3, 2048), marker, dtype=torch.bfloat16
+                        ),
+                    }
+                    save_file(
+                        tensors,
+                        root / "rounds" / f"{j}{i}.safetensors",
+                        metadata={"rid": rid},
+                    )
+                    if i == 0:
+                        expected[(rid, 1)] = marker
+                rows.append(
+                    {"rid": rid, "output": [7, 7, 7], "rounds": 2, "histogram": [2]}
+                )
+            (root / "ranked.json").write_text(json.dumps(rows))
+            (root / "provenance.json").write_text(
+                json.dumps({"cases": {r["rid"]: "" for r in rows}})
+            )
+            features = {}
+            load_positions(root, device="cpu", verified_ple=features)
+            self.assertEqual(set(features), set(expected))
+            for key, marker in expected.items():
+                self.assertTrue((features[key] == marker).all())
+
     def test_ple_features_exclude_bonus_and_rejected_suffix(self):
         from stable.ple_selector import suffix_window
 

@@ -103,8 +103,9 @@ def probe(train, validation, mode, seed):
     projection = torch.randn(2048, 32, generator=gen) / 2048**0.5
     features = []
     for d in (train, validation):
-        source = d["hidden"] if mode == "hidden" else d["ple"]
-        if mode == "shuffled":
+        feature = {"shuffled": "ple", "shuffled_delta": "delta"}.get(mode, mode)
+        source = d[feature]
+        if mode in {"shuffled", "shuffled_delta"}:
             source = source[permutation(d["requests"], gen)]
         features.append(source @ projection)
     mean = features[0].mean(0)
@@ -137,6 +138,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("capture", "target", "draft", "calibration"):
         p.add_argument("--" + name, required=True, type=Path)
+    p.add_argument("--verified-ple", action="store_true")
     args = p.parse_args()
     torch.set_num_threads(4)
     prov = json.loads((args.capture / "provenance.json").read_bytes())
@@ -157,8 +159,15 @@ def main():
         for r in json.loads((args.capture / "ranked.json").read_bytes())
     }
     starts = defaultdict(list)
+    verified = {} if args.verified_ple else None
+    if args.verified_ple and prov.get("ple_features") != ["pre", "delta", "post"]:
+        raise ValueError("capture lacks verified pre-PLE, additive and post-PLE rows")
     positions, _ = load_positions(
-        args.capture, "cpu", include_path=True, round_starts=starts
+        args.capture,
+        "cpu",
+        include_path=True,
+        round_starts=starts,
+        verified_ple=verified,
     )
     with safe_open(args.target / index["lm_head.weight"], framework="pt") as f:
         head = f.get_tensor("lm_head.weight")
@@ -173,6 +182,10 @@ def main():
         )
     splits, frozen = {}, {}
     for split, records in starts.items():
+        if args.verified_ple:
+            # Prefill runs a different graph. Only subsequent rounds have a
+            # measured layer-two contribution from the preceding verification.
+            records = [(i, r, off) for i, r, off in records if off > 0]
         ix, requests, offsets = zip(*records, strict=True)
         h, pool, gold, anchors, chosen = (t[list(ix)] for t in positions[split])
         windows = []
@@ -198,7 +211,6 @@ def main():
         base = unary + edges
         splits[split] = {
             "hidden": h.float(),
-            "ple": lookup_features(args.target, index, windows),
             "base": base,
             "keys": keys,
             "ids": pool,
@@ -206,12 +218,26 @@ def main():
             "deployed": chosen,
             "requests": requests,
         }
+        if args.verified_ple:
+            vectors = torch.stack(
+                [verified[(rid, off)] for _, rid, off in records]
+            ).float()
+            splits[split].update(
+                zip(("pre", "delta", "post"), vectors.unbind(1), strict=True)
+            )
+        else:
+            splits[split]["ple"] = lookup_features(args.target, index, windows)
         replay = pool.gather(1, base.argmax(1, keepdim=True)).flatten()
         frozen[split] = evaluate(replay, gold, chosen, requests)
+    modes = (
+        ("pre", "delta", "post", "shuffled_delta", "hidden")
+        if args.verified_ple
+        else ("ple", "shuffled", "hidden")
+    )
     result = {
         str(seed): {
             mode: probe(splits["train"], splits["validation"], mode, seed)
-            for mode in ("ple", "shuffled", "hidden")
+            for mode in modes
         }
         for seed in (42, 43)
     }

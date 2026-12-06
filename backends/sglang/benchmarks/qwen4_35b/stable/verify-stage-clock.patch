@@ -1,0 +1,65 @@
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -3194,6 +3194,12 @@
+         device = self.device
+         self._info_dumper.begin_step()
+
++        clocks = None
++        if bs == 1 and batch.reqs[0].rid.startswith("axclock-"):
++            if self._aux_overlap or self._verify_planner is not None:
++                raise ValueError("stage clocks require single-stream fixed verification")
++            clocks = [torch.cuda.Event(enable_timing=True) for _ in range(6)]
++            clocks[0].record()
+         # --- 1) Draft a fixed block with the draft model.
+         target_model = self.target_worker.model_runner.model
+         embed_module = unwrap_lora_layer(
+@@ -3400,7 +3406,11 @@
+             torch.inference_mode(),
+             draft_tp_context(self.draft_parallel_layout),
+         ):
++            if clocks is not None:
++                clocks[1].record()
+             draft_out = self.draft_model_runner.forward(forward_batch)
++        if clocks is not None:
++            clocks[2].record()
+         draft_logits_output = draft_out.logits_output
+
+         if (
+@@ -3621,11 +3631,15 @@
+
+             if not (_is_npu or get_parallel().attn_dp_enabled):
+                 verify_forward_batch.mark_forward_metadata_ready()
++            if clocks is not None:
++                clocks[3].record()
+             target_out = self.target_worker.forward_batch_generation(
+                 batch=None,
+                 forward_batch=verify_forward_batch,
+                 is_verify=True,
+             )
++            if clocks is not None:
++                clocks[4].record()
+             routed_experts_output = target_out.routed_experts_output
+             indexer_topk_output = target_out.indexer_topk_output
+             kv_weight_version_record = target_out.kv_weight_version_record
+@@ -3803,6 +3817,21 @@
+             new_seq_lens=new_seq_lens,
+         )
+
++        if clocks is not None:
++            import json
++
++            clocks[5].record()
++            clocks[5].synchronize()
++            if not draft_out.can_run_graph or not can_run_cuda_graph:
++                raise ValueError("stage clock request did not take both graph paths")
++            event = {
++                "rid": batch.reqs[0].rid,
++                "draft": candidates[0].tolist(),
++                "accepted": int(accept_len[0]),
++                "bonus": int(bonus[0]),
++                "ms": [a.elapsed_time(b) for a, b in zip(clocks, clocks[1:])],
++            }
++            print("AX_VERIFY_CLOCK " + json.dumps(event), flush=True)
+         return GenerationBatchResult(
+             logits_output=logits_output,
+             next_token_ids=out_tokens.reshape(-1),
