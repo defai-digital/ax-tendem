@@ -412,6 +412,42 @@ class NomineeWidthTests(unittest.TestCase):
 
 
 class TestThroughputDiagnostics(unittest.TestCase):
+    def test_fixed_length_stop_boundary_missing_and_asymmetric_pairs(self):
+        from stable.analyze_drafters import fixed_length_stops, tokens_after_stop
+
+        def row(finish):
+            return {
+                "token_ids": [1, 2, 3, 4],
+                "ns": 12,
+                "meta": {"spec_verify_ct": 2, "finish_reason": finish},
+            }
+
+        early = row({"ignored_stop": {"position": 1}})
+        last = row({"ignored_stop": {"position": 4}})
+        absent = row({})
+        no_stop = row({"ignored_stop": None})
+        cases = {
+            ("coding", "0"): {
+                "ranked": [early, absent, last],
+                "stock": [last, early, no_stop],
+            }
+        }
+        report = fixed_length_stops(cases, "ranked", "stock")
+        self.assertEqual(report["all"], report["coding"])
+        self.assertEqual(set(report["all"]), {"ranked", "unknown", "neither"})
+        self.assertEqual(
+            report["all"]["ranked"]["ranked"]["tokens_after_first_ignored_stop"], 3
+        )
+        self.assertIsNone(
+            report["all"]["unknown"]["ranked"]["tokens_after_first_ignored_stop"]
+        )
+        self.assertEqual(
+            report["all"]["unknown"]["stock"]["tokens_after_first_ignored_stop"], 3
+        )
+        for pos in (0, 5, -1, True, 2.0):
+            with self.assertRaisesRegex(ValueError, "ignored stop position"):
+                tokens_after_stop(row({"ignored_stop": {"position": pos}}))
+
     def test_weighted_ratios_and_empty_matched_subset(self):
         from stable.analyze_drafters import diagnose
 

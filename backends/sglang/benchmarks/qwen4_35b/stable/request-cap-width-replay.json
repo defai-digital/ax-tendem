@@ -1,0 +1,112 @@
+{
+  "bf16": {
+    "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+    "capture_sha256": "38cc6039e2b1a7c051778dc1e81b48d030561d36fdf81dce9408d5db538dd1fc",
+    "clocks_sha256": "130fbadc8a01c54948d38be6720901c683c8a581ab9574307df0cfa3f406583e",
+    "training_rounds": 1457,
+    "cutoff": 1.0091490745544434,
+    "width4_verify_modeled_round_ms": 10.81576640043811,
+    "width8_measured_round_ms": 13.658464804422229,
+    "splits": {
+      "calibration": {
+        "rounds": 505,
+        "short_rounds": 282,
+        "logged_commits": 1922,
+        "retained_commits": 1829,
+        "modeled_gain_percent": 7.675503186449029,
+        "request_cap_only": {
+          "rounds": 505,
+          "short_rounds": 32,
+          "logged_commits": 1922,
+          "retained_commits": 1922,
+          "modeled_gain_percent": 1.336451461737087
+        },
+        "request_cap_or_frozen_score": {
+          "rounds": 505,
+          "short_rounds": 293,
+          "logged_commits": 1922,
+          "retained_commits": 1829,
+          "modeled_gain_percent": 8.230687529509705
+        },
+        "break_even_overhead_ms_per_round": 0.9265143633522417
+      },
+      "validation": {
+        "rounds": 361,
+        "short_rounds": 197,
+        "logged_commits": 1402,
+        "retained_commits": 1333,
+        "modeled_gain_percent": 7.260743490953714,
+        "request_cap_only": {
+          "rounds": 361,
+          "short_rounds": 23,
+          "logged_commits": 1402,
+          "retained_commits": 1402,
+          "modeled_gain_percent": 1.3438378801730266
+        },
+        "request_cap_or_frozen_score": {
+          "rounds": 361,
+          "short_rounds": 208,
+          "logged_commits": 1402,
+          "retained_commits": 1333,
+          "modeled_gain_percent": 8.033659200691412
+        },
+        "break_even_overhead_ms_per_round": 0.8790717320658583
+      }
+    }
+  },
+  "nvfp4": {
+    "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+    "capture_sha256": "53ad2c6cc70166c0cffece7948072fcca859bae46760cd1b40e0e92969e447ac",
+    "clocks_sha256": "c3163369fe9f5b24f2344f5d7f9b301cbc3a102e62398c923d19292a85343e24",
+    "training_rounds": 1510,
+    "cutoff": 0.9189996123313904,
+    "width4_verify_modeled_round_ms": 8.617079039569944,
+    "width8_measured_round_ms": 9.96687572434681,
+    "splits": {
+      "calibration": {
+        "rounds": 521,
+        "short_rounds": 251,
+        "logged_commits": 1988,
+        "retained_commits": 1917,
+        "modeled_gain_percent": 3.1591610871551046,
+        "request_cap_only": {
+          "rounds": 521,
+          "short_rounds": 29,
+          "logged_commits": 1988,
+          "retained_commits": 1988,
+          "modeled_gain_percent": 0.7595490127557669
+        },
+        "request_cap_or_frozen_score": {
+          "rounds": 521,
+          "short_rounds": 265,
+          "logged_commits": 1988,
+          "retained_commits": 1917,
+          "modeled_gain_percent": 3.562345350174123
+        },
+        "break_even_overhead_ms_per_round": 0.29432607953298096
+      },
+      "validation": {
+        "rounds": 375,
+        "short_rounds": 219,
+        "logged_commits": 1443,
+        "retained_commits": 1356,
+        "modeled_gain_percent": 2.0413556727798543,
+        "request_cap_only": {
+          "rounds": 375,
+          "short_rounds": 23,
+          "logged_commits": 1443,
+          "retained_commits": 1443,
+          "modeled_gain_percent": 0.8375838860583684
+        },
+        "request_cap_or_frozen_score": {
+          "rounds": 375,
+          "short_rounds": 226,
+          "logged_commits": 1443,
+          "retained_commits": 1356,
+          "modeled_gain_percent": 2.3222409595341276
+        },
+        "break_even_overhead_ms_per_round": 0.1873677586995921
+      }
+    }
+  }
+}

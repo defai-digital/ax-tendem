@@ -1289,3 +1289,55 @@ the client timer. Historical receipts have only the client timer. Analyze with
 responses with `bounded/quality.py --layout projection`. Check all paired
 IDs and verify counts, task scores, and both natural-stop paired intervals
 before drawing a conclusion about the fused projection.
+
+### What happens after a forced stop
+
+On the second RTX PRO 6000, one of the 12 holdout coding requests accounted
+for 14 of the 17 extra verification rounds per pass at fixed 64 tokens.
+With natural stopping, both routes returned the same 23 tokens on HumanEval
+120, including EOS, in four rounds. The fixed-length test forced both to
+emit 41 more tokens. The full requests took 28 Tendem rounds and 14 public
+rounds in each pass. The other 11 coding requests still took 127 vs 124
+rounds per pass, with 9.17% lower Tendem throughput over the two passes.
+
+On 31 of the 36 holdout prompts neither route generated tokens beyond a
+stop. Across both launches, these requests took 1,082 vs 1,066 rounds and
+Tendem throughput was 5.61% lower. The groups depend on both routes' observed
+outputs. Elapsed time and verification counts cover whole requests. The
+receipts do not measure time or rounds spent exclusively after EOS.
+
+The natural-stop math scores remain 6/12 for Tendem and 7/12 for public.
+On GSM8K 121 both produced 27. The request required a numeric ending.
+Tendem appended “fruits.” after the number and the frozen grader rejected
+that ending on both passes. [Request counts, grades and source hashes](fixed64-stop-audit.json)
+
+To reproduce the timing groups, run the analyzer above with
+`--variant combined --breakdown` on the v0.3.62 NVFP4 receipts. For fixed
+64-token requests, an explicit null marker or a stop at position 64 means
+zero tokens after the stop. Missing metadata is reported as unknown.
+
+### Choosing verify width from the request limit
+
+Before verification, the scheduler knows how many tokens a request can
+still return. We replayed a four-row verifier whenever that limit fell to
+four or fewer, and otherwise kept the frozen draft-row score. The output
+cap comes from the request plan. The remaining budget excludes the anchor
+token already emitted. Historical EOS and future accepted tokens are used
+only to evaluate the outcome.
+
+| Target | Frozen score | Request limit alone | Limit or frozen score | Retained commits with combined rule |
+| --- | ---: | ---: | ---: | ---: |
+| BF16 | +7.26% | +1.34% | +8.03% | 1,333 / 1,402 |
+| NVFP4 experts | +2.04% | +0.84% | +2.32% | 1,356 / 1,443 |
+
+These are modeled throughput changes against width-eight Tendem using the
+same 24 held-out prompts for each target. The request limit alone shortened
+23 rounds per target and retained every logged commit. Adding it to the
+score shortened 11 additional BF16 rounds and seven additional NVFP4 rounds
+with the same retained counts as the frozen score. The replay charges for
+the full draft, substitutes the measured target stage time, and assumes free
+width selection and fixed future trajectories. The scorer export contains
+the learned score and threshold. Applying the request limit and switching
+the actual verifier width require scheduler support. Run
+`stable/predict_verify_width.py CAPTURE PLAN` to reproduce the three policies.
+[Calibration, validation and source hashes](request-cap-width-replay.json)

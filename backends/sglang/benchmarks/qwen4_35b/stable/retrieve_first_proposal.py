@@ -15,7 +15,7 @@ import panel
 from stable.fit_verify_norm import load_positions
 
 
-def read_rounds(folder, calibration):
+def read_rounds(folder, calibration, *, budgets=None):
     provenance = json.loads((folder / "provenance.json").read_bytes())
     if panel.digest(calibration) != provenance["calibration"]:
         raise ValueError("calibration does not match captured prompts")
@@ -48,6 +48,13 @@ def read_rounds(folder, calibration):
                 if split != "train"
                 else ("calibration" if number % 4 == 0 else "memory")
             )
+            if budgets is not None:
+                # The anchor at offset is already committed. Only the declared
+                # request limit, not the eventual stop, is known at this point.
+                left = plan[split][number]["max_new_tokens"] - offset - 1
+                if left < remaining:
+                    raise ValueError("recorded completion exceeds the request limit")
+                budgets.setdefault(group, []).append(left)
             result[group].append(
                 (
                     hidden[start],

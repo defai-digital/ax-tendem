@@ -75,6 +75,59 @@ def diagnose(cases, candidate, reference):
     }
 
 
+def tokens_after_stop(row):
+    """SGLang stores the one-based length through the first ignored stop."""
+    finish = row["meta"].get("finish_reason")
+    if not isinstance(finish, dict) or "ignored_stop" not in finish:
+        return None
+    marker = finish["ignored_stop"]
+    if marker is None:
+        return 0
+    position = marker.get("position") if isinstance(marker, dict) else None
+    length = len(row["token_ids"])
+    if type(position) is not int or not 1 <= position <= length:
+        raise ValueError("invalid ignored stop position")
+    return length - position
+
+
+def fixed_length_stops(cases, candidate, reference):
+    """Describe entire fixed-length requests grouped by observed stop behavior."""
+    grouped = defaultdict(lambda: defaultdict(list))
+    for (domain, _), arms in cases.items():
+        for a, b in zip(arms[candidate], arms[reference], strict=True):
+            after = (tokens_after_stop(a), tokens_after_stop(b))
+            if None in after:
+                status = "unknown"
+            elif all(after):
+                status = "both"
+            elif any(after):
+                status = candidate if after[0] else reference
+            else:
+                status = "neither"
+            for group in ("all", domain):
+                grouped[group][status].append((a, b))
+    results = {}
+    for group, strata in grouped.items():
+        results[group] = {}
+        for status, pairs in strata.items():
+            stats = {"paired_observations": len(pairs)}
+            for lane, rows in zip(
+                (candidate, reference), zip(*pairs, strict=True), strict=True
+            ):
+                n, ns, rounds = totals(rows)
+                suffixes = [tokens_after_stop(r) for r in rows]
+                stats[lane] = {
+                    "tokens": n,
+                    "http_ns": ns,
+                    "verifications": rounds,
+                    "tokens_after_first_ignored_stop": sum(suffixes)
+                    if None not in suffixes
+                    else None,
+                }
+            results[group][status] = stats
+    return results
+
+
 def fixed_length_routing(confirmation, holdout, candidate, reference):
     """Fit one arm per domain on confirmation and apply it to fixed-length holdout."""
 
@@ -201,6 +254,10 @@ def analyze(directory, plans, direct_dir=None, variant="weightonly", breakdown=F
         summary["metrics"] = metrics
         if breakdown:
             summary["throughput_factors"] = diagnose(cases, candidate, reference)
+            if m == "fixed64":
+                summary["continued_after_stop"] = fixed_length_stops(
+                    cases, candidate, reference
+                )
         per_launch = []
         for rep in range(2):
             rates = []
