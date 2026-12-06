@@ -2,6 +2,7 @@ import unittest
 
 import torch
 from discriminant_copy import with_mask
+from discriminant_rank import select_rank
 from discriminant_student import (
     balanced_weights,
     count_by_group,
@@ -23,6 +24,24 @@ class DiscriminantTests(unittest.TestCase):
         self.assertEqual(steps, [(0, 0, False, True)])
         steps, _ = route({"token_ids": [], "max_new_tokens": 2}, [7, 8], [8], 0)
         self.assertEqual(steps, [(0, -1, False, False)])
+
+    def test_rank_screen_checks_both_controls_and_each_panel(self):
+        def panels(times, added=0.05):
+            return {
+                key: {"16": {"scaled": cost, "added_anchor": added}}
+                for key, cost in zip(("chat", "code", "mixed"), times, strict=True)
+            }
+
+        grid = {
+            "standalone128": panels([100, 100, 100]),
+            "nested128": panels([98, 98, 98]),
+            "nested64": panels([97.5, 97.5, 97.5]),
+            "nested256": panels([90, 90, 101]),
+            "nested512": panels([90, 90, 90], 0.025),
+        }
+        self.assertIsNone(select_rank(grid)[1])
+        grid["nested64"] = panels([96, 96, 96])
+        self.assertEqual(select_rank(grid)[1], "nested64")
 
     def test_weights_balance_sources_even_when_their_row_counts_differ(self):
         weights = balanced_weights(12, 3)
