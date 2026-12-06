@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -60,6 +61,34 @@ def with_anchors(base, outputs):
         )
         for (cap, path), ids in zip(base, outputs, strict=True)
     ]
+
+
+def unresolved_predictions(base, neural, vocabulary):
+    """Classify margin-32 nominations at positions visited by the cheap control."""
+    counts = Counter()
+    for (cap, path), (neural_cap, seq) in zip(base, neural, strict=True):
+        if cap != neural_cap or len(path) != len(seq):
+            raise ValueError("misaligned neural trajectory")
+        i = 0
+        while i < len(path):
+            token, gold = path[i]
+            legal = i + 2 < cap
+            if token is None and legal:
+                label, _, nomination, gap = seq[i]
+                if gold != (None if label in EOS else label):
+                    raise ValueError("neural successor differs from teacher")
+                if gold is None:
+                    counts["terminal"] += 1
+                elif gold not in vocabulary:
+                    counts["outside_shortlist"] += 1
+                elif nomination != gold:
+                    counts["wrong_top1"] += 1
+                elif gap < 32:
+                    counts["correct_low_margin"] += 1
+                else:
+                    counts["correct_admitted"] += 1
+            i += 1 + (legal and token is not None and token == gold)
+    return counts
 
 
 def oracle_cost(base, neural, costs):
@@ -178,6 +207,10 @@ def train(
                 else dict.fromkeys((None, 32, selected[arm]))
             )
             scores = {str(m): screen(base, neural, m, costs) for m in margins}
+            if split == "fresh":
+                scores["unresolved_at_32"] = unresolved_predictions(
+                    base, neural, set(ids.tolist())
+                )
             scores["oracle_at_32_ms"] = oracle_cost(base, neural, costs)
             panels[split][arm] = scores
             if split == "validation":

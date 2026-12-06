@@ -34,6 +34,12 @@ For both data sizes and both seeds, turning off neural calls gave the lowest est
 
 The extra anchor table remains a research route. Its paired interval against the existing schema drafter on larger catalogs includes zero. Both comparisons with native MTP also include zero.
 
+## Which predictions still fail?
+
+After publication we reloaded both expanded checkpoints from the release download. On the 32 fresh questions, the baseline visited 371 legal positions where copy, suffix, schema and both anchor pairs all abstained. The correct token lay outside the 4,207-entry vocabulary in 111 positions (29.9%). In the other 260 positions, the correct token was available. The two encoders ranked a different token first in 193 and 188 of these positions. They put the correct token first but fell below margin 32 in 44 and 45 positions. Only 23 and 27 correct predictions cleared the margin. These counts follow a fixed baseline path so every encoder sees identical prefixes. The serving replay above advances differently after an acceptance.
+
+The larger source of missed tokens on this panel was ranking among existing candidates. A controlled change to the scoring objective can test whether target supervision distinguishes these candidates better. Enlarging the vocabulary alone can directly address at most the 111 missing-token positions.
+
 ## Reproduction
 
 Use the target, research engine and data from [the preceding schema experiment](native-tool-schema-results.md). MODEL is the v0.3.40 native-tool directory. FIT is the v0.3.46 neural/fit directory. CAPTURE contains the four original direct feature captures. SHORT is the v0.3.41 replication directory and LONG is the v0.3.45 larger-catalog directory. TIMING is the v0.3.45 short/live/summary.json. FOUR is the original affine4 Qwen MTP bundle. EXPANDED is the v0.3.39 independent parent.
