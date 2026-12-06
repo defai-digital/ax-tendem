@@ -1,0 +1,61 @@
+import unittest
+
+import torch
+from direct_features import EOS
+from native_request_pointer import Pointer, candidate_pool, saving_mask
+
+
+class RequestPointerTests(unittest.TestCase):
+    def test_sorted_zero_deduplication_membership_and_excluded_specials(self):
+        ids, roles = candidate_pool([9, 0, 9, 8, EOS[0]], [2, 9], [[2, 8, 7]], {8})
+        self.assertEqual(ids, [0, 2, 7, 9])
+        self.assertEqual(
+            roles,
+            [
+                [True, False, False],
+                [False, True, True],
+                [False, False, True],
+                [True, True, False],
+            ],
+        )
+
+    def test_padded_keys_never_compete_with_class_zero(self):
+        model = Pointer()
+        for param in model.parameters():
+            param.data.zero_()
+        logits = model(
+            torch.zeros(2, 256),
+            torch.ones(2, 2, 128),
+            torch.zeros(2, 2, 3),
+            torch.tensor([[True, False], [False, False]]),
+        )
+        self.assertEqual(
+            logits.tolist(),
+            [[0.0, 0.0, -float("inf")], [0.0, -float("inf"), -float("inf")]],
+        )
+        self.assertTrue(logits.softmax(1).isfinite().all())
+
+    def test_saving_mask_accounts_for_accepted_successor_cap_and_eos(self):
+        # At position zero the cheap policy would accept at one then skip two.
+        # Accepting now instead lands on the expensive rejection at two.
+        base = [
+            (9, [(None, 0), (8, 8), (7, 4), (None, 3), (None, None)]),
+            (2, [(None, 0)]),
+        ]
+        self.assertEqual(
+            saving_mask(base, [31.0, 26.0, 18.0]).tolist(),
+            [False, False, False, True, False, False],
+        )
+
+    def test_batched_mxfp8_rows_keep_their_own_group_scales(self):
+        import numpy as np
+        from native_embedding_parity import decode
+
+        words = np.full((2, 512), 0xB8383800, dtype="<u4")
+        scales = np.full((2, 64), 127, dtype=np.uint8)
+        scales[1] = 128
+        features = decode(words, scales)
+        self.assertEqual(features[:, :4].tolist(), [[0, 1, 1, -1], [0, 2, 2, -2]])
+        self.assertTrue(np.array_equal(features[1], decode(words[1], scales[1])))
+        with self.assertRaises(ValueError):
+            decode(words.astype(np.float32), scales)

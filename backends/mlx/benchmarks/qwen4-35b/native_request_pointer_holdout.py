@@ -1,0 +1,175 @@
+"""Collect fresh longer tool requests and replay the frozen pointer policies."""
+
+import argparse
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import torch
+from compact_mtp import digest
+from compact_prepacked_study import archived
+from direct_features import capture, read
+from native_embedding_parity import embedding_shard
+from native_folded_cost import RANKED
+from native_host_screen import SCREEN
+from native_pair import invoke, write
+from native_request_pointer import (
+    CALL_MS,
+    Pointer,
+    coverage,
+    panel,
+    predictions,
+    project,
+)
+from native_residual_feature import screen
+from native_tool_context import LONG_PLAN
+from native_tool_panel import native_requests
+from native_tool_replication import PANEL
+from native_tool_scale_data import FRESH_PLAN, TRAIN_PLAN
+from repository_edits import TOKENIZER
+from safetensors.torch import load_file
+from suffix_precedence import SUFFIX
+from toolcall_panel import CONFIRMATION, SOURCE, eligible, load_plan
+from trained_feature_manifest import export
+
+PLAN = "aa5ab4d6f3c3010b367a36fd06e74c34e8ac013902d4703fb57e3a425950adc0"
+FIT_REPORT = "d017dd034633078cb3d898cf606026db09804b9d3139d997ecf2c7492bd167ad"
+
+
+def prepare(source, target, original, confirmation, short, long, scale, output):
+    from transformers import AutoTokenizer
+
+    if output.exists():
+        raise FileExistsError(output)
+    if digest(source) != SOURCE or digest(target / "tokenizer.json") != TOKENIZER:
+        raise ValueError("unexpected source or tokenizer")
+    used = [c for cases in load_plan(original).values() for c in cases]
+    for path, sha in (
+        (confirmation, CONFIRMATION),
+        (short, PANEL),
+        (long, LONG_PLAN),
+        (scale / "train.json", TRAIN_PLAN),
+        (scale / "fresh.json", FRESH_PLAN),
+    ):
+        used.extend(archived(path, sha))
+    items = json.loads(source.read_bytes())
+    users = {
+        items[int(c["id"])]["conversations"][0]["value"].strip().casefold()
+        for c in used
+    }
+    names = {n for c in used for n in c["tools"]}
+    tk = AutoTokenizer.from_pretrained(target, local_files_only=True)
+    cases = []
+    for idx, user, _, tools, _ in eligible(items):
+        key = user.strip().casefold()
+        if key in users or not names.isdisjoint(tools):
+            continue
+        row, _ = native_requests([{"id": idx}], items, tk, cap=64, context_limit=1536)
+        if row and len(row[0]["request"]["token_ids"]) >= 449:
+            cases.append(dict(row[0], tools=tools))
+            users.add(key)
+            names.update(tools)
+            if len(cases) == 32:
+                break
+    write(output, cases)
+
+
+def collect(engine, direct, target, plan, output):
+    cases = archived(plan, PLAN)
+    requests = [c["request"] for c in cases]
+    if output.exists():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as temp:
+        dest = Path(temp) / "capture"
+        capture(engine, target, dest, {"features": requests})
+        meta = json.loads((dest / "features.json").read_bytes())
+        read(dest, "features", requests)
+        check = invoke(direct, target, ["direct"], requests, False)
+        if meta["output_ids"] != [x["token_ids"] for x in check]:
+            raise ValueError("capture diverges from independent direct decoding")
+        write(
+            dest / "receipt.json",
+            {
+                "ids": [c["id"] for c in cases],
+                "requests": requests,
+                "output_ids": meta["output_ids"],
+                "features": meta["sha256"],
+                "plan": PLAN,
+                "direct": digest(direct),
+            },
+        )
+        dest.rename(output)
+
+
+def evaluate(target, source, model, plan, capture_dir, fit, release):
+    from transformers import AutoTokenizer
+
+    cases = archived(plan, PLAN)
+    rec = json.loads((capture_dir / "receipt.json").read_bytes())
+    meta = json.loads((capture_dir / "features.json").read_bytes())
+    if (
+        rec["plan"] != PLAN
+        or rec["requests"] != [c["request"] for c in cases]
+        or rec["ids"] != [c["id"] for c in cases]
+        or rec["output_ids"] != meta["output_ids"]
+        or rec["features"] != meta["sha256"]
+        or digest(source) != SOURCE
+        or digest(target / "tokenizer.json") != TOKENIZER
+    ):
+        raise ValueError("unmatched holdout receipt or tokenizer")
+    fitted = archived(fit / "report.json", FIT_REPORT)
+    costs = archived(release / "fit/screen.json", SCREEN)["costs_ms"]
+    tk = AutoTokenizer.from_pretrained(target, local_files_only=True)
+    table = {tuple(k): v for k, v in archived(model / "suffix.json", SUFFIX)["entries"]}
+    data = panel([(rec, capture_dir)], json.loads(source.read_bytes()), tk, table)
+    shard = embedding_shard(target)
+    torch.set_num_threads(2)
+    result = {}
+    for seed, sha in RANKED.items():
+        parent = release / "fit" / ("rank-" + seed)
+        if export(parent, 32, 224).stem != sha:
+            raise ValueError("unexpected encoder")
+        enc = load_file(parent / "token_fit.safetensors")["encoder"]
+        feat = project(data, enc, shard)
+        vocab = set(json.loads((parent / "ids.json").read_bytes()))
+        for mode in ("anchor", "state", "saving"):
+            name = mode + "-" + seed
+            cp = fit / (name + ".safetensors")
+            if (
+                digest(cp) != fitted[name]["weights"]
+                or fitted[name]["encoder_manifest"] != sha
+            ):
+                raise ValueError("unexpected pointer weights")
+            ptr = Pointer()
+            ptr.load_state_dict(load_file(cp))
+            pred = predictions(ptr, feat, mode != "anchor")
+            threshold = fitted[name]["selected"][str(CALL_MS)]
+            cheap = screen(data.base, pred, None, costs, call_ms=CALL_MS)
+            arm = screen(data.base, pred, threshold, costs, call_ms=CALL_MS)
+            result[name] = {
+                "threshold": threshold,
+                "cheap": cheap,
+                "pointer": arm,
+                "change_percent": 100 * (arm["modeled_ms"] / cheap["modeled_ms"] - 1),
+                "coverage": coverage(data, pred, vocab),
+            }
+    return result
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(required=True)
+    for fn, names in (
+        (prepare, "source target original confirmation short long scale output"),
+        (collect, "engine direct target plan output"),
+        (evaluate, "target source model plan capture_dir fit release"),
+    ):
+        parser = sub.add_parser(fn.__name__)
+        for k in names.split():
+            parser.add_argument("--" + k.replace("_", "-"), type=Path, required=True)
+        parser.set_defaults(fn=fn)
+    args = vars(p.parse_args())
+    result = args.pop("fn")(**args)
+    if result is not None:
+        print(json.dumps(result, indent=2))
