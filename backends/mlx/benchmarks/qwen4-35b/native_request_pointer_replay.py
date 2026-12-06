@@ -111,7 +111,9 @@ def run(target, source, model, capture, release, fit):
             if digest(checkpoint) != arm["weights"]:
                 raise ValueError("pointer checkpoint differs")
             encoder = load_file(bundle / "token_fit.safetensors")["encoder"]
-            pointer = Pointer()
+            pointer = Pointer(
+                residual=mode if mode in ("hidden", "interaction") else None
+            )
             pointer.load_state_dict(load_file(checkpoint))
             live = RequestReadout(encoder, pointer, mode != "anchor", words, scales)
             setup, elapsed = [], []
