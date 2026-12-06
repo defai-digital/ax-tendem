@@ -42,7 +42,7 @@ def analyze(directory, precision=False):
             groups[lane][row["domain"], row["id"]][place].append(row)
         files[path.name] = panel.digest(path)
         log = (directory / (label + ".log")).read_text()
-        pinned = precision or place == "pinned"
+        pinned = place != "device"
         if f"'ple_offload_embedding': {pinned}," not in log or (
             pinned and "'ple_offload_backend': 'pinned'" not in log
         ):

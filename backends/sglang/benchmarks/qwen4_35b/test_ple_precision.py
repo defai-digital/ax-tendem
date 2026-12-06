@@ -3,11 +3,51 @@ import math
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from stable.ple_placement import make_precision_view
+from stable.analyze_ple import analyze
+from stable.ple_placement import conditions, make_precision_view
 
 
 class TestPLEPrecision(unittest.TestCase):
+    def test_row_int8_analysis_requires_both_tables_in_pinned_memory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            order = conditions("int8")
+            for i, (route, storage) in enumerate((*order, *reversed(order))):
+                label = f"{route}-{i:02d}-{storage}"
+                rows = [
+                    {
+                        "domain": "math",
+                        "id": j,
+                        "ns": 100,
+                        "token_ids": [42],
+                        "meta": {
+                            "completion_tokens": 1,
+                            "spec_verify_ct": int(route != "direct"),
+                        },
+                    }
+                    for j in range(8)
+                ]
+                (root / (label + ".json")).write_text(json.dumps(rows))
+                log = (
+                    "'ple_offload_embedding': True, 'ple_offload_backend': 'pinned'\n"
+                    "Load weight end. type=Qwen4ExpForConditionalGeneration, mem usage=30.00 GB.\n"
+                    "max_total_num_tokens=128, chunked_prefill_size=64\n"
+                )
+                if storage == "int8":
+                    log += "AX PLE row INT8 storage: enabled\n"
+                (root / (label + ".log")).write_text(log)
+            with patch("stable.analyze_ple.estimate", side_effect=lambda *_: {}):
+                report = analyze(root, "int8")
+                self.assertEqual(
+                    report["routes"]["direct"]["int8"]["repeat_matches"], 8
+                )
+                log = root / "stock-01-bf16.log"
+                log.write_text(log.read_text().replace("True", "False"))
+                with self.assertRaisesRegex(ValueError, "inconsistent PLE runtime"):
+                    analyze(root, "int8")
+
     def test_fixed_prefix_distance_includes_tail_and_same_reference_token(self):
         from stable.ple_prefix_logits import summarize
 
