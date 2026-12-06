@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import torch
+from chat_scale_student import traces
 from compact_mtp import digest
 from compact_prepacked_study import archived
 from direct_features import capture, read
@@ -150,6 +151,21 @@ def savings_bounds(data, pred, vocab, costs, cheap_ms):
     return savings
 
 
+def joint_nominations(pointer, fixed):
+    """Give the retrospective oracle the correct top-one ID if either head proposed it."""
+    joint = []
+    for (cap, path), (other_cap, other) in zip(pointer, fixed, strict=True):
+        if cap != other_cap:
+            raise ValueError("unmatched proposal budgets")
+        options = []
+        for (gold, copy, token, _), (label, _, alt, _) in zip(path, other, strict=True):
+            if label != gold:
+                raise ValueError("unmatched direct teacher prefix")
+            options.append((gold, copy, gold if gold in (alt, token) else -1, 0))
+        joint.append((cap, options))
+    return joint
+
+
 def evaluate(target, source, model, plan, capture_dir, fit, release, oracle=False):
     from transformers import AutoTokenizer
 
@@ -183,7 +199,21 @@ def evaluate(target, source, model, plan, capture_dir, fit, release, oracle=Fals
             raise ValueError("unexpected encoder")
         enc = load_file(parent / "token_fit.safetensors")["encoder"]
         feat = project(data, enc, shard)
-        vocab = set(json.loads((parent / "ids.json").read_bytes()))
+        ids = json.loads((parent / "ids.json").read_bytes())
+        vocab = set(ids)
+        if oracle:
+            fixed = traces(
+                {
+                    "x": data.state,
+                    "gold": data.gold,
+                    "schedules": [
+                        (cap, [token for token, _ in path]) for cap, path in data.base
+                    ],
+                },
+                enc,
+                load_file(parent / "readout.safetensors"),
+                torch.tensor(ids),
+            )
         for mode in ("anchor", "state", "saving"):
             name = mode + "-" + seed
             cp = fit / (name + ".safetensors")
@@ -206,9 +236,16 @@ def evaluate(target, source, model, plan, capture_dir, fit, release, oracle=Fals
                 "coverage": coverage(data, pred, vocab),
             }
             if oracle:
-                result[name]["oracle_savings_pct"] = savings_bounds(
-                    data, pred, vocab, costs, cheap["modeled_ms"]
-                )
+                bounds = savings_bounds(data, pred, vocab, costs, cheap["modeled_ms"])
+                for label, nominations in (
+                    ("fixed_top1", fixed),
+                    ("either_top1", joint_nominations(pred, fixed)),
+                ):
+                    best = oracle_cost(
+                        data.base, nominations, costs, margin=0, call_ms=0
+                    )
+                    bounds[label] = 100 * (1 - best / cheap["modeled_ms"])
+                result[name]["oracle_savings_pct"] = bounds
     return result
 
 
