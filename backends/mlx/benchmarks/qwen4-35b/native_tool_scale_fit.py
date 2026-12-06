@@ -9,7 +9,7 @@ import torch
 from chat_scale_student import dataset, fit, traces
 from compact_prepacked_study import archived
 from direct_features import EOS
-from native_anchor_gate import CAPTURES, MANIFESTS, check_ids
+from native_anchor_gate import MANIFESTS, check_ids, verified_receipt
 from native_anchor_live import FROZEN_PAIRS
 from native_pair import write
 from native_parameter_slot import TRAIN
@@ -110,14 +110,7 @@ def train(
         tuple(k): v for k, v in archived(model / "suffix.json", SUFFIX)["entries"]
     }
 
-    def historical(split, sha):
-        receipt = archived(model / (split + ".json"), sha)
-        meta = archived(capture / split / "features.json", CAPTURES[split])
-        if receipt["output_ids"] != meta["output_ids"]:
-            raise ValueError("historical capture differs from direct")
-        return receipt
-
-    old = historical("train", TRAIN)
+    old = verified_receipt(model, capture, "train", TRAIN)
     new = expanded_receipt(
         extra / "train", archived(plan / "train.json", TRAIN_PLAN), TRAIN_PLAN
     )
@@ -171,7 +164,7 @@ def train(
             )
             folder = extra / split
         else:
-            rec = historical(split, RECEIPTS[split])
+            rec = verified_receipt(model, capture, split, RECEIPTS[split])
             folder = capture / split
         check_ids(rec["ids"], seen)
         base = with_anchors(base_schedules(rec, items, tk, suffix), rec["output_ids"])

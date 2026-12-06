@@ -26,11 +26,11 @@ MANIFESTS = {
     "7351": "4e6068e22dc90b218e93963d5c6d7fa730af6b773e65aa9ad5498768e498dae1",
     "7352": "78c5b4d76500b5e1808a056e33d487f5b1514615fe3a881b5d07a79828d9b387",
 }
-CAPTURES = {
-    "train": "2b09e089228bb5c881a53831e0d6178e412f44b672745270464704eb05d8372f",
-    "validation": "a14cf3c1bcce7c3882690ac9f40ec4fe6dcf9446b47925f4733b9593a3d1e00c",
-    "test": "65b32f25afd2040729b5cb9d821b8a3a7b0761cae7c931171e0d65b63b565057",
-    "confirmation": "8ddcfda23eee097b259bb85f1acbfb7f4f676c7cc43c99082436b26968046034",
+CAPTURE_BLOBS = {
+    "train": "f6ddc5d2b226dc10aa20c6f7d0e02e05f98468a126389653403ed80a89134a6e",
+    "validation": "cae0869edb2357179d12000f3381cc94b66b46d181baae47489be68376d7e01c",
+    "test": "00bc5662f29333c741cf4eac21e4f00768a962fc401458f28787fc75afa040be",
+    "confirmation": "47a16b58e11277436bcbd46ca613b1d65342f201fd1b4f69e5fe4ceb9b4a7c82",
 }
 POLICIES = ("disabled", "12", "6", "3", "always")
 CALL_MS = 0.4
@@ -68,6 +68,19 @@ def trajectories(receipt, base, neural):
             )
         rows.append((cap, path))
     return rows
+
+
+def verified_receipt(model, capture, split, receipt_hash):
+    receipt = archived(model / (split + ".json"), receipt_hash)
+    meta = json.loads((capture / split / "features.json").read_bytes())
+    if (
+        meta["sha256"] != CAPTURE_BLOBS[split]
+        or meta["output_ids"] != receipt["output_ids"]
+        or meta["requests"] != receipt["requests"]
+    ):
+        raise ValueError("features or trajectories differ from the archived capture")
+    # dataset() checks the blob against this digest, plus the target index and anchor boundaries.
+    return receipt
 
 
 def check_ids(ids, seen):
@@ -197,11 +210,8 @@ def run(model, fit, capture, target, source, timing, output):
     gates, selected, panels = {}, {}, {}
     seen = set()
     for split, sha in {"train": TRAIN, **RECEIPTS}.items():
-        receipt = archived(model / (split + ".json"), sha)
+        receipt = verified_receipt(model, capture, split, sha)
         check_ids(receipt["ids"], seen)
-        meta = archived(capture / split / "features.json", CAPTURES[split])
-        if meta["output_ids"] != receipt["output_ids"]:
-            raise ValueError("direct reference mismatch")
         base = base_schedules(receipt, items, tk, suffix)
         data = dataset([(capture / split, "features", receipt["requests"])])
         if split != "train":
