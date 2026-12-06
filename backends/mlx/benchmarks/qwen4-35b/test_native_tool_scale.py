@@ -109,3 +109,14 @@ class RankingTests(unittest.TestCase):
         recorded = screen(base, preds, 32, [30, 26, 18], call_ms=0.125)
         self.assertEqual(recorded["calls"], 1)
         self.assertEqual(recorded["modeled_ms"], 48.125)
+
+    def test_ranks_follow_serving_ties_and_handle_absent_gold(self):
+        import torch
+        from native_host_screen import candidate_ranks
+
+        ids = torch.tensor([0, 3, 8])
+        scores = torch.tensor([[4, 4, 0], [4, 4, 0], [4, 4, 0], [4, 4, 0]])
+        self.assertEqual(
+            candidate_ranks(scores, ids, torch.tensor([0, 3, 1, 15])).tolist(),
+            [1, 2, 4, 4],
+        )

@@ -50,3 +50,14 @@ The cache payload is 2 MiB for 256 normalized FP32 embedding rows. Encoder, read
 For an upper bound on the benefit of a better invocation policy, a separate replay gives the policy perfect knowledge of future tokens, makes the neural call free and allows any nonterminal top-1 nominee regardless of margin. It optimally chooses which correct nominations to use along the trajectory. A second bound supplies the correct token at every legal abstention. Both keep the measured verifier costs, existing cheap proposals, one-proposal limit and output cap. The difference estimates how much time is unavailable to a change in dispatch alone under this cost model.
 
 The [v0.3.49 measurement archive](https://github.com/defai-digital/ax-tendem/releases/download/v0.3.49/qwen4-35b-native-host-readout.tar.gz) contains the raw passes, four replay reports and embedding checks. SHA-256 is `871206e0754686afb26ab97e58826b121932484428df7d504df45fb77d0775bb`. Reuse the v0.3.48 weights.
+
+## Post-release candidate coverage
+
+We downloaded the release archive and replayed the same four panels with both checkpoints. Adding `--rank-bounds` to the screen command reports the best attainable modeled time savings if a free policy could identify a correct successor anywhere in the top K. Ties follow serving token-ID order and tokens outside the shortlist never qualify. On the 32 known v0.3.47 requests the bounds were:
+
+| Seed | Top 1 | Top 2 | Top 4 | Top 16 | All 4,207 shortlist IDs | Any target token |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7351 | 1.51% | 1.87% | 2.11% | 2.48% | 4.09% | 5.55% |
+| 7352 | 1.45% | 1.88% | 2.10% | 2.63% | 4.09% | 5.55% |
+
+Even ideal selection from the existing top 16 would save under 2.7% of modeled time on this panel, before paying for any selector or readout. This limits the case for further work on dispatch alone. A larger gain would require improved candidate coverage, a different proposal schedule, or a cheaper verifier. All bounds assume the same per-round costs and singleton fallback.

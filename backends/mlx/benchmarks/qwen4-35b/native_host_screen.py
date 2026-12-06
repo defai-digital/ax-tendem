@@ -53,7 +53,55 @@ def measured_cost(folder, manifest):
     return cost
 
 
-def run(target, source, model, release, capture, extra, plan, measurement, seed):
+def candidate_ranks(scores, ids, gold):
+    # IDs in the released shortlist are sorted. Ties go to the first row in serving.
+    columns = torch.searchsorted(ids, gold).clamp_max(len(ids) - 1)
+    values = scores.gather(1, columns[:, None])
+    earlier = torch.arange(len(ids))[None, :] < columns[:, None]
+    ranks = 1 + (scores > values).sum(1) + ((scores == values) & earlier).sum(1)
+    return torch.where(ids[columns] == gold, ranks, len(ids) + 1)
+
+
+def ranked_bounds(data, weights, base, seq, costs, denominator):
+    encoder, head, ids = weights
+    coordinates = data["x"] @ encoder.float()
+    ranks = []
+    for z, gold in zip(coordinates.split(64), data["gold"].split(64), strict=True):
+        scores = (z.bfloat16() @ head["rows"].T).float() + head["bias"]
+        ranks.extend(candidate_ranks(scores, ids, gold).tolist())
+    bounds = {}
+    for k in (1, 2, 4, 16, len(ids)):
+        it = iter(ranks)
+        proposals = [
+            (
+                cap,
+                [
+                    (gold, copy, gold if next(it) <= k else -1, 0)
+                    for gold, copy, _, _ in path
+                ],
+            )
+            for cap, path in seq
+        ]
+        if next(it, None) is not None:
+            raise ValueError("ranks disagree with the captured trajectory")
+        bounds[k] = 100 * (
+            1 - oracle_cost(base, proposals, costs, margin=0, call_ms=0) / denominator
+        )
+    return bounds
+
+
+def run(
+    target,
+    source,
+    model,
+    release,
+    capture,
+    extra,
+    plan,
+    measurement,
+    seed,
+    rank_bounds=False,
+):
     from transformers import AutoTokenizer
 
     if digest(source) != SOURCE or digest(target / "tokenizer.json") != TOKENIZER:
@@ -87,7 +135,8 @@ def run(target, source, model, release, capture, extra, plan, measurement, seed)
             folder = capture / split
             rec = verified_receipt(model, capture, split, RECEIPTS[split])
         base = with_anchors(base_schedules(rec, items, tk, suffix), rec["output_ids"])
-        seq = traces(dataset([(folder, "features", rec["requests"])]), *weights)
+        data = dataset([(folder, "features", rec["requests"])])
+        seq = traces(data, *weights)
         rows = {
             m: screen(base, seq, m, control, call_ms=cost)
             for m in (
@@ -113,7 +162,18 @@ def run(target, source, model, release, capture, extra, plan, measurement, seed)
                 ("perfect_successor", perfect),
             )
         }
+        extra_bounds = {}
+        if rank_bounds:
+            bounds = ranked_bounds(data, weights, base, seq, control, denominator)
+            if not math.isclose(
+                bounds[1], oracle_savings["current_top1"], abs_tol=1e-9
+            ):
+                raise ValueError(
+                    "candidate-rank oracle differs from the deployed top-1"
+                )
+            extra_bounds["top_k_oracle_savings_percent"] = bounds
         panels[split] = {
+            **extra_bounds,
             "oracle_savings_percent": oracle_savings,
             "change_percent": 100
             * (rows[selected]["modeled_ms"] / rows[None]["modeled_ms"] - 1),
@@ -141,4 +201,9 @@ if __name__ == "__main__":
     ):
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--seed", choices=RANKED, required=True)
+    p.add_argument(
+        "--rank-bounds",
+        action="store_true",
+        help="Bound the benefit of choosing from deeper candidates.",
+    )
     print(json.dumps(run(**vars(p.parse_args())), indent=2))
