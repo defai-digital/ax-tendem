@@ -6,6 +6,23 @@ After a correct run, substitute the measured component cost into the existing va
 
 The first integration showed slower calls for missing embedding rows. The target stores its embedding as MXFP8, with four E4M3 values per little-endian word and one E8M0 scale per group of 32. Before measuring a second implementation, we reconstructed 5,124 training rows and 1,796 validation rows from the pinned target shard. Every feature value agreed with the target capture. The second implementation retains the identical training cache and decodes missing rows directly from the contiguous target weights on the host. Apply the same mirrored measurements, per-position correctness checks and replay rule to both seeds.
 
+## Results on M2 Ultra
+
+On M2 Ultra, direct access to the target’s packed input embeddings brought the independent readout to 0.134 and 0.131 ms per call for two trained checkpoints at the cheap policy’s abstentions. The earlier all-MLX measurement was 0.392 ms for the first checkpoint. Each implementation and checkpoint ran 32 validation requests in two opposite orders. All direct outputs and all 13,976 nominations or abstentions matched their frozen references. Each pair of passes contained 480 cache hits and 250 misses at the positions where the existing policy needed a candidate. The two checkpoints ran in separate sessions on one machine. These are component timings.
+
+Lower times are better. The final three columns give modeled time changes against the existing schema-and-anchor policy, with margins chosen only on validation. Negative changes indicate less time.
+
+| Seed | Uncached embedding source | Cache hit (ms) | Cache miss (ms) | Combined (ms) | Selected margin | Test | Confirmation | Known v0.3.47 |
+| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| 7351 | MLX gather | 0.115 | 0.387 | 0.208 | disabled | +0.000% | +0.000% | +0.000% |
+| 7352 | MLX gather | 0.130 | 0.415 | 0.228 | disabled | +0.000% | +0.000% | +0.000% |
+| 7351 | Direct MXFP8 | 0.131 | 0.138 | 0.134 | disabled | +0.000% | +0.000% | +0.000% |
+| 7352 | Direct MXFP8 | 0.129 | 0.134 | 0.131 | 32 | -0.057% | -0.029% | +0.118% |
+
+Seed 7351 selected the cheap policy alone. Seed 7352 selected margin 32. Its modeled time changed by -0.057% on test, -0.029% on confirmation and +0.118% on the known v0.3.47 panel.
+
+On the previously evaluated v0.3.47 panel, the two learned top-1 predictions can save at most 1.51% and 1.45% of modeled time even with a free call, perfect admission and no margin requirement. A hypothetical perfect successor can save 5.55% within the same one-proposal schedule. Improving the predicted token or changing the schedule offers more room than further reducing readout time alone. No new end-to-end throughput or CUDA result was measured.
+
 ## Reproduce the comparison
 
 Use the [v0.3.48 target, engine and direct feature captures](native-tool-ranking.md#reproduction) and extract its published checkpoint archive as RANKING. MODEL contains the original native tool training, validation and test receipts. EXTRA and PLAN are the v0.3.47 expanded capture and request plan. B is the absolute path to this benchmark directory. Start from the v0.3.48 research checkout with its folded timing patch applied.
@@ -29,3 +46,7 @@ done
 ```
 
 The cache payload is 2 MiB for 256 normalized FP32 embedding rows. Encoder, readout, bias and token-ID vectors add about 4.09 MiB of payload. These figures exclude allocator overhead, temporary buffers and resident target weights. Total process memory and startup time were outside this measurement.
+
+For an upper bound on the benefit of a better invocation policy, a separate replay gives the policy perfect knowledge of future tokens, makes the neural call free and allows any nonterminal top-1 nominee regardless of margin. It optimally chooses which correct nominations to use along the trajectory. A second bound supplies the correct token at every legal abstention. Both keep the measured verifier costs, existing cheap proposals, one-proposal limit and output cap. The difference estimates how much time is unavailable to a change in dispatch alone under this cost model.
+
+The [v0.3.49 measurement archive](https://github.com/defai-digital/ax-tendem/releases/download/v0.3.49/qwen4-35b-native-host-readout.tar.gz) contains the raw passes, four replay reports and embedding checks. SHA-256 is `871206e0754686afb26ab97e58826b121932484428df7d504df45fb77d0775bb`. Reuse the v0.3.48 weights.

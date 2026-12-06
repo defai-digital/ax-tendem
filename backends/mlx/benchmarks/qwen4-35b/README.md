@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+On M2 Ultra, direct access to the target’s packed input embeddings brought the independent readout to 0.134 and 0.131 ms per call for two trained checkpoints at the cheap policy’s abstentions. The earlier all-MLX measurement was 0.392 ms for the first checkpoint. The four known panels do not support enabling this readout by default. [Results and reproduction](native-host-cost.md)
+
 On M2 Ultra, the neural readout averaged 0.392 ms at positions where the cheap drafter needed help. The two trained encoders needed at most 0.122 and 0.157 ms per call to break even on validation. Both found more correct tokens on every evaluated panel. The serving default stays with the existing policy. [Matched training and timing](native-tool-ranking.md)
 
 The two-entry anchor fallback reached 46.24 tokens/s on 32 short native tool requests and 37.10 on 16 larger catalogs. A fixed-compute study compares 96 and 172 training requests on unseen tools. [Serving and training results](native-tool-anchor-results.md)
