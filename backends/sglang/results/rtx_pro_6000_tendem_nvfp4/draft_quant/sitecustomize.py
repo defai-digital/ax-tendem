@@ -35,9 +35,14 @@ def _patch(module):
                     for layer in model.layers
                     for projection in (layer.mlp.gate_up_proj, layer.mlp.down_proj)
                 }
-                if len(model.layers) != 5 or methods != {"ModelOptNvFp4A16LinearMethod"}:
+                expected = (
+                    "ModelOptFp4LinearMethod"
+                    if os.environ.get("TENDEM_DRAFT_CHECK_W4A4") == "1"
+                    else "ModelOptNvFp4A16LinearMethod"
+                )
+                if len(model.layers) != 5 or methods != {expected}:
                     raise ValueError(f"unexpected Qwen4-35B drafter MLP methods {methods}")
-                print("TENDEM_QUANT_MLP 5 ModelOptNvFp4A16LinearMethod", file=sys.stderr, flush=True)
+                print(f"TENDEM_QUANT_MLP 5 {expected}", file=sys.stderr, flush=True)
 
             module.DFlash2DraftModel.__init__ = checked_init
         print("TENDEM_DRAFT_QUANT live: DFlash2DraftModel.supports_quantization=True", file=sys.stderr, flush=True)
@@ -66,6 +71,14 @@ def _patch(module):
             path = f"{_CALIB}.{os.getpid()}.json"
             while True:
                 time.sleep(5)
+                if mlps and os.path.exists(_CALIB + ".reset"):
+                    # The controller requests this after server startup, with no
+                    # requests in flight. Exclude synthetic graph-capture inputs.
+                    torch.cuda.synchronize()
+                    for mlp in mlps:
+                        mlp._tendem_range.zero_()
+                    torch.cuda.synchronize()
+                    os.replace(_CALIB + ".reset", _CALIB + ".ready")
                 if not os.path.exists(_CALIB + ".dump"):    # reading a GPU buffer while a CUDA graph is captured breaks the capture
                     continue
                 try:

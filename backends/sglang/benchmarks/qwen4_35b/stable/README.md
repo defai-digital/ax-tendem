@@ -553,3 +553,35 @@ For the scale-only control, run `stable/compare_scales.py` with the same
 target, public parent, basis, W4A16 and refined checkpoints and the 24-request
 confirmation plan. It starts four servers in original/refined/refined/original
 order. The two ranked routes use the same FP8 nomination and kernel code.
+
+### NVFP4 draft activation precision on SM120
+
+The same AX Quant NVFP4-expert target compared three independent warm servers
+in forward and reverse order. The eight development requests include two
+each from coding, math, chat and multilingual tasks. The W4A4 and W4A16
+drafts share all packed weight bytes, scale bytes, global weight scales and
+the FP8 nomination head. Only the 15 input scale tensors and the declared
+MLP kernel mode differ. Calibration used the BF16 drafter on the 48 training
+requests, resetting all five MLP range buffers after graph capture. The
+measured W4A4 worker loaded five ModelOpt FP4 MLPs.
+
+| Drafter | Tokens/s | Verification rounds, two passes | Change vs public |
+| --- | ---: | ---: | ---: |
+| Public BF16 DFlash2 | 261.45 | 334 | Reference |
+| W4A16 MLP + FP8 nomination | 287.53 | 292 | +9.97% |
+| W4A4 MLP + FP8 nomination | 272.97 | 316 | +4.41% |
+
+W4A4 lost 5.06% to W4A16 (prompt-bootstrap 95% interval −7.96% to −2.23%).
+All routes repeated all eight outputs. The two quantized routes agreed
+with each other on only two prompt outputs per pass. Precision changed the
+trajectory and the verification work. Keep W4A16 for the larger comparison.
+[Measurements and raw hashes](activation-precision-results.json) · [Five measured MLP ranges](draft-activation-ranges.json)
+
+With the draft quantization hook on the worker's Python path, run
+`stable/activation_precision.py calibrate` using the pinned target, BF16
+parent, original W4A16 draft, basis, calibration and confirmation plan.
+Convert with `nvfp4_drafter.py --algo NVFP4 --input-ranges <output>/ranges.json`
+and the same parent and AX Quant checkout as the W4A16 conversion. Supply
+the resulting directory as `--w4a4` to `stable/activation_precision.py measure`.
+Use `stable/analyze_precision_controls.py <timing-directory> --study activations`
+to reproduce the comparison.

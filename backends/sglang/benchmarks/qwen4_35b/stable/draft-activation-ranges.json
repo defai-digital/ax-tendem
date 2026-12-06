@@ -1,0 +1,24 @@
+{
+  "layers": [
+    {
+      "mlp_input": 6.21875,
+      "down_input": 200.0
+    },
+    {
+      "mlp_input": 3.640625,
+      "down_input": 205.0
+    },
+    {
+      "mlp_input": 5.5,
+      "down_input": 272.0
+    },
+    {
+      "mlp_input": 14.5625,
+      "down_input": 636.0
+    },
+    {
+      "mlp_input": 20.25,
+      "down_input": 1864.0
+    }
+  ]
+}

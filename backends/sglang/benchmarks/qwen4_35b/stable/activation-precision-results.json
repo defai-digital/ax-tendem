@@ -1,0 +1,69 @@
+{
+  "measurements": {
+    "natural": {
+      "arms": {
+        "w4a4": {
+          "tokens": 1148,
+          "rounds": 316,
+          "tokens_per_second": 272.97177279623924,
+          "repeat_matches": 8
+        },
+        "public": {
+          "tokens": 1190,
+          "rounds": 334,
+          "tokens_per_second": 261.4517208789948,
+          "repeat_matches": 8
+        },
+        "w4a16": {
+          "tokens": 1144,
+          "rounds": 292,
+          "tokens_per_second": 287.53067970888674,
+          "repeat_matches": 8
+        }
+      },
+      "comparisons": {
+        "w4a4_vs_public": {
+          "gain_percent": 4.406187069075029,
+          "prompt_bootstrap_95_percent": [
+            1.205842977100402,
+            9.023072686634226
+          ],
+          "same_stream_per_repeat": [
+            3,
+            3
+          ]
+        },
+        "w4a4_vs_w4a16": {
+          "gain_percent": -5.063427293180601,
+          "prompt_bootstrap_95_percent": [
+            -7.964949030428247,
+            -2.2266060428882017
+          ],
+          "same_stream_per_repeat": [
+            2,
+            2
+          ]
+        },
+        "w4a16_vs_public": {
+          "gain_percent": 9.974674766803982,
+          "prompt_bootstrap_95_percent": [
+            8.162656077179676,
+            13.5310318160768
+          ],
+          "same_stream_per_repeat": [
+            2,
+            2
+          ]
+        }
+      }
+    }
+  },
+  "capture_sha256": {
+    "ranked-0-w4a4.json": "e19802a35891daa774d2ae0b8a03f31d4e2c17784e7d035a4cb22acf8b81ebe3",
+    "stock-1-public.json": "3f31d0eac94c5f01d1029aab02e62e01a6e707925a13a947550c510fdb9c5307",
+    "ranked-2-w4a16.json": "bae3c34a873680c2cbca0975554aeb4d9bfcc790ffa17a93eecc11610db178dd",
+    "ranked-3-w4a16.json": "d64737a6f940c47e1ce35553b09f2f819654680039c82e73c5b2d7fc407935ba",
+    "stock-4-public.json": "cfb8a5f53c8f613f97b43335695138369ce89e8513976630b6978760fa4f5a01",
+    "ranked-5-w4a4.json": "f6460a845eb753ccd5340c3ea071c1c02ba852ccbe40c4fb61163bae4d288d8e"
+  }
+}
