@@ -916,6 +916,25 @@ IDs, out-of-shard IDs, a zero row and global IDs above 32 bits. Target
 generation and task quality need separate validation.
 [CUDA kernel receipt](ple-row-kernel-result.json)
 
+### Target predictions at identical prefixes
+
+The four launches on one RTX PRO 6000 used the same NVFP4 experts and
+eight development requests. Thirty prefixes had a reference next token
+at the selected offsets. Only the pinned PLE table format changed.
+
+| PLE table | Next-token choices matching BF16 | Mean grouped total variation | Mean change in reference-token NLL (nats) |
+| --- | ---: | ---: | ---: |
+| BF16 repeat | 30/30 | 0 | 0 |
+| Unit-scale FP8 | 28/30 | 0.06638 | +0.05454 |
+| Row-scaled INT8 | 26/30 | 0.08525 | +0.09544 |
+
+Row INT8 had lower average grouped variation than FP8 on four of eight
+requests. The means in the table weight each prefix equally. On one math
+prefix INT8 changed the most likely token despite a 2.0-nat gap between
+the two leading tokens in BF16. Lookup reconstruction error alone misses
+this effect. Keep BF16 as the target fidelity reference. Wider sampling
+is needed to rank compressed formats across workloads. [Per-prefix scores](ple-prefix-distributions.json)
+
 `ple_prefix_logits.py` isolates the effect of table precision on the
 target's next-token distribution. Supply the BF16-table direct reference
 from the FP8 storage study (`direct-03-bf16.json`) and the confirmation

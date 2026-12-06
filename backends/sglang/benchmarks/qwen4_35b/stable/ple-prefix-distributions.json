@@ -1,0 +1,836 @@
+{
+  "direct-1-fp8": {
+    "prefixes": 30,
+    "same_argmax": 28,
+    "mean_top32_plus_tail_tv": 0.06638233386673047,
+    "mean_reference_token_delta_nll": 0.05453591668642872,
+    "per_prefix": [
+      {
+        "key": "coding/130/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.875000048428774,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.05576079772602317,
+        "reference_token_delta_nll": -0.05750054446980357
+      },
+      {
+        "key": "coding/130/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.24999988079071045,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.10177189324445378,
+        "reference_token_delta_nll": 0.1258394718170166
+      },
+      {
+        "key": "coding/130/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 3.125000149011612,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.043009637841833114,
+        "reference_token_delta_nll": 0.04589550942182541
+      },
+      {
+        "key": "coding/130/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 9.937499877800292,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 4.3379119115487445e-05,
+        "reference_token_delta_nll": 2.8135968022979796e-05
+      },
+      {
+        "key": "coding/101/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.1250000596046448,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.15274187907592918,
+        "reference_token_delta_nll": 0.22960597276687622
+      },
+      {
+        "key": "coding/101/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 10.499999641171598,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 3.69219196658082e-05,
+        "reference_token_delta_nll": -3.68367973351269e-05
+      },
+      {
+        "key": "coding/101/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 14.499999999998181,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 1.5497207712987875e-06,
+        "reference_token_delta_nll": -1.549722526306141e-06
+      },
+      {
+        "key": "coding/101/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 17.249999761581392,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 1.3504574310216673e-07,
+        "reference_token_delta_nll": -1.1920930376163597e-07
+      },
+      {
+        "key": "math/74/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.1249999403953552,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.22873652748420087,
+        "reference_token_delta_nll": -0.2763705179095268
+      },
+      {
+        "key": "math/74/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 12.250000238319444,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 2.334874111418467e-06,
+        "reference_token_delta_nll": -7.15265741746407e-07
+      },
+      {
+        "key": "math/74/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 6.499999881954864,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.00035617388189593035,
+        "reference_token_delta_nll": 0.00034878565929830074
+      },
+      {
+        "key": "math/74/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 10.000000475487468,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 2.7243582253854e-05,
+        "reference_token_delta_nll": -2.5988636480178684e-05
+      },
+      {
+        "key": "math/625/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.9999999105930328,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.15622843423696522,
+        "reference_token_delta_nll": 0.06943967938423157
+      },
+      {
+        "key": "math/625/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 11.999999642323019,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 2.7492101762793734e-06,
+        "reference_token_delta_nll": 2.741844582487829e-06
+      },
+      {
+        "key": "math/625/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 13.437499642358944,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 8.490538856549813e-07,
+        "reference_token_delta_nll": -7.152593752834946e-07
+      },
+      {
+        "key": "math/625/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.500000037252903,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.009241625214441421,
+        "reference_token_delta_nll": 0.010049700736999512
+      },
+      {
+        "key": "chat/0/0",
+        "argmax_equal": false,
+        "reference_top1_top2_margin_nats": 0.25,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.25,
+        "top32_plus_tail_tv": 0.16582920816558824,
+        "reference_token_delta_nll": 0.3033411502838135
+      },
+      {
+        "key": "chat/0/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 12.750000119193373,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 1.966611895471391e-06,
+        "reference_token_delta_nll": -1.9073577277595177e-06
+      },
+      {
+        "key": "chat/0/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.8749998658895493,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.022461701455162852,
+        "reference_token_delta_nll": 0.02385193109512329
+      },
+      {
+        "key": "chat/1/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.1250001192092896,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0471762762546155,
+        "reference_token_delta_nll": -0.060857415199279785
+      },
+      {
+        "key": "chat/1/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 13.249999761579147,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 4.648146959342137e-07,
+        "reference_token_delta_nll": -2.384190338489134e-07
+      },
+      {
+        "key": "chat/1/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 12.499999880699761,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 4.252201144904896e-06,
+        "reference_token_delta_nll": -2.6226362024317496e-06
+      },
+      {
+        "key": "chat/1/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.8749999850988388,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0567194656983264,
+        "reference_token_delta_nll": -0.06762915849685669
+      },
+      {
+        "key": "multilingual/4/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.75,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.24023675524336288,
+        "reference_token_delta_nll": -0.3948671519756317
+      },
+      {
+        "key": "multilingual/4/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 6.249999871011823,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0015851474336123152,
+        "reference_token_delta_nll": -0.0015626661479473114
+      },
+      {
+        "key": "multilingual/4/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.7499998807907104,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.15351825390823542,
+        "reference_token_delta_nll": 0.2875244617462158
+      },
+      {
+        "key": "multilingual/4/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.8749999925494194,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.05996152628440714,
+        "reference_token_delta_nll": 0.0675569549202919
+      },
+      {
+        "key": "multilingual/5/0",
+        "argmax_equal": false,
+        "reference_top1_top2_margin_nats": 0.5,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 1.6250000596046448,
+        "top32_plus_tail_tv": 0.4458281648265413,
+        "reference_token_delta_nll": 1.3197553157806396
+      },
+      {
+        "key": "multilingual/5/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 3.249999936670065,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.030237545695536015,
+        "reference_token_delta_nll": 0.031912680715322495
+      },
+      {
+        "key": "multilingual/5/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 3.749999988824129,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.019947156177323924,
+        "reference_token_delta_nll": -0.02021684404462576
+      }
+    ]
+  },
+  "direct-2-int8": {
+    "prefixes": 30,
+    "same_argmax": 26,
+    "mean_top32_plus_tail_tv": 0.08524975912032552,
+    "mean_reference_token_delta_nll": 0.09543724615394543,
+    "per_prefix": [
+      {
+        "key": "coding/130/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.875000048428774,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.05504616401192381,
+        "reference_token_delta_nll": -0.05642676865682006
+      },
+      {
+        "key": "coding/130/8",
+        "argmax_equal": false,
+        "reference_top1_top2_margin_nats": 0.24999988079071045,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.5000000596046448,
+        "top32_plus_tail_tv": 0.24568342089755585,
+        "reference_token_delta_nll": 0.21260666847229004
+      },
+      {
+        "key": "coding/130/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 3.125000149011612,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.06464578806822642,
+        "reference_token_delta_nll": 0.06987012177705765
+      },
+      {
+        "key": "coding/130/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 9.937499877800292,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 3.787909620880877e-05,
+        "reference_token_delta_nll": -3.779155304073356e-05
+      },
+      {
+        "key": "coding/101/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.1250000596046448,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.033717598604525015,
+        "reference_token_delta_nll": -0.029764294624328613
+      },
+      {
+        "key": "coding/101/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 10.499999641171598,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 3.191014628783277e-05,
+        "reference_token_delta_nll": -3.159151128784288e-05
+      },
+      {
+        "key": "coding/101/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 14.499999999998181,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 9.760129857897602e-07,
+        "reference_token_delta_nll": -9.536756806483027e-07
+      },
+      {
+        "key": "coding/101/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 17.249999761581392,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 7.572609544669347e-08,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "math/74/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.1249999403953552,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.12861453138313697,
+        "reference_token_delta_nll": 0.14971113204956055
+      },
+      {
+        "key": "math/74/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 12.250000238319444,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 2.4734890602083615e-06,
+        "reference_token_delta_nll": -2.1457954062498175e-06
+      },
+      {
+        "key": "math/74/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 6.499999881954864,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0012872292164122295,
+        "reference_token_delta_nll": -0.0012407141039147973
+      },
+      {
+        "key": "math/74/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 10.000000475487468,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 2.4763214672008255e-05,
+        "reference_token_delta_nll": -2.312753531441558e-05
+      },
+      {
+        "key": "math/625/0",
+        "argmax_equal": false,
+        "reference_top1_top2_margin_nats": 1.9999999105930328,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.5355854519276362,
+        "reference_token_delta_nll": 0.8007115423679352
+      },
+      {
+        "key": "math/625/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 11.999999642323019,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 6.663004176047052e-06,
+        "reference_token_delta_nll": 6.556596417794935e-06
+      },
+      {
+        "key": "math/625/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 13.437499642358944,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 1.6061429827377496e-06,
+        "reference_token_delta_nll": 1.549729859107174e-06
+      },
+      {
+        "key": "math/625/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.500000037252903,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.10656769110498843,
+        "reference_token_delta_nll": 0.12252359837293625
+      },
+      {
+        "key": "chat/0/0",
+        "argmax_equal": false,
+        "reference_top1_top2_margin_nats": 0.25,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.125,
+        "top32_plus_tail_tv": 0.13339440018843163,
+        "reference_token_delta_nll": 0.24944615364074707
+      },
+      {
+        "key": "chat/0/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 12.750000119193373,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 2.7418152917989056e-06,
+        "reference_token_delta_nll": -2.741825483099092e-06
+      },
+      {
+        "key": "chat/0/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.8749998658895493,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.38438681326351753,
+        "reference_token_delta_nll": 0.5209356993436813
+      },
+      {
+        "key": "chat/1/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.1250001192092896,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.13284240597629707,
+        "reference_token_delta_nll": 0.18988358974456787
+      },
+      {
+        "key": "chat/1/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 13.249999761579147,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 1.2894718626611712e-06,
+        "reference_token_delta_nll": -1.192094714497216e-06
+      },
+      {
+        "key": "chat/1/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 12.499999880699761,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 3.5773641588004674e-06,
+        "reference_token_delta_nll": -3.457110324234236e-06
+      },
+      {
+        "key": "chat/1/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.8749999850988388,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.1496185450709734,
+        "reference_token_delta_nll": -0.17265912890434265
+      },
+      {
+        "key": "multilingual/4/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.75,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.16406789717587528,
+        "reference_token_delta_nll": 0.1423693299293518
+      },
+      {
+        "key": "multilingual/4/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 6.249999871011823,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0005277726099116179,
+        "reference_token_delta_nll": -0.00012748362496495247
+      },
+      {
+        "key": "multilingual/4/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.7499998807907104,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.11783330206727458,
+        "reference_token_delta_nll": 0.21118342876434326
+      },
+      {
+        "key": "multilingual/4/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.8749999925494194,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.03507672612274587,
+        "reference_token_delta_nll": -0.03453924134373665
+      },
+      {
+        "key": "multilingual/5/0",
+        "argmax_equal": false,
+        "reference_top1_top2_margin_nats": 0.5,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.5000000596046448,
+        "top32_plus_tail_tv": 0.24431345521866638,
+        "reference_token_delta_nll": 0.5135451555252075
+      },
+      {
+        "key": "multilingual/5/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 3.249999936670065,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.021440364128378797,
+        "reference_token_delta_nll": -0.022026216611266136
+      },
+      {
+        "key": "multilingual/5/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 3.749999988824129,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0027292610895065564,
+        "reference_token_delta_nll": -0.002790292724967003
+      }
+    ]
+  },
+  "direct-3-bf16": {
+    "prefixes": 30,
+    "same_argmax": 30,
+    "mean_top32_plus_tail_tv": 0.0,
+    "mean_reference_token_delta_nll": 0.0,
+    "per_prefix": [
+      {
+        "key": "coding/130/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.875000048428774,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "coding/130/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.24999988079071045,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "coding/130/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 3.125000149011612,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "coding/130/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 9.937499877800292,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "coding/101/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.1250000596046448,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "coding/101/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 10.499999641171598,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "coding/101/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 14.499999999998181,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "coding/101/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 17.249999761581392,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "math/74/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.1249999403953552,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "math/74/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 12.250000238319444,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "math/74/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 6.499999881954864,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "math/74/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 10.000000475487468,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "math/625/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.9999999105930328,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "math/625/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 11.999999642323019,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "math/625/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 13.437499642358944,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "math/625/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.500000037252903,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "chat/0/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.25,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "chat/0/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 12.750000119193373,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "chat/0/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.8749998658895493,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "chat/1/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.1250001192092896,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "chat/1/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 13.249999761579147,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "chat/1/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 12.499999880699761,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "chat/1/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 1.8749999850988388,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "multilingual/4/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.75,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "multilingual/4/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 6.249999871011823,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "multilingual/4/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.7499998807907104,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "multilingual/4/32",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 2.8749999925494194,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "multilingual/5/0",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 0.5,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "multilingual/5/8",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 3.249999936670065,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      },
+      {
+        "key": "multilingual/5/16",
+        "argmax_equal": true,
+        "reference_top1_top2_margin_nats": 3.749999988824129,
+        "reference_gold_gap_nats": 0.0,
+        "measured_gold_gap_nats": 0.0,
+        "top32_plus_tail_tv": 0.0,
+        "reference_token_delta_nll": 0.0
+      }
+    ]
+  }
+}
