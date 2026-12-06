@@ -934,3 +934,31 @@ fixed prefix instead of continuing the original decode.
 The last BF16 launch measures repeatability. These diagnostic requests use
 untruncated sampling at temperature one; the protocol compares the returned
 distributions. The sampled token has no effect on later prefixes.
+
+### Row-scaled INT8 PLE in serving
+
+On one RTX PRO 6000 the AX Quant NVFP4-expert target served the same eight
+development requests in twelve launches. Each route and table precision ran
+twice in mirrored order, at concurrency one. The INT8 table uses 130 bytes
+per row including the BF16 scale, compared with 256 for BF16. Both tables
+reside in pinned host memory. The compatible Tendem route used the public
+BF16 draft weights and a rank-512 FP8 nomination head at width eight.
+
+| Route | BF16 PLE tokens/s | INT8 PLE tokens/s | Identical outputs across table precisions in each pass |
+| --- | ---: | ---: | ---: |
+| Direct | 145.00 | 146.65 | 0/8 |
+| Public DFlash2 | 258.77 | 261.24 | 1/8 |
+| Tendem | 267.54 | 274.87 | 1/8 |
+
+Within the same INT8 target, Tendem gained 5.22% over public (paired prompt
+bootstrap 95% interval +3.60% to +6.27%). With both using BF16 PLE on the
+same NVFP4-expert target the gain was 3.39% (+2.81% to +3.84%). Public
+used 334 verification rounds with either table across the two passes.
+Tendem used 336 with BF16 and 328 with INT8, on different continuations.
+Every route reproduced all eight outputs at its own precision; all six
+BF16 control launches also reproduced the corresponding eight outputs from
+the earlier FP8 storage study. Each launch solved 0/2 coding and 1/2 math
+tasks. This sample is too small to establish task-quality equivalence.
+The 15% matched-target serving goal remains open for both target regimes.
+[Timings, repeatability and capture hashes](ple-row-int8-serving.json) ·
+[Task grades](ple-row-int8-grades.json)

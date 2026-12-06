@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**Qwen4 PLE compression.** On one RTX PRO 6000 with NVFP4 experts, row-scaled INT8 reduced the pinned lookup payload from 256 to 130 bytes per row. With both drafters on this table, Tendem served 274.87 tokens/s and public DFlash2 served 261.24 (+5.22%) on eight requests. Direct decoding changed all eight outputs relative to the BF16 table in both passes. BF16 remains the CUDA reference. [Paired timings and task scores](backends/sglang/benchmarks/qwen4_35b/stable/README.md#row-scaled-int8-ple-in-serving)
+
 **Qwen4 multilingual CUDA verification.** On 12 multilingual requests, shortening verification from eight tokens to four improved both Tendem and public DFlash2. With both at width four, Tendem gained 2.91% on BF16 (139.75 vs 135.80 tokens/s) and 5.08% on NVFP4 (164.45 vs 156.50). All 12 outputs matched public on BF16 and one matched on NVFP4 in each pass. [Matched settings and token counts](backends/sglang/benchmarks/qwen4_35b/stable/README.md#actual-verification-widths-on-multilingual-requests)
 
 **Qwen4 verifier cost and PLE.** On the RTX PRO 6000, the target forward pass took 86.0% of measured stage time on BF16 and 82.8% on NVFP4 at width eight. Giving the Tendem selector an explicit layer-two PLE contribution gained one or two correct first tokens on BF16 and lost one or two on NVFP4 across two seeds and 12 held-out multilingual requests. [Matched-prefix timing and feature experiments](backends/sglang/benchmarks/qwen4_35b/stable/README.md#stage-times-at-matched-verifier-prefixes)

@@ -1,0 +1,175 @@
+{
+  "routes": {
+    "direct": {
+      "gain_percent": 1.1377148967325557,
+      "prompt_bootstrap_95_percent": [
+        0.29703285540800817,
+        2.487441805360402
+      ],
+      "bf16": {
+        "tokens_per_second": 144.99571101796485,
+        "tokens_per_second_by_launch": [
+          145.35750954759953,
+          144.6357090680391
+        ],
+        "output_tokens": 1140,
+        "rounds": 0,
+        "load_weight_memory_gb_as_logged": [
+          23.4,
+          23.4
+        ],
+        "scheduler_token_capacity": [
+          2774144,
+          2774144
+        ],
+        "repeat_matches": 8
+      },
+      "int8": {
+        "tokens_per_second": 146.64534882183952,
+        "tokens_per_second_by_launch": [
+          146.7612276287424,
+          146.52965286028558
+        ],
+        "output_tokens": 1214,
+        "rounds": 0,
+        "load_weight_memory_gb_as_logged": [
+          23.37,
+          23.37
+        ],
+        "scheduler_token_capacity": [
+          2776000,
+          2776000
+        ],
+        "repeat_matches": 8
+      },
+      "exact_between_precisions_per_launch": [
+        0,
+        0
+      ]
+    },
+    "stock": {
+      "gain_percent": 0.9521345360556266,
+      "prompt_bootstrap_95_percent": [
+        -4.432869741329071,
+        10.664625242981863
+      ],
+      "bf16": {
+        "tokens_per_second": 258.7721842724309,
+        "tokens_per_second_by_launch": [
+          260.0635977792023,
+          257.49353309102884
+        ],
+        "output_tokens": 1190,
+        "rounds": 334,
+        "load_weight_memory_gb_as_logged": [
+          23.4,
+          23.4
+        ],
+        "scheduler_token_capacity": [
+          2141120,
+          2141120
+        ],
+        "repeat_matches": 8
+      },
+      "int8": {
+        "tokens_per_second": 261.2360436085943,
+        "tokens_per_second_by_launch": [
+          259.86737032080623,
+          262.61921032780157
+        ],
+        "output_tokens": 1200,
+        "rounds": 334,
+        "load_weight_memory_gb_as_logged": [
+          23.37,
+          23.37
+        ],
+        "scheduler_token_capacity": [
+          2142656,
+          2142656
+        ],
+        "repeat_matches": 8
+      },
+      "exact_between_precisions_per_launch": [
+        1,
+        1
+      ]
+    },
+    "ranked": {
+      "gain_percent": 2.737958178093036,
+      "prompt_bootstrap_95_percent": [
+        -2.047508644945195,
+        11.271240495326108
+      ],
+      "bf16": {
+        "tokens_per_second": 267.5415248750168,
+        "tokens_per_second_by_launch": [
+          268.6646519623321,
+          266.42774894851914
+        ],
+        "output_tokens": 1190,
+        "rounds": 336,
+        "load_weight_memory_gb_as_logged": [
+          23.4,
+          23.4
+        ],
+        "scheduler_token_capacity": [
+          2141120,
+          2141120
+        ],
+        "repeat_matches": 8
+      },
+      "int8": {
+        "tokens_per_second": 274.86669993512714,
+        "tokens_per_second_by_launch": [
+          274.75830497606677,
+          274.9751804537798
+        ],
+        "output_tokens": 1200,
+        "rounds": 328,
+        "load_weight_memory_gb_as_logged": [
+          23.37,
+          23.37
+        ],
+        "scheduler_token_capacity": [
+          2142656,
+          2142656
+        ],
+        "repeat_matches": 8
+      },
+      "exact_between_precisions_per_launch": [
+        1,
+        1
+      ]
+    }
+  },
+  "ranked_vs_stock_same_target": {
+    "bf16": {
+      "gain_percent": 3.3888265955793972,
+      "prompt_bootstrap_95_percent": [
+        2.8134888349307774,
+        3.835646041160712
+      ]
+    },
+    "int8": {
+      "gain_percent": 5.217754846630385,
+      "prompt_bootstrap_95_percent": [
+        3.6017138761554657,
+        6.2708022502200755
+      ]
+    }
+  },
+  "capture_sha256": {
+    "direct-00-int8.json": "c9a73bfb87aebaceefffc16236efee826f1a51d53ddb0ab7140e254e9b7c4611",
+    "stock-01-bf16.json": "89d3ab35801a3613a331b08544b2a65f5624e115fd894a46dc7e889db10e5377",
+    "ranked-02-int8.json": "be7618351b5aeed246f188be4d7178a3b5208fc2d60b5cfe7129b5ec49bb0c5b",
+    "direct-03-bf16.json": "82339f5a34279da77429a1081ee64db833b7703799cc1cd259bf11ed8d957604",
+    "stock-04-int8.json": "863daf1da2cda86cbf8d56f1ce4b407f319c6407cd20b9e54733c267fa3fd1fa",
+    "ranked-05-bf16.json": "b94985736e21af7ce631f8797243a532d55f51a7c84903009c8a1a032689651d",
+    "ranked-06-bf16.json": "d6b2e5aaac7c35b5a091d77484f89df6a84d3e578f9ab180992a5c5a37865975",
+    "stock-07-int8.json": "43542d206d2995ae85515cf7f1ffa18ed9068e3f12d203cbe8dcbbb889597431",
+    "direct-08-bf16.json": "42d2578a8a9aef583cfeddcc3e64c14a1f8be4a3f0225fab12c059da93fe015c",
+    "ranked-09-int8.json": "2f221341995b8d781d9e01d564aa717212b22d72696bac5ca75929c2c5c3f095",
+    "stock-10-bf16.json": "791e1793d0f052a09f571811a696294252c8f91767a48bda8f83d99c5b117740",
+    "direct-11-int8.json": "523d4fb20a234424629f8be5c8050b760fe1038dcd2629c3e650ab4826d72d8e"
+  }
+}
