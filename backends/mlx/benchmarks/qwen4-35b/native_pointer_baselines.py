@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -19,6 +20,25 @@ from suffix_abstention import COUNTERS
 from suffix_comparators import crossover
 from suffix_precedence import SUFFIX
 from toolcall_panel import SOURCE
+from toolcall_structure import call_blocks, status
+
+
+def task_quality(rows, cases, items, tokenizer):
+    strict, blocks = Counter(), Counter()
+    capped = 0
+    for row, case in zip(rows, cases, strict=True):
+        item = items[int(case["id"])]
+        expected = item["conversations"][1]["value"].strip()
+        schemas = {
+            tool["function"]["name"]: tool["function"]["parameters"]
+            for tool in functions(item)
+        }
+        tokens = row["token_ids"]
+        text = tokenizer.decode(tokens, skip_special_tokens=False)
+        strict[status(expected, text, schemas, "native")] += 1
+        blocks[status(expected, call_blocks(text), schemas, "native")] += 1
+        capped += len(tokens) == case["request"]["max_new_tokens"]
+    return {"strict": dict(strict), "blocks": dict(blocks), "at_cap": capped}
 
 
 def run(engine, comparator, target, public, four, model, source, plan, receipt, output):
@@ -100,6 +120,12 @@ def run(engine, comparator, target, public, four, model, source, plan, receipt, 
                 ):
                     if any(row["stats"][k] != pred[k] for k in COUNTERS):
                         raise ValueError("native scheduling differs from replay")
+        grades = {}
+        for i, arm in enumerate(summary["order"]):
+            name = f"{i}-{arm}.json"
+            rows = archived(live / name, summary["raw_sha256"][name])
+            grades[name] = task_quality(rows, cases, items, tk)
+        write(staged / "quality.json", grades)
         staged.rename(output)
 
 

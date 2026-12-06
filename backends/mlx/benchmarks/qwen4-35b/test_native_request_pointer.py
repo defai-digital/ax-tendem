@@ -76,34 +76,35 @@ class RequestPointerTests(unittest.TestCase):
 
     def test_saving_labels_match_independent_forward_replay(self):
         from itertools import product
+
         from native_request_pointer import CALL_MS
 
         costs = [31, 26, 18]
+        cap = 6
+        def remaining(path, pos):
+            total = 0
+            while pos < len(path):
+                token, gold = path[pos]
+                if token is None or pos + 2 >= cap:
+                    total += costs[2]
+                    pos += 1
+                elif token == gold:
+                    total += costs[0]
+                    pos += 2
+                else:
+                    total += costs[1]
+                    pos += 1
+            return total
+
         # Exhaust short trajectories with abstentions, correct and incorrect cheap proposals.
         for choices in product((None, 0, 3), repeat=4):
             path = [(token, 0) for token in choices] + [(None, None)]
-            cap = 6
-
-            def remaining(pos):
-                total = 0
-                while pos < len(path):
-                    token, gold = path[pos]
-                    if token is None or pos + 2 >= cap:
-                        total += costs[2]
-                        pos += 1
-                    elif token == gold:
-                        total += costs[0]
-                        pos += 2
-                    else:
-                        total += costs[1]
-                        pos += 1
-                return total
 
             expected = [
                 token is None
                 and gold is not None
                 and i + 2 < cap
-                and costs[0] + CALL_MS + remaining(i + 2) < remaining(i)
+                and costs[0] + CALL_MS + remaining(path, i + 2) < remaining(path, i)
                 for i, (token, gold) in enumerate(path)
             ]
             self.assertEqual(saving_mask([(cap, path)], costs).tolist(), expected)
