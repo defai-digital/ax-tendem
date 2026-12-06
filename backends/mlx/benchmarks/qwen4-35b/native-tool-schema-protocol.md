@@ -17,3 +17,15 @@ confirmation streams. On each require at least a 1% reduction in rounds
 and at least 80% accuracy on the additional proposals before a serving
 experiment. Disclose proxy metrics and per-panel sample sizes. The fifth
 panel motivated this probe and cannot establish independent replication.
+
+The validation-selected threshold was four emitted tokens. The earlier
+test and confirmation panels passed the gate. For a live development
+comparison, use the fixed fifth panel unchanged and one rebuilt research
+binary. Compare the v0.3.40 suffix table schedule
+(request-local copy has precedence) with that same schedule plus schema
+candidates on double abstention. Time the construction of the prefix lookup
+inside each request. Report the separate request preparation/tokenization
+cost of producing the schema fragments. Audit every generated token and
+the speculative counts against the CPU reference. Treat this comparison as
+development evidence on a previously used panel. Preserve explicit opt-in
+until new questions and target hardware confirm a gain.

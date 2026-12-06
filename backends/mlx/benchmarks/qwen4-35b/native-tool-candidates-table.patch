@@ -1,0 +1,45 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -545,4 +545,42 @@
+         let local = copy();
+         (local.or_else(|| self.lookup(history)), local.is_some())
++    }
++}
++
++pub(crate) struct ToolCandidates {
++    next: std::collections::HashMap<Vec<u32>, Option<u32>>,
++    max_width: usize,
++}
++
++impl ToolCandidates {
++    fn new(fragments: &[Vec<u32>]) -> Result<Self, String> {
++        if fragments.len() > 256 || fragments.iter().map(Vec::len).sum::<usize>() > 4096 {
++            return Err("native tool schema exceeds fragment budget".into());
++        }
++        let mut next = std::collections::HashMap::new();
++        let mut max_width = 0;
++        for fragment in fragments {
++            if fragment.is_empty() || fragment.len() > 128 ||
++                fragment.iter().any(|id| *id > 248076 || matches!(*id, 248044 | 248046 | 248057)) {
++                return Err("invalid native tool fragment".into());
++            }
++            max_width = max_width.max(fragment.len());
++            for width in 4..=fragment.len() {
++                let token = fragment.get(width).copied();
++                next.entry(fragment[..width].to_vec())
++                    .and_modify(|old| { if *old != token { *old = None; } })
++                    .or_insert(token);
++            }
++        }
++        Ok(Self { next, max_width })
++    }
++
++    fn lookup(&self, output: &[u32]) -> Option<u32> {
++        for width in (4..=self.max_width.min(output.len())).rev() {
++            if let Some(token) = self.next.get(&output[output.len()-width..]) {
++                return *token;
++            }
++        }
++        None
+     }
+ }

@@ -1,0 +1,95 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -481,8 +481,9 @@
+ pub(crate) enum CopyFallback<'a> {
+     Gated(&'a crate::feature_student_probe::FeatureStudent, f32),
+     Feature(&'a crate::feature_student_probe::FeatureStudent),
+     Suffix(&'a SuffixTable),
++    Tool(&'a SuffixTable, &'a ToolCandidates),
+ }
+
+ #[derive(serde::Deserialize)]
+ struct SuffixBundle {
+@@ -603,8 +604,17 @@
+
+     pub fn generate(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+         generate_copy(&self.target, request, self.mask, self.span_width, self.defer_second,
+             self.suffixes.as_ref().map(CopyFallback::Suffix))
++    }
++
++    pub fn generate_tools(&self, request: &Qwen4MoeRequest, fragments: &[Vec<u32>]) -> Result<(Vec<u32>, NativeMtpStats), String> {
++        let candidates = ToolCandidates::new(fragments)?;
++        let table = self.suffixes.as_ref().ok_or("tool mode requires a suffix table")?;
++        if table.min_override_width.is_some() {
++            return Err("tool mode requires request-local copy precedence".into());
++        }
++        generate_copy(&self.target, request, self.mask, None, false, Some(CopyFallback::Tool(table, &candidates)))
+     }
+
+     pub fn open_suffix(root: &Path, path: &Path) -> Result<Self, String> {
+         let suffixes = SuffixTable::open(path)?;
+@@ -657,8 +667,11 @@
+                 Some(tokens) => tokens.first().copied(),
+                 None => local_copy(),
+             };
+             let token = match (copied, &fallback) {
++                (None, Some(CopyFallback::Tool(table, candidates))) if remaining > 1 => {
++                    table.lookup(&history).or_else(|| candidates.lookup(&ids))
++                }
+                 (None, Some(CopyFallback::Gated(model,margin))) if remaining > 1 => model.gated_token(&output.hidden,anchor,*margin)?,
+                 (None, Some(CopyFallback::Feature(model))) if remaining > 1 => Some(model.propose(&output.hidden, anchor)?),
+                 (None, Some(CopyFallback::Suffix(table))) if remaining > 1 => table.lookup(&history),
+                 _ => copied,
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -7,8 +7,9 @@
+ use std::{io::Read, path::Path, time::Instant};
+
+ enum Session {
+     Direct(Qwen4MoeSession),
++    Tool(ax_engine_mlx::native_mtp_probe::TargetCopyProbe, bool),
+     FeatureScores(ax_engine_mlx::feature_student_probe::FeatureStudent),
+     MtpScores(NativeMtpProbe),
+     Mtp(NativeMtpProbe),
+     FeatureSpan(ax_engine_mlx::feature_student_probe::FeatureStudent, usize),
+@@ -87,8 +88,11 @@
+             model.span_width = Some((if mode == "prompt-span1" { 1 } else { 2 },
+                 if mode == "gated-span2" { 2 } else { 1 }));
+             Session::TargetCopy(model)
+         }
++        [target, mode, bundle] if mode == "schema-control" || mode == "schema-tools" => Session::Tool(
++            ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(Path::new(target), Path::new(bundle))?,
++            mode == "schema-tools"),
+         [target, mode, bundle] if mode == "suffix-copy" => Session::TargetCopy(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(Path::new(target), Path::new(bundle))?),
+         [target, mode, mask] if mode == "target-copy" => Session::TargetCopy(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target),
+@@ -163,13 +167,28 @@
+         .map_err(|e| e.to_string())?;
+     if bytes.len() > 1_048_576 {
+         return Err("input panel is too large".into());
+     }
++    if let Session::Tool(model, enabled) = &session {
++        #[derive(serde::Deserialize)]
++        #[serde(deny_unknown_fields)]
++        struct ToolRequest { token_ids: Vec<u32>, max_new_tokens: usize, schema_fragments: Vec<Vec<u32>> }
++        let requests: Vec<ToolRequest> = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
++        for row in requests {
++            let request = Qwen4MoeRequest { token_ids: row.token_ids, max_new_tokens: row.max_new_tokens, media: Default::default() };
++            let started = Instant::now();
++            let (ids, stats) = if *enabled { model.generate_tools(&request, &row.schema_fragments)? } else { model.generate(&request)? };
++            let ns = started.elapsed().as_nanos();
++            println!("{}", json!({"token_ids":ids, "elapsed_ns":ns, "stats":stats}));
++        }
++        return Ok(());
++    }
+     let requests: Vec<Qwen4MoeRequest> =
+         serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+     for request in requests {
+         let started = Instant::now();
+         let (ids, ns, stats) = match &mut session {
++            Session::Tool(_, _) => unreachable!("handled above"),
+             Session::FeatureScores(model) => {
+                 println!("{}", model.score_direct(&request)?);
+                 continue;
+             }

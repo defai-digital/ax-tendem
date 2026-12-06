@@ -1,0 +1,99 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -490,8 +490,20 @@
+         Ok(model)
+     }
+
+     pub fn generate(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
++        self.generate_inner(request, None)
++    }
++
++    pub fn generate_tools(&self, request: &Qwen4MoeRequest, fragments: &[Vec<u32>]) -> Result<(Vec<u32>, NativeMtpStats), String> {
++        let table = self.suffixes.as_ref().ok_or("tool mode requires a suffix table")?;
++        if table.min_override_width.is_some() {
++            return Err("tool mode requires request-local copy precedence".into());
++        }
++        self.generate_inner(request, Some(&ToolCandidates::new(fragments)?))
++    }
++
++    fn generate_inner(&self, request: &Qwen4MoeRequest, tools: Option<&ToolCandidates>) -> Result<(Vec<u32>, NativeMtpStats), String> {
+         request.validate()?;
+         if !request.media.is_empty() {
+             return Err("prefix copy probe accepts text only".into());
+         }
+@@ -521,8 +533,9 @@
+             } else {
+                 let token = local_copy();
+                 (token, token.is_some())
+             };
++            let draft = if remaining > 1 { draft.or_else(|| tools.and_then(|t| t.lookup(&ids))) } else { None };
+             copied_count += usize::from(copied);
+             stats.draft_us += started.elapsed().as_micros() as u64;
+             let verify = std::time::Instant::now();
+             let step = crate::model::qwen4_exp_mtp::verify_one(&self.target, &output.state, 0,
+--- a/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
+@@ -1,9 +1,9 @@
+ //! Bounded local Qwen4-35B inference with an externally encoded request.
+ use ax_engine_mlx::qwen4_moe::{Qwen4MoeRequest, Qwen4MoeSession};
+ use std::{io::Read, path::Path, process::ExitCode};
+
+-const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR] | --try-suffix-copy TABLE_JSON [PUBLIC_DIR] | --try-folded-feature BUNDLE [PUBLIC_DIR] | --try-confident-feature BUNDLE [PUBLIC_DIR] | --try-trained-feature MANIFEST [PUBLIC_DIR]] < request.json";
++const USAGE: &str = "qwen4_35b_infer MODEL_DIR [--dflash2 DRAFT_DIR | --tendem DRAFT_DIR SPEC_JSON | --try-tendem EVOLUTION_DIR PUBLIC_DIR | --try-compact-mtp BUNDLE [PUBLIC_DIR] | --try-prepacked-mtp BUNDLE [PUBLIC_DIR] | --try-mtp-512-affine4 BUNDLE [PUBLIC_DIR] | --try-prefix-copy [PUBLIC_DIR] | --try-feature-copy STUDENT_DIR [PUBLIC_DIR] | --try-suffix-copy TABLE_JSON [PUBLIC_DIR] | --try-tool-suffix TABLE_JSON [PUBLIC_DIR] | --try-folded-feature BUNDLE [PUBLIC_DIR] | --try-confident-feature BUNDLE [PUBLIC_DIR] | --try-trained-feature MANIFEST [PUBLIC_DIR]] < request.json";
+
+ enum Route<'a> {
+     Explicit {
+         draft: Option<&'a Path>,
+@@ -72,12 +72,12 @@
+                 primary_dir: Path::new(root),
+                 public: public.first().map(Path::new),
+             },
+         ),
+-        [root, flag, student, public @ ..] if matches!(flag.to_str(), Some("--try-feature-copy" | "--try-suffix-copy" | "--try-folded-feature" | "--try-confident-feature" | "--try-trained-feature")) && public.len() <= 1 => (
+-            root,
+-            Route::Try {
+-                primary: match flag.to_str() { Some("--try-trained-feature") => "trained-feature", Some("--try-suffix-copy") => "suffix-copy", Some("--try-confident-feature") => "confident-feature", Some("--try-folded-feature") => "folded-feature", _ => "feature-copy" },
++        [root, flag, student, public @ ..] if matches!(flag.to_str(), Some("--try-tool-suffix" | "--try-feature-copy" | "--try-suffix-copy" | "--try-folded-feature" | "--try-confident-feature" | "--try-trained-feature")) && public.len() <= 1 => (
++            root,
++            Route::Try {
++                primary: match flag.to_str() { Some("--try-tool-suffix") => "tool-suffix", Some("--try-trained-feature") => "trained-feature", Some("--try-suffix-copy") => "suffix-copy", Some("--try-confident-feature") => "confident-feature", Some("--try-folded-feature") => "folded-feature", _ => "feature-copy" },
+                 primary_dir: Path::new(student),
+                 public: public.first().map(Path::new),
+             },
+         ),
+@@ -106,9 +106,16 @@
+         .map_err(|e| e.to_string())?;
+     if input.len() as u64 > LIMIT {
+         return Err("request exceeds 40 MiB".into());
+     }
+-    let request: Qwen4MoeRequest = serde_json::from_slice(&input).map_err(|e| e.to_string())?;
++    let (request, mut fragments): (Qwen4MoeRequest, Option<serde_json::Value>) =
++        if matches!(route, Route::Try { primary: "tool-suffix", .. }) {
++            let mut wire: serde_json::Value = serde_json::from_slice(&input).map_err(|e| e.to_string())?;
++            let fragments = wire.as_object_mut().and_then(|obj| obj.remove("schema_fragments"));
++            (serde_json::from_value(wire).map_err(|e| e.to_string())?, fragments)
++        } else {
++            (serde_json::from_slice(&input).map_err(|e| e.to_string())?, None)
++        };
+     request.validate()?;
+     let root = Path::new(root);
+     let result = match route {
+         Route::Explicit { draft, spec } => generate(root, draft, spec, &request, None)?,
+@@ -121,12 +128,16 @@
+                 !request.media.is_empty(),
+                 primary,
+                 public.is_some(),
+                 |route| {
+-                    if matches!(route, "prefix-copy" | "feature-copy" | "suffix-copy" | "folded-feature" | "confident-feature" | "trained-feature") {
++                    if matches!(route, "tool-suffix" | "prefix-copy" | "feature-copy" | "suffix-copy" | "folded-feature" | "confident-feature" | "trained-feature") {
+                         let (ids, stats) = if route == "prefix-copy" {
+                             use ax_engine_mlx::native_mtp_probe::{TargetCopyProbe, RELEASED_COPY_MASK};
+                             TargetCopyProbe::open(primary_dir, RELEASED_COPY_MASK)?.generate(&request)?
++                        } else if route == "tool-suffix" {
++                            let wire = fragments.take().ok_or("missing schema_fragments")?;
++                            let paths: Vec<Vec<u32>> = serde_json::from_value(wire).map_err(|e| e.to_string())?;
++                            ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(root, primary_dir)?.generate_tools(&request, &paths)?
+                         } else if route == "trained-feature" {
+                             ax_engine_mlx::feature_student_probe::FeatureStudent::open_trained(root, primary_dir)?.generate(&request)?
+                         } else if route == "confident-feature" {
+                             ax_engine_mlx::feature_student_probe::FeatureStudent::open_confident(root, primary_dir)?.generate(&request)?
