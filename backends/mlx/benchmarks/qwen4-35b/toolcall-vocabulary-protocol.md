@@ -7,3 +7,5 @@ Select up to 128 new token IDs by training request frequency. Require an ID in t
 ## Serving confirmation
 
 Both seeds passed the offline screen. Use seed 7351, the first registered seed, with the validation-selected offset of 32. Freeze the next 32 eligible ToolACE requests from the same preparation order, excluding every normalized tool name seen in the first 160. The new plan SHA-256 is `28db8ecee2b37a9afaa88ae13c3e4fd2dbf868c65e5c0ba0ca62b3198a226635`. Compare direct, released tail, expanded tail, native affine4 MTP, public DFlash2 and compatible Tendem in mirrored route and request order on M2 Ultra. Report paired intervals, per-request token equality, and strict reference-text matches on all routes. The primary comparison is expanded versus released tail. The exact-text score measures agreement with a single upstream assistant response. No function is executed.
+
+Include a seventh secondary control with the released vocabulary. Its margin of 192 minimizes cost on the 32 validation tool calls among 16, 32, 48, 64, 80, 96, 112, 128, 160 and 192. Freeze this control before capturing or timing the fresh requests.
