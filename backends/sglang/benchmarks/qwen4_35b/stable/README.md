@@ -915,3 +915,17 @@ CUDA graph replay with changed IDs. The eight-row fixture includes repeated
 IDs, out-of-shard IDs, a zero row and global IDs above 32 bits. Target
 generation and task quality need separate validation.
 [CUDA kernel receipt](ple-row-kernel-result.json)
+
+`ple_prefix_logits.py` isolates the effect of table precision on the
+target's next-token distribution. Supply the BF16-table direct reference
+from the FP8 storage study (`direct-03-bf16.json`) and the confirmation
+plan. Each of four launches scores the same prompt followed by 0, 8, 16 or
+32 of the recorded reference tokens, when that continuation is long enough.
+The sequence of pinned tables is BF16, FP8, row INT8 and BF16 again.
+For each prefix the runner records the reference's 32 most likely token IDs,
+the candidate target's probability for those IDs, and the probability of
+the next recorded token. The grouped total variation includes the remaining
+mass as a single category and lower-bounds full-vocabulary total variation.
+The last BF16 launch measures repeatability. These diagnostic requests use
+untruncated sampling at temperature one; the protocol compares the returned
+distributions. The sampled token has no effect on later prefixes.
