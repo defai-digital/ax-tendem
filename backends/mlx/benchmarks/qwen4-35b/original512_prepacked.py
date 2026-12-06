@@ -91,6 +91,7 @@ def measure(
     same_counts=(DISK,),
     counts_by_arm=None,
     proposal_widths=None,
+    omit_request_fields=None,
 ):
     expected = dict.fromkeys(same_counts, control) if control is not None else {}
     if counts_by_arm is not None:
@@ -113,6 +114,11 @@ def measure(
             dict(cases[0]["request"], max_new_tokens=4),
             *[cases[i]["request"] for i in perm],
         ]
+        if omit_request_fields and arm in omit_request_fields:
+            requests = [
+                {k: v for k, v in request.items() if k not in omit_request_fields[arm]}
+                for request in requests
+            ]
         proc = subprocess.run(
             ["/usr/bin/time", "-l", *args],
             input=json.dumps(requests),

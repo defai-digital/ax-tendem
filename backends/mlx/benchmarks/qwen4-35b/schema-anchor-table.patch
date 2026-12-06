@@ -1,0 +1,81 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -484,7 +484,7 @@
+     Suffix(&'a SuffixTable),
+     SuffixChain(&'a SuffixTable),
+     DirectSuffix(&'a SuffixTable),
+-    Tool(&'a SuffixTable, &'a ToolCandidates, bool),
++    Tool(&'a SuffixTable, &'a ToolCandidates, bool, Option<&'a SuffixTable>),
+ }
+
+ #[derive(serde::Deserialize)]
+@@ -590,6 +590,7 @@
+
+ pub struct TargetCopyProbe {
+     suffixes: Option<SuffixTable>,
++    anchors: Option<SuffixTable>,
+     target: Qwen4ExpWeights,
+     mask: u8,
+     pub span_width: Option<(usize,usize)>,
+@@ -602,7 +603,7 @@
+         let artifacts = NativeModelArtifacts::open_qwen4_35b(root).map_err(|e| e.to_string())?;
+         let mut target = load_probe_trunk(root, &artifacts, true, true)?;
+         target.pair_mode = Some(PairMode::Conditional12);
+-        Ok(Self { target, mask, span_width: None, defer_second: false, learned_chain: false, suffixes: None })
++        Ok(Self { target, mask, span_width: None, defer_second: false, learned_chain: false, suffixes: None, anchors: None })
+     }
+
+     pub fn generate(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+@@ -621,7 +622,17 @@
+         if table.min_override_width.is_some() {
+             return Err("tool mode requires request-local copy precedence".into());
+         }
+-        generate_copy(&self.target, request, self.mask, None, false, Some(CopyFallback::Tool(table, &candidates, direct_on_empty)))
++        generate_copy(&self.target, request, self.mask, None, false, Some(CopyFallback::Tool(table, &candidates, direct_on_empty, self.anchors.as_ref())))
++    }
++
++    pub fn open_tool_anchors(root: &Path, suffix: &Path, path: &Path) -> Result<Self, String> {
++        let anchors = SuffixTable::open(path)?;
++        if anchors.min_override_width.is_some() || anchors.entries.keys().any(|k| k.len() != 1) {
++            return Err("expected single-token anchor keys".into());
++        }
++        let mut model = Self::open_suffix(root, suffix)?;
++        model.anchors = Some(anchors);
++        Ok(model)
+     }
+
+     pub fn open_learned_chain(root: &Path, path: &Path) -> Result<Self, String> {
+@@ -686,8 +697,10 @@
+                 None => local_copy(),
+             };
+             let token = match (copied, &fallback) {
+-                (None, Some(CopyFallback::Tool(table, candidates, _))) if remaining > 1 => {
+-                    table.lookup(&history).or_else(|| candidates.lookup(&ids))
++                (None, Some(CopyFallback::Tool(table, candidates, _, anchors))) if remaining > 1 => {
++                    table.lookup(&history).or_else(|| candidates.lookup(&ids)).or_else(|| {
++                        anchors.and_then(|t| t.entries.get(std::slice::from_ref(&anchor)).copied())
++                    })
+                 }
+                 (None, Some(CopyFallback::Gated(model,margin))) if remaining > 1 => model.gated_token(&output.hidden,anchor,*margin)?,
+                 (None, Some(CopyFallback::Feature(model))) if remaining > 1 => Some(model.propose(&output.hidden, anchor)?),
+@@ -726,7 +739,7 @@
+             anchor = next;
+             continue;
+         }
+-        if draft.is_none() && matches!(&fallback, Some(CopyFallback::Gated(_, _) | CopyFallback::DirectSuffix(_) | CopyFallback::Tool(_, _, true))) {
++        if draft.is_none() && matches!(&fallback, Some(CopyFallback::Gated(_, _) | CopyFallback::DirectSuffix(_) | CopyFallback::Tool(_, _, true, _))) {
+             // No candidate is pending. Advance the same request state as direct decoding.
+             output = qwen4_exp::forward_with_rows(
+                 target, &[anchor], &output.state, 0, ProjectionBatchPolicy::Shared, LogitRows::Last,
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -90,6 +90,9 @@
+                 if mode == "gated-span2" { 2 } else { 1 }));
+             Session::TargetCopy(model)
+         }
++        [target, mode, bundle, anchors] if mode == "schema-tool-anchors" => Session::Tool(
++            ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_tool_anchors(
++                Path::new(target), Path::new(bundle), Path::new(anchors))?, true, true),
+         [target, mode, bundle] if matches!(mode.to_str(), Some("schema-control" | "schema-tools" | "schema-control-direct" | "schema-tools-direct")) => Session::Tool(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(Path::new(target), Path::new(bundle))?,
+             mode == "schema-tools" || mode == "schema-tools-direct", mode == "schema-control-direct" || mode == "schema-tools-direct"),

@@ -60,8 +60,8 @@ def subset(data, schedules):
     return {"x": data["x"][mask], "gold": data["gold"][mask], "schedules": sizes}
 
 
-def cost_table(timing):
-    stats = archived(timing, TIMING)["panels"]["native-tool"]["arms"]["control"][
+def cost_table(timing, arm="control"):
+    stats = archived(timing, TIMING)["panels"]["native-tool"]["arms"][arm][
         "counts_by_launch"
     ]
     total = {k: sum(v) for k, v in stats.items()}
