@@ -58,6 +58,8 @@ class RankedReadout:
         self.basis = basis.to(device=weight.device).contiguous()
         self.coarse = (weight @ self.basis).contiguous()
         self.weight = weight
+        if _USE_GATHERED_PROJECTION:
+            print("TENDEM_GATHERED_PROJECTION_ACTIVE", flush=True)
 
     @classmethod
     def from_checkpoint(cls, head, path):

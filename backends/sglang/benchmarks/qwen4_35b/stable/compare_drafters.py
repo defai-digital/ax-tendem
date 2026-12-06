@@ -16,6 +16,11 @@ from bounded.crossover import measure
 
 def check_draft_load(log, *, lane, quantized):
     header = log.read_text()
+    gathered = (
+        lane == "ranked" and os.environ.get("AX_TENDEM_CUDA_GATHERED_PROJECTION") == "1"
+    )
+    if ("TENDEM_GATHERED_PROJECTION_ACTIVE" in header) != gathered:
+        raise RuntimeError(f"unexpected gathered projection activation in {lane}")
     expected = quantized and lane == "ranked"
     loads = [
         line.split("type=DFlash2DraftModel,", 1)[1]

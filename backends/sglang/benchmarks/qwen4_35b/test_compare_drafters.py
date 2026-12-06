@@ -102,6 +102,29 @@ class TestStandaloneDrafts(unittest.TestCase):
                             ),
                         )
 
+    def test_gathered_projection_activation_must_match_requested_lane(self):
+        marker = "TENDEM_GATHERED_PROJECTION_ACTIVE"
+        load = "Load weight end. type=DFlash2DraftModel, avail mem=70 GB."
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "server.log"
+            for switch in ("0", "1"):
+                for lane in ("stock", "ranked"):
+                    for active in (True, False):
+                        with (
+                            self.subTest(switch=switch, lane=lane, active=active),
+                            patch.dict(
+                                os.environ, AX_TENDEM_CUDA_GATHERED_PROJECTION=switch
+                            ),
+                        ):
+                            log.write_text(load + ("\n" + marker if active else ""))
+                            if active == (switch == "1" and lane == "ranked"):
+                                runner.check_draft_load(log, lane=lane, quantized=False)
+                            else:
+                                with self.assertRaisesRegex(RuntimeError, "projection"):
+                                    runner.check_draft_load(
+                                        log, lane=lane, quantized=False
+                                    )
+
     def test_quantization_must_match_each_lane_before_timing(self):
         live = "TENDEM_DRAFT_QUANT live: DFlash2DraftModel.supports_quantization=True"
         mlp = "TENDEM_QUANT_MLP 5 ModelOptNvFp4A16LinearMethod"
