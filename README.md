@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.45 speeds up the independent Qwen4 tool drafter when it has no candidate.** On one M2 Ultra, direct target steps in those rounds raised throughput from 45.44 to 45.94 tokens/s on 32 tool requests (+1.09%, paired 95% interval +0.29% to +1.95%). On 16 new requests with 1,024–1,364 input tokens, the original independent schedule reached 37.43 tokens/s, direct decoding 36.72 and Qwen native MTP 38.34. All five routes reproduced the direct output on this longer panel. [Measurements, task quality and CLI instructions](backends/mlx/benchmarks/qwen4-35b/suffix-tool-context.md)
+
 **v0.3.44 measures two-token chains from the independent Qwen4 drafter.** The two-token chain delivered 45.85 tokens/s on 32 Qwen4 tool requests on one M2 Ultra. It used 1,605 verification rounds per pass, compared with 1,742 for the same table limited to one child. The paired throughput change was +0.42% (-0.20% to +1.05%) versus that single-child control and -2.27% (-3.16% to -1.38%) versus Qwen native MTP. [Measurements and reproduction](backends/mlx/benchmarks/qwen4-35b/native-tool-chain-results.md)
 
 **v0.3.43 adds an experimental SGLang worker for the independent Qwen4 drafter.** In CPU replay of 32 tool requests, the learned table reduced stock NGRAM verification rounds from 1,782 to 1,701 (4.55%). Across two mixed CUDA trace panels the change was close to zero. CUDA serving speed remains unmeasured. [Results and reproduction](backends/sglang/benchmarks/qwen4_35b/native-suffix.md)

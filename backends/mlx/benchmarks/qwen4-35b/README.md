@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+The independent tool drafter now takes a direct target step when it has no candidate. A separate five-route comparison covers 16 fresh requests with larger tool catalogs. [Results and reproduction](suffix-tool-context.md)
+
 A request-specific tool candidate source is available in the buffered inference CLI. [Measured coverage and serving results](native-tool-candidate-results.md)
 
 The 128-token confirmation compares the independent table with native MTP and DFlash2 on 32 fresh requests. [Measured results](native-tool-replication-results.md)
