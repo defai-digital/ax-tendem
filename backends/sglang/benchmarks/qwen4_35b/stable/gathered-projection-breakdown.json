@@ -1,0 +1,329 @@
+{
+  "request_sha256": {
+    "ranked-0-combined.json": "83f040d808dcd1a59b5dabdff630108cefa0cbe14ed018ab2a56a301aa1e04b3",
+    "ranked-3-combined.json": "3c1694d0b700a4085529ccd0a814461511938ea7213a7d16af4b6585a8bc60df",
+    "stock-1-combined.json": "bab480414c04c28c524ba82035718bc666c7595325c865a67d63027c78d4de6d",
+    "stock-2-combined.json": "5c7e5dad379e0cdf746b42bf6cf2ace44961b1994858183b51b2899906d4b256"
+  },
+  "panels": {
+    "ranked-head-holdout": {
+      "natural": {
+        "all": {
+          "paired_observations": 72,
+          "tokens_per_verification_ratio": 0.9907057881491649,
+          "http_ns_per_verification_ratio": 1.0242218130002652,
+          "throughput_ratio": 0.9672765953373703
+        },
+        "by_domain": {
+          "chat": {
+            "paired_observations": 12,
+            "tokens_per_verification_ratio": 1.0021412151067324,
+            "http_ns_per_verification_ratio": 1.0157043724773631,
+            "throughput_ratio": 0.9866465501792129
+          },
+          "coding": {
+            "paired_observations": 24,
+            "tokens_per_verification_ratio": 1.0183486238532111,
+            "http_ns_per_verification_ratio": 1.0653820207261284,
+            "throughput_ratio": 0.9558530217725459
+          },
+          "math": {
+            "paired_observations": 24,
+            "tokens_per_verification_ratio": 0.9791796972729547,
+            "http_ns_per_verification_ratio": 1.0371097996547096,
+            "throughput_ratio": 0.9441427490116843
+          },
+          "multilingual": {
+            "paired_observations": 12,
+            "tokens_per_verification_ratio": 0.9759073359073359,
+            "http_ns_per_verification_ratio": 0.9846720390078703,
+            "throughput_ratio": 0.991098860581676
+          }
+        },
+        "largest_http_increases": [
+          {
+            "domain": "multilingual",
+            "id": "7",
+            "mean_extra_http_ms": 95.640921,
+            "mean_extra_verifications": 8.0
+          },
+          {
+            "domain": "chat",
+            "id": "4",
+            "mean_extra_http_ms": 79.406773,
+            "mean_extra_verifications": 7.0
+          },
+          {
+            "domain": "math",
+            "id": "121",
+            "mean_extra_http_ms": 65.358811,
+            "mean_extra_verifications": 2.0
+          }
+        ],
+        "same_output_and_round_count": {
+          "paired_observations": 22,
+          "tokens_per_verification_ratio": 1.0,
+          "http_ns_per_verification_ratio": 1.0685710821768628,
+          "throughput_ratio": 0.9358291803693846
+        }
+      },
+      "fixed64": {
+        "all": {
+          "paired_observations": 72,
+          "tokens_per_verification_ratio": 0.9956521739130435,
+          "http_ns_per_verification_ratio": 1.0448990961442937,
+          "throughput_ratio": 0.9528692077417115
+        },
+        "by_domain": {
+          "chat": {
+            "paired_observations": 12,
+            "tokens_per_verification_ratio": 1.0,
+            "http_ns_per_verification_ratio": 1.032933684099978,
+            "throughput_ratio": 0.9681163615758412
+          },
+          "coding": {
+            "paired_observations": 24,
+            "tokens_per_verification_ratio": 0.8903225806451613,
+            "http_ns_per_verification_ratio": 1.0229655367609822,
+            "throughput_ratio": 0.8703348731221109
+          },
+          "math": {
+            "paired_observations": 24,
+            "tokens_per_verification_ratio": 0.9691358024691358,
+            "http_ns_per_verification_ratio": 1.053996612149418,
+            "throughput_ratio": 0.9194866390440999
+          },
+          "multilingual": {
+            "paired_observations": 12,
+            "tokens_per_verification_ratio": 1.0892018779342723,
+            "http_ns_per_verification_ratio": 1.0205949860395618,
+            "throughput_ratio": 1.0672224465465394
+          }
+        },
+        "largest_http_increases": [
+          {
+            "domain": "coding",
+            "id": "120",
+            "mean_extra_http_ms": 158.183184,
+            "mean_extra_verifications": 14.0
+          },
+          {
+            "domain": "math",
+            "id": "1293",
+            "mean_extra_http_ms": 73.0667915,
+            "mean_extra_verifications": 5.0
+          },
+          {
+            "domain": "chat",
+            "id": "1",
+            "mean_extra_http_ms": 56.113053,
+            "mean_extra_verifications": 3.0
+          }
+        ],
+        "same_output_and_round_count": {
+          "paired_observations": 32,
+          "tokens_per_verification_ratio": 1.0,
+          "http_ns_per_verification_ratio": 1.0856027453407238,
+          "throughput_ratio": 0.9211472652329589
+        },
+        "domain_routing": {
+          "confirmation_choices": {
+            "coding": "stock",
+            "math": "stock",
+            "chat": "stock",
+            "multilingual": "ranked"
+          },
+          "holdout_prompts": 36,
+          "holdout_throughput_gain_percent": 1.7833748981523456,
+          "holdout_hindsight_gain_percent": 2.678792714318412
+        }
+      }
+    },
+    "ranked-head-confirmation": {
+      "natural": {
+        "all": {
+          "paired_observations": 48,
+          "tokens_per_verification_ratio": 1.0744250025884128,
+          "http_ns_per_verification_ratio": 1.0605491542908083,
+          "throughput_ratio": 1.0130836446773495
+        },
+        "by_domain": {
+          "chat": {
+            "paired_observations": 8,
+            "tokens_per_verification_ratio": 1.0001525785779677,
+            "http_ns_per_verification_ratio": 1.0145875214417346,
+            "throughput_ratio": 0.9857725996439867
+          },
+          "coding": {
+            "paired_observations": 16,
+            "tokens_per_verification_ratio": 1.0458015267175573,
+            "http_ns_per_verification_ratio": 1.0862965496207295,
+            "throughput_ratio": 0.9627219446500952
+          },
+          "math": {
+            "paired_observations": 16,
+            "tokens_per_verification_ratio": 1.0352951635846372,
+            "http_ns_per_verification_ratio": 1.0380360337071142,
+            "throughput_ratio": 0.9973595616785206
+          },
+          "multilingual": {
+            "paired_observations": 8,
+            "tokens_per_verification_ratio": 1.1402714932126696,
+            "http_ns_per_verification_ratio": 1.081220761607996,
+            "throughput_ratio": 1.0546148702480087
+          }
+        },
+        "largest_http_increases": [
+          {
+            "domain": "coding",
+            "id": "67",
+            "mean_extra_http_ms": 46.725958,
+            "mean_extra_verifications": 0.0
+          },
+          {
+            "domain": "math",
+            "id": "625",
+            "mean_extra_http_ms": 45.0283845,
+            "mean_extra_verifications": 0.0
+          },
+          {
+            "domain": "chat",
+            "id": "0",
+            "mean_extra_http_ms": 33.097508,
+            "mean_extra_verifications": -1.0
+          }
+        ],
+        "same_output_and_round_count": {
+          "paired_observations": 14,
+          "tokens_per_verification_ratio": 1.0,
+          "http_ns_per_verification_ratio": 1.0361205543062495,
+          "throughput_ratio": 0.9651386567362957
+        }
+      },
+      "fixed64": {
+        "all": {
+          "paired_observations": 48,
+          "tokens_per_verification_ratio": 1.0334075723830736,
+          "http_ns_per_verification_ratio": 1.045840065489633,
+          "throughput_ratio": 0.9881124337106565
+        },
+        "by_domain": {
+          "chat": {
+            "paired_observations": 8,
+            "tokens_per_verification_ratio": 0.9553571428571429,
+            "http_ns_per_verification_ratio": 1.003036420684363,
+            "throughput_ratio": 0.95246505825313
+          },
+          "coding": {
+            "paired_observations": 16,
+            "tokens_per_verification_ratio": 1.04,
+            "http_ns_per_verification_ratio": 1.129972090324028,
+            "throughput_ratio": 0.9203767145273226
+          },
+          "math": {
+            "paired_observations": 16,
+            "tokens_per_verification_ratio": 0.9831932773109242,
+            "http_ns_per_verification_ratio": 1.0255123497584742,
+            "throughput_ratio": 0.9587337271389111
+          },
+          "multilingual": {
+            "paired_observations": 8,
+            "tokens_per_verification_ratio": 1.132867132867133,
+            "http_ns_per_verification_ratio": 1.0153035553406495,
+            "throughput_ratio": 1.1157915550557085
+          }
+        },
+        "largest_http_increases": [
+          {
+            "domain": "chat",
+            "id": "0",
+            "mean_extra_http_ms": 93.796396,
+            "mean_extra_verifications": 5.0
+          },
+          {
+            "domain": "math",
+            "id": "625",
+            "mean_extra_http_ms": 64.09904,
+            "mean_extra_verifications": 2.0
+          },
+          {
+            "domain": "coding",
+            "id": "67",
+            "mean_extra_http_ms": 49.111449,
+            "mean_extra_verifications": 0.0
+          }
+        ],
+        "same_output_and_round_count": {
+          "paired_observations": 24,
+          "tokens_per_verification_ratio": 1.0,
+          "http_ns_per_verification_ratio": 1.0678216408397532,
+          "throughput_ratio": 0.9364859839453927
+        }
+      }
+    }
+  },
+  "original_projection_host": {
+    "bf16-combined": {
+      "request_sha256": {
+        "ranked-0-combined.json": "0bbc7ea72595bbd2f16549bec72db679556276026ab66423e285a7e13d3c32e2",
+        "ranked-3-combined.json": "745078b424d4aa209b84c42308427981600a7bd1f9b6bbae8807495efc8e3be6",
+        "stock-1-combined.json": "d270168e46f603d751619a8e0af08563d839708bd0971e81236c2aba00e716ee",
+        "stock-2-combined.json": "d2c0952e793f326df381476f130ff3d4e52bcc1b9eb2defa6481b3aa2885565a"
+      },
+      "natural": {
+        "paired_observations": 72,
+        "tokens_per_verification_ratio": 0.9989495798319328,
+        "http_ns_per_verification_ratio": 0.9683518542310499,
+        "throughput_ratio": 1.0315977353347252
+      },
+      "fixed64": {
+        "paired_observations": 72,
+        "tokens_per_verification_ratio": 1.0,
+        "http_ns_per_verification_ratio": 0.9724560131189263,
+        "throughput_ratio": 1.0283241468092044
+      },
+      "fixed64_routing": {
+        "confirmation_choices": {
+          "coding": "ranked",
+          "math": "ranked",
+          "chat": "ranked",
+          "multilingual": "ranked"
+        },
+        "holdout_prompts": 36,
+        "holdout_throughput_gain_percent": 2.8324146809204143,
+        "holdout_hindsight_gain_percent": 3.3759629981505945
+      }
+    },
+    "nvfp4": {
+      "request_sha256": {
+        "ranked-0-combined.json": "2ed7d0daf57516a85371ab0d4a32ffb56a6d58b6dbe2f52205e51bf0a72013db",
+        "ranked-3-combined.json": "b29d6f8294b33192e0dceed6a17028f2754fbfaaebbfed0ebdfdf4bfd684cf5e",
+        "stock-1-combined.json": "80d63018bcec3e3d8ee7ca95299dfe59f61a195ad74f055f4b82d6ad1dd94760",
+        "stock-2-combined.json": "086aad6afa6b7ca14bd0f6cac7e1908a794641538c70cadd478fda1c3747cc4a"
+      },
+      "natural": {
+        "paired_observations": 72,
+        "tokens_per_verification_ratio": 0.9907057881491649,
+        "http_ns_per_verification_ratio": 0.9519592887176224,
+        "throughput_ratio": 1.0407018450166476
+      },
+      "fixed64": {
+        "paired_observations": 72,
+        "tokens_per_verification_ratio": 0.9956521739130435,
+        "http_ns_per_verification_ratio": 0.9583026081095579,
+        "throughput_ratio": 1.0389747095410342
+      },
+      "fixed64_routing": {
+        "confirmation_choices": {
+          "coding": "ranked",
+          "math": "ranked",
+          "chat": "ranked",
+          "multilingual": "ranked"
+        },
+        "holdout_prompts": 36,
+        "holdout_throughput_gain_percent": 3.8974709541034214,
+        "holdout_hindsight_gain_percent": 6.584221556683434
+      }
+    }
+  }
+}

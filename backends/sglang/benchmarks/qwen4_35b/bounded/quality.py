@@ -31,11 +31,13 @@ def launches(layout):
         }
     if layout == "direct":
         return direct
-    if layout == "nominees":
-        return {
-            f"ranked-{i}-{width}": (str(width),)
-            for i, width in enumerate((512, 1024, 1024, 512))
-        }
+    if layout in ("nominees", "projection"):
+        order = (
+            (512, 1024, 1024, 512)
+            if layout == "nominees"
+            else ("fused", "original", "original", "fused")
+        )
+        return {f"ranked-{i}-{width}": (str(width),) for i, width in enumerate(order)}
     if layout == "stable":
         return {
             **{
@@ -171,6 +173,7 @@ if __name__ == "__main__":
             "combined",
             "direct",
             "nominees",
+            "projection",
             "ple",
             "ple_int8",
             "moe_tiles",

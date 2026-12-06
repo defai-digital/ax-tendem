@@ -58,7 +58,8 @@ def generate(base, case, cap=None, *, ignore_eos=False):
     counters = {
         k: v
         for k, v in meta.items()
-        if k.startswith("spec_") or k in ("finish_reason", "completion_tokens")
+        if k.startswith("spec_")
+        or k in ("finish_reason", "completion_tokens", "e2e_latency")
     }
     return {
         "id": case["id"],

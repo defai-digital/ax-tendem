@@ -359,3 +359,118 @@ class NomineeWidthTests(unittest.TestCase):
                         for i, w in enumerate((512, 1024, 1024, 512))
                     ],
                 )
+
+                switches = []
+
+                def capture_projection(
+                    launch, label, cases, *, measurement, fp8_nomination
+                ):
+                    switches.append(
+                        (
+                            label,
+                            launch.parent,
+                            launch.fp8_nominees,
+                            launch.fp8_rank,
+                            launch.block_size,
+                            launch.ple_placement,
+                            fp8_nomination,
+                            os.environ["AX_TENDEM_CUDA_GATHERED_PROJECTION"],
+                            measurement.keywords["rep"],
+                            measurement.keywords["arm"],
+                        )
+                    )
+
+                run.side_effect = capture_projection
+                argv[argv.index(str(root / "out"))] = str(root / "projection")
+                argv.append("--compare-projection")
+                experiment.main()
+                self.assertEqual(
+                    switches,
+                    [
+                        (
+                            f"ranked-{i}-{arm}",
+                            quant,
+                            1024,
+                            512,
+                            8,
+                            "pinned",
+                            True,
+                            flag,
+                            i // 2,
+                            arm,
+                        )
+                        for i, (arm, flag) in enumerate(
+                            (
+                                ("fused", "1"),
+                                ("original", "0"),
+                                ("original", "0"),
+                                ("fused", "1"),
+                            )
+                        )
+                    ],
+                )
+
+
+class TestThroughputDiagnostics(unittest.TestCase):
+    def test_weighted_ratios_and_empty_matched_subset(self):
+        from stable.analyze_drafters import diagnose
+
+        def row(tokens, ns, rounds):
+            return {"token_ids": tokens, "ns": ns, "meta": {"spec_verify_ct": rounds}}
+
+        groups = {
+            ("math", "0"): {"ranked": [row([1], 20, 1)], "stock": [row([2], 10, 1)]},
+            ("math", "1"): {
+                "ranked": [row([1, 2, 3], 80, 3)],
+                "stock": [row([2, 3], 80, 4)],
+            },
+        }
+        report = diagnose(groups, "ranked", "stock")
+        self.assertIsNone(report["same_output_and_round_count"])
+        factors = report["all"]
+        self.assertAlmostEqual(factors["throughput_ratio"], (4 / 100) / (3 / 90))
+        self.assertAlmostEqual(
+            factors["throughput_ratio"],
+            factors["tokens_per_verification_ratio"]
+            / factors["http_ns_per_verification_ratio"],
+        )
+
+    def test_server_timing_requires_both_arms_and_stays_separate_from_http(self):
+        from stable.analyze_drafters import throughput_factors
+
+        a = {
+            "token_ids": [1],
+            "ns": 20,
+            "meta": {"spec_verify_ct": 1, "e2e_latency": 1e-8},
+        }
+        b = {"token_ids": [1], "ns": 10, "meta": {"spec_verify_ct": 1}}
+        key = "server_elapsed_per_verification_ratio"
+        self.assertNotIn(key, throughput_factors([(a, b)]))
+        b["meta"]["e2e_latency"] = 1e-8
+        factors = throughput_factors([(a, b)])
+        self.assertEqual(factors[key], 1)
+        self.assertEqual(factors["http_ns_per_verification_ratio"], 2)
+        b["meta"]["e2e_latency"] = float("nan")
+        with self.assertRaisesRegex(ValueError, "server request latency"):
+            throughput_factors([(a, b)])
+
+    def test_routing_chooses_from_confirmation_and_uses_one_arm_for_both_repeats(self):
+        from stable.analyze_drafters import fixed_length_routing
+
+        def arms(ranked, stock):
+            return {
+                "ranked": [{"ns": x} for x in ranked],
+                "stock": [{"ns": x} for x in stock],
+            }
+
+        fit = {("chat", "0"): arms([1, 1], [2, 2]), ("math", "0"): arms([2, 2], [2, 2])}
+        holdout = {
+            ("chat", "1"): arms([5, 1], [1, 2]),
+            ("new", "0"): arms([1, 1], [2, 2]),
+        }
+        report = fixed_length_routing(fit, holdout, "ranked", "stock")
+        self.assertEqual(
+            report["confirmation_choices"], {"chat": "ranked", "math": "stock"}
+        )
+        self.assertAlmostEqual(report["holdout_throughput_gain_percent"], -30)
+        self.assertAlmostEqual(report["holdout_hindsight_gain_percent"], 40)

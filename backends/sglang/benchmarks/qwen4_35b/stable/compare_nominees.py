@@ -1,4 +1,4 @@
-"""Cross 512 and 1024 nominees on the same W4A16 drafter, FP8 readout and stable target."""
+"""Compare nomination width or the projection kernel on a fixed W4A16 + FP8 drafter."""
 
 import argparse
 import json
@@ -18,11 +18,12 @@ from stable.compare_drafters import (
 ORDER = (512, 1024, 1024, 512)
 
 
-def measure_width(base, cases, control, log, *, rep, width):
+def measure_width(base, cases, control, log, *, rep, width, arm=None):
     check_draft_load(log, lane="ranked", quantized=True)
     panel.check_fp8_readout(log.read_text(), (512, width))
     return [
-        dict(row, arm=str(width)) for row in measure(base, cases, control, log, rep)
+        dict(row, arm=str(width if arm is None else arm))
+        for row in measure(base, cases, control, log, rep)
     ]
 
 
@@ -32,7 +33,15 @@ def main():
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--plans", type=Path, nargs=2, required=True)
     parser.add_argument("--port", type=int, default=31465)
+    parser.add_argument(
+        "--compare-projection",
+        action="store_true",
+        help="cross fused and original BF16 projection at 1,024 nominees",
+    )
     args = parser.parse_args()
+    if args.compare_projection:
+        args.block_size = 8
+        args.ple_placement = "pinned"
     panel.validate_artifacts(args)
     check_quantized_artifacts(args.quantized)
     evidence = json.loads(
@@ -64,16 +73,29 @@ def main():
         TENDEM_DRAFT_QUANT="1",
         TENDEM_DRAFT_CHECK_QWEN35="1",
     )
-    for rep, width in enumerate(ORDER):
+    order = (
+        ("fused", "original", "original", "fused") if args.compare_projection else ORDER
+    )
+    for rep, arm in enumerate(order):
+        width = 1024 if args.compare_projection else arm
+        if args.compare_projection:
+            os.environ["AX_TENDEM_CUDA_GATHERED_PROJECTION"] = (
+                "1" if arm == "fused" else "0"
+            )
         launch = argparse.Namespace(**vars(args))
         launch.parent = args.quantized
         launch.fp8_rank = 512
         launch.fp8_nominees = width
         panel.run(
             launch,
-            f"ranked-{rep}-{width}",
+            f"ranked-{rep}-{arm}",
             cases,
-            measurement=partial(measure_width, rep=rep, width=width),
+            measurement=partial(
+                measure_width,
+                rep=rep // 2 if args.compare_projection else rep,
+                width=width,
+                arm=arm,
+            ),
             fp8_nomination=True,
         )
 

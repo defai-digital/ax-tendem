@@ -1239,3 +1239,53 @@ their respective previously recorded routes on another host.
 The comparison measures the complete candidate against public. Isolating
 the fused projection's incremental time would require switching just that
 kernel on the same host. Keep it opt-in. [Timings, task scores and hashes](gathered-projection-serving.json) · [Raw requests for BF16 and NVFP4](https://github.com/defai-digital/ax-tendem/releases/download/v0.3.62/qwen4-serving-v0.3.62.tar.gz)
+
+### Diagnosing the NVFP4 holdout
+
+Replaying the four v0.3.62 request receipts gives the following changes for
+Tendem relative to public DFlash2. Each column uses summed token counts,
+wall time and verification counts across the same two passes.
+
+| 36-request holdout | Output tokens per verification | HTTP elapsed per verification | Throughput |
+| --- | ---: | ---: | ---: |
+| Natural stopping | −0.93% | +2.42% | −3.27% |
+| Fixed 64 tokens | −0.43% | +4.49% | −4.71% |
+
+HTTP elapsed includes prefill, drafting, target execution and host overhead.
+On the 11/36 natural-stop requests with identical output IDs and round counts
+in both passes, elapsed per verification was 6.86% higher. This subset is
+selected using the observed outputs. It does not identify a kernel cost.
+
+At fixed 64, coding lost 12.97% throughput and math lost 8.05%. Coding
+request 120 took 158 ms longer and needed 14 more verifications per pass.
+Multilingual requests gained 6.72% at fixed 64 but lost 0.89% at natural
+stopping. A rule fitted on fixed-64 confirmation timings chose Tendem for
+multilingual and public for the other domains. Replaying that rule on the
+36 disjoint holdout inputs gained 1.78% over always using public. Even
+choosing the faster arm separately for each holdout prompt with hindsight
+gained only 2.68% at fixed 64, using both launches together. This calculation
+assumes free routing between the two measured arms on this panel.
+[Domain and request diagnostics](gathered-projection-breakdown.json)
+
+On the earlier host using the original projection, the NVFP4 holdout had
+the same yield loss (−0.93%), but HTTP elapsed per verification fell 4.80%
+and throughput rose 4.07%. The difference between the two measured speedups
+therefore lies in elapsed time. The host and projection changed together.
+On that earlier host with the BF16 target, the same W4A16/FP8 draft had
+nearly unchanged yield (−0.11%), 3.16% lower elapsed per verification
+and 3.16% higher throughput.
+
+Reproduce the analysis with `stable/analyze_drafters.py DIRECTORY CONFIRMATION
+HOLDOUT --variant combined --breakdown`. To isolate the kernel, run
+`stable/compare_nominees.py --compare-projection` with the NVFP4 target,
+public parent, quantized drafter, basis, both frozen plans and a fresh output
+directory. All four servers use pinned PLE, width eight, the same W4A16
+drafter, FP8 rank 512 and 1,024 nominees per slot. The projection order is
+fused, original, original, fused. Adjacent launches share request and stop-mode
+order. The second pair uses a different ordering. Each server warms up before
+timing. New receipts retain SGLang’s server-reported request latency alongside
+the client timer. Historical receipts have only the client timer. Analyze with
+`--variant projection --breakdown` and grade the
+responses with `bounded/quality.py --layout projection`. Check all paired
+IDs and verify counts, task scores, and both natural-stop paired intervals
+before drawing a conclusion about the fused projection.
