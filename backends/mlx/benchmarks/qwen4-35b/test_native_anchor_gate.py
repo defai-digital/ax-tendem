@@ -119,3 +119,31 @@ class NativeAnchorTests(unittest.TestCase):
             with patch("native_anchor_live.measure_and_check", side_effect=complete):
                 live_run(*([None] * 8), valid)
             self.assertEqual((valid / "summary.json").read_text(), "{}")
+
+
+    def test_first_complete_publisher_wins_and_failed_serialization_can_retry(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        from native_anchor_gate import publish_report
+
+        with TemporaryDirectory() as root:
+            output = Path(root) / "screen.json"
+            with self.assertRaises(ValueError):
+                publish_report(output, {"cost": float("nan")})
+            self.assertFalse(output.exists())
+            barrier = Barrier(2)
+
+            def publish(i):
+                barrier.wait()
+                try:
+                    publish_report(output, {"winner": i})
+                    return i
+                except FileExistsError:
+                    return None
+
+            with ThreadPoolExecutor(2) as pool:
+                wins = [i for i in pool.map(publish, (0, 1)) if i is not None]
+            self.assertEqual(len(wins), 1)
+            self.assertEqual(output.read_text(), '{\n  "winner": %d\n}\n' % wins[0])
+            self.assertEqual(list(output.parent.iterdir()), [output])

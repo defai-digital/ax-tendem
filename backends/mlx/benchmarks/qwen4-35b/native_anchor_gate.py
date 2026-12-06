@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from fractions import Fraction
 from pathlib import Path
 from statistics import mean
+from tempfile import TemporaryDirectory
 from typing import NamedTuple
 
 import torch
@@ -185,6 +186,13 @@ def evaluate(rows, table, policy, allowed, costs):
     return counts
 
 
+def publish_report(output, report):
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        staged = Path(tmp) / "screen.json"
+        write(staged, report)
+        output.hardlink_to(staged)
+
+
 def run(model, fit, capture, target, source, timing, output):
     if output.exists():
         raise FileExistsError(output)
@@ -253,7 +261,7 @@ def run(model, fit, capture, target, source, timing, output):
         for s in ("test", "confirmation")
         for seed in encoders
     )
-    write(
+    publish_report(
         output,
         {
             "costs_ms": costs,
