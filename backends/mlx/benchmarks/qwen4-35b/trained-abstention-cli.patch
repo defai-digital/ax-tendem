@@ -1,0 +1,22 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -292,6 +292,19 @@
+                 stats.draft_us += t.elapsed().as_micros() as u64;
+                 stats.proposed += usize::from(draft.is_some());
+             }
++            if draft.is_none() && self._trained_snapshot.is_some() {
++                let started = Instant::now();
++                output = qwen4_exp::forward_with_rows(
++                    &self.target, &[anchor], &output.state, 0,
++                    ProjectionBatchPolicy::Shared, LogitRows::Last,
++                )?;
++                let logits = astype(&output.logits, MlxDtype::Float32, None);
++                try_eval(&[&logits]).map_err(|e| e.to_string())?;
++                anchor = greedy_id(logits.data_f32())?;
++                stats.verify_us += started.elapsed().as_micros() as u64;
++                stats.rounds += 1;
++                continue;
++            }
+             let step = verify_one(
+                 &self.target,
+                 &output.state,

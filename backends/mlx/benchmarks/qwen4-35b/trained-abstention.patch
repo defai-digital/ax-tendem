@@ -1,0 +1,21 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -611,6 +611,18 @@
+             anchor = next;
+             continue;
+         }
++        if draft.is_none() && matches!(&fallback, Some(CopyFallback::Gated(_, _))) {
++            // No candidate is pending. Advance the same request state as direct decoding.
++            output = qwen4_exp::forward_with_rows(
++                target, &[anchor], &output.state, 0, ProjectionBatchPolicy::Shared, LogitRows::Last,
++            )?;
++            let logits = astype(&output.logits, MlxDtype::Float32, None);
++            try_eval(&[&logits])?;
++            anchor = greedy_id(logits.data_f32())?;
++            stats.verify_us += verify.elapsed().as_micros() as u64;
++            stats.rounds += 1;
++            continue;
++        }
+         let step = crate::model::qwen4_exp_mtp::verify_one(target, &output.state, 0,
+             anchor, draft.unwrap_or(0), if draft.is_some() { remaining } else { 1 }, &end)?;
+         let verify_us = verify.elapsed().as_micros() as u64;
