@@ -65,3 +65,14 @@ FIRST points to precedence/suffix-first.json from the v0.3.41 release. [Per-requ
 The default CLI was exercised on eight buffered requests including malformed-model direct fallback. The text-context build reproduced direct on the 1,364-token prompt with both suffix routes, accepted exactly 2,048 total tokens and rejected 2,049. To run the upstream Rust unit tests in a freshly prepared checkout, install the pinned DFlash2 config fixture as in the [buffered readout test instructions](compact-buffered-tail.md), then run `cargo test --locked -p ax-engine-mlx --features qwen4-context-probe --lib qwen4_moe`.
 
 Measurement archive SHA-256 `87fce68cd79a91ee2424179c51eb81ffbcf312065ca4b1a50341be25c0d981b4`.
+
+## Follow-up on the output cap
+
+All nine responses that reached 128 tokens failed the tool-block parser. We resumed those nine direct responses on the same target with up to 124 additional tokens, rechecking the four tokens preceding each boundary. All nine overlaps matched. The seven naturally stopped responses kept their original grades. Across all 16 requests, tool-block matches rose from six to nine, wrong calls from one to five, and invalid responses fell from nine to two. Strict success stayed at one. One response reached the new effective cap of 252 tokens. This continuation diagnostic uses a second prefill and measures task structure only. It does not establish continuous-generation latency or exact equivalence beyond the overlapping tokens.
+
+Run the diagnostic with the v0.3.44 research executable and the extracted larger-catalog directory from v0.3.45. It writes per-request continuation IDs, overlap checks and both grades.
+
+```sh
+python "$B/native_tool_budget_audit.py" --engine "$V044_RUNTIME" --target "$TARGET" \
+  --study suffix-tool-context/larger-catalog --source "$TOOLACE" --output budget-audit.json
+```
