@@ -39,3 +39,12 @@ python "$B/native_folded_cost.py" --engine "$RUNTIME" --target "$TARGET" --sourc
 ```
 
 The [v0.3.48 checkpoints and raw measurements](https://github.com/defai-digital/ax-tendem/releases/download/v0.3.48/qwen4-35b-native-tool-ranking.tar.gz) contain 4,332,286 bytes. SHA-256 is `42da860c0a35036295346fee32a0f975f7ddbcf5bc90f23af46adc029ea3d693`. The archive includes both trained bundles, the four-panel replay and both measured passes.
+
+## Post-release host-resident readout
+
+On the same M2 Ultra, NumPy linked to Apple Accelerate evaluated the downloaded seed-7351 checkpoint at all 365 validation positions where the cheap policy abstained. Inputs were already in host memory. The timer includes both feature normalizations, both matrix products, rounding coordinates and scores to BF16, and the top-two margin decision. Mean times were 0.056 and 0.055 ms in opposite request orders. All 730 decisions matched the measured MLX calls, including abstentions. Synchronizing the live hidden state, obtaining the verified token embedding and any effect on subsequent target work are outside this timing. An integrated measurement is needed to decide whether to change dispatch.
+
+```sh
+VECLIB_MAXIMUM_THREADS=1 python "$B/native_host_readout.py" --capture "$CAPTURE" \
+  --release native-tool-ranking
+```
