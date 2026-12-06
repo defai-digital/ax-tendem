@@ -1,0 +1,88 @@
+"""Locate first rejections and bound teacher mass in the deployed draft shortlist."""
+
+import argparse
+import json
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import panel
+from stable.fusion_replay import load_requests
+
+
+def support_counts(pool, reached, proposed, gold, teacher_ids, teacher_logp):
+    """Count only positions reached before or at the first verified mismatch."""
+    rows, slots, _ = pool.shape
+    local_hit = pool.eq(gold[:, :, None]).any(-1)
+    any_hit = pool.reshape(rows, 1, -1).eq(gold[:, :, None]).any(-1)
+    adjacent_hit = torch.zeros_like(reached)
+    adjacent_hit[:, 1:] |= pool[:, :-1].eq(gold[:, 1:, None]).any(-1)
+    adjacent_hit[:, :-1] |= pool[:, 1:].eq(gold[:, :-1, None]).any(-1)
+    miss = reached & proposed.ne(gold)
+    if (miss.sum(1) > 1).any() or slots != 7:
+        raise ValueError("expected the reached prefix of a seven-proposal round")
+    # An unknown shortlist ID has probability at most the teacher's kth entry.
+    overlap = teacher_ids[:, :, :, None].eq(pool[:, :, None, :]).any(-1)
+    prob = teacher_logp.double().exp()
+    lower = (prob[:, :, :-1] * overlap).sum(-1)
+    unseen_ids = pool.shape[-1] - overlap.sum(-1)
+    upper = lower + torch.minimum(unseen_ids * prob[:, :, -2], prob[:, :, -1])
+    return Counter(
+        rounds=rows,
+        reached=int(reached.sum()),
+        accepted=int((reached & ~miss).sum()),
+        first_rejections=int(miss.sum()),
+        inside_own_pool=int((miss & local_hit).sum()),
+        only_in_other_pool=int((miss & ~local_hit & any_hit).sum()),
+        in_neighbor_but_not_own=int((miss & ~local_hit & adjacent_hit).sum()),
+        outside_all_pools=int((miss & ~any_hit).sum()),
+        rejected_pool_mass_lower_sum=float(lower[miss].sum()),
+        rejected_pool_mass_upper_sum=float(upper[miss].sum()),
+    )
+
+
+def analyze(directory, calibration):
+    provenance = json.loads((directory / "provenance.json").read_bytes())
+    if provenance.get("teacher_top_k") != 32:
+        raise ValueError("expected a deployed top-32 soft-teacher capture")
+    plan = json.loads(calibration.read_bytes())
+    requests = json.loads((directory / "ranked.json").read_bytes())
+    ordered = defaultdict(list)
+    for row in requests:
+        _, split, number = row["rid"].split("-")
+        ordered[split].append(plan[split][int(number)]["domain"])
+    results = {}
+    for split, samples in load_requests(directory, calibration).items():
+        groups = defaultdict(Counter)
+        for domain, sample in zip(ordered[split], samples, strict=True):
+            _, _, _, pool, reached, _, proposed, ids, logp, gold, _ = sample
+            counts = support_counts(pool, reached, proposed, gold, ids, logp)
+            groups[domain].update(counts)
+            groups["all"].update(counts)
+        for counts in groups.values():
+            for key in ("lower", "upper"):
+                mass = counts.pop(f"rejected_pool_mass_{key}_sum")
+                counts[f"mean_rejected_pool_mass_{key}"] = (
+                    mass / counts["first_rejections"]
+                    if counts["first_rejections"]
+                    else None
+                )
+        results[split] = groups
+    return {
+        "target": provenance["target"],
+        "request_capture_sha256": panel.digest(directory / "ranked.json"),
+        "calibration_sha256": provenance["calibration"],
+        "splits": results,
+    }
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--capture", type=Path, required=True)
+    p.add_argument("--calibration", type=Path, required=True)
+    args = p.parse_args()
+    torch.set_num_threads(4)
+    print(json.dumps(analyze(args.capture, args.calibration), indent=2))

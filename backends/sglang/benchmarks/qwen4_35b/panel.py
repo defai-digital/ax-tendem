@@ -188,6 +188,8 @@ def run(
         "--skip-tokenizer-init",
     ]
     placement = getattr(args, "ple_placement", None)
+    if getattr(args, "expert_routes", False):
+        cmd.append("--enable-return-routed-experts")
     if placement is not None:
         flags = {
             "pinned": "--ple-offload-embedding",

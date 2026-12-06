@@ -962,3 +962,34 @@ tasks. This sample is too small to establish task-quality equivalence.
 The 15% matched-target serving goal remains open for both target regimes.
 [Timings, repeatability and capture hashes](ple-row-int8-serving.json) ·
 [Task grades](ple-row-int8-grades.json)
+
+### Locating first rejections in the mixed-domain teacher capture
+
+`proposal_support.py --capture CAPTURE --calibration CALIBRATION` reconstructs
+the consumed draft prefixes and counts the first rejection in each round
+that reached a mismatch before the output cap. It checks whether the target
+token was in the deployed slot's 16 nominees, only in another position's
+nominees, or absent from all seven positions. The teacher distribution also
+bounds the probability assigned to the local shortlist. The lower bound sums
+known probabilities in the teacher's top 32. Missing entries can contribute
+at most the smaller of the remaining mass and their count times the 32nd
+probability. Candidate coverage measures whether selection was possible on
+the recorded prefix. A changed selection requires a new live rollout.
+
+### Measuring expert use during target verification
+
+Apply `verify-expert-routes.patch` on top of `verify-stage-clock.patch` on
+the pinned SGLang worker. Run `verify_stage_clock.py --expert-routes` with
+the same other arguments and checkpoint as its original stage-clock control.
+Each of two width-eight launches records the eight routed expert IDs for
+every input row in each of the 40 target layers. Both passes score the same
+eight requests. The second reverses their order. Shared experts are excluded.
+
+`analyze_expert_routes.py DIRECTORY --controls CLOCK_DIRECTORY` reconstructs
+the responses and requires the same proposals, accepted lengths and bonus
+tokens as the respective original width-eight launches. It counts distinct
+expert IDs separately per layer across the first four, all eight, and the
+accepted prefix plus its anchor. A row can add computation while reusing
+weights already selected by another row. These counts describe the work
+submitted to the verifier. Measuring DRAM traffic or predicting the speed
+of a different verifier requires separate hardware measurements.

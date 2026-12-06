@@ -1,0 +1,33 @@
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -3632,6 +3632,13 @@
+             if not (_is_npu or get_parallel().attn_dp_enabled):
+                 verify_forward_batch.mark_forward_metadata_ready()
+             if clocks is not None:
++                from sglang.srt.state_capturer.routed_experts import get_global_experts_capturer
++
++                capture = get_global_experts_capturer()
++                if capture is None or bs != 1 or int(self.block_size) != 8:
++                    raise ValueError("expert trace needs the TP1 width-eight target capturer")
++                route_buffer = capture.device_cache.buffer[:8, :, : capture.topk_size]
++                route_buffer.fill_(-1)
+                 clocks[3].record()
+             target_out = self.target_worker.forward_batch_generation(
+                 batch=None,
+@@ -3831,6 +3838,16 @@
+                 "bonus": int(bonus[0]),
+                 "ms": [a.elapsed_time(b) for a, b in zip(clocks, clocks[1:])],
+             }
++            import base64
++
++            # Each row must have replaced its pre-forward sentinel in this graph replay.
++            raw = route_buffer.cpu()
++            if (raw.shape != (8, 40, 8) or int(raw.min()) < 0 or int(raw.max()) >= 256
++                    or raw.sort(-1).values.diff(dim=-1).eq(0).any()):
++                raise ValueError("incomplete Qwen4-35B target expert IDs")
++            event["routed_experts_u8"] = base64.b64encode(
++                raw.to(torch.uint8).contiguous().numpy().tobytes()
++            ).decode("ascii")
+             print("AX_VERIFY_CLOCK " + json.dumps(event), flush=True)
+         return GenerationBatchResult(
+             logits_output=logits_output,

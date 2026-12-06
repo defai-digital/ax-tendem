@@ -13,6 +13,27 @@ can_replay = all(
 
 @unittest.skipUnless(can_replay, "requires AX Quant and pinned SpecForge")
 class TestFusionReplay(unittest.TestCase):
+    def test_proposal_support_counts_reached_positions_and_bounds_unknown_mass(self):
+        import torch
+        from stable.proposal_support import support_counts
+
+        # Only position two was rejected. Its correct token was proposed one
+        # position later. The two unknown nominees can each hold at most 0.1.
+        pool = torch.tensor([[[1, 2], [3, 4], [5, 6], [7, 8], [1, 2], [1, 2], [1, 2]]])
+        reached = torch.tensor([[True, True, False, False, False, False, False]])
+        proposed = pool[:, :, 0]
+        gold = torch.tensor([[1, 5, 7, 1, 1, 1, 1]])
+        ids = torch.tensor([[[5, 9]]]).expand(1, 7, 2)
+        logp = torch.tensor([[[0.6, 0.1, 0.3]]]).log().expand(1, 7, 3)
+        counts = support_counts(pool, reached, proposed, gold, ids, logp)
+        self.assertEqual(counts["accepted"], 1)
+        self.assertEqual(counts["first_rejections"], 1)
+        self.assertEqual(counts["outside_all_pools"], 0)
+        self.assertEqual(counts["only_in_other_pool"], 1)
+        self.assertEqual(counts["in_neighbor_but_not_own"], 1)
+        self.assertEqual(counts["rejected_pool_mass_lower_sum"], 0)
+        self.assertAlmostEqual(counts["rejected_pool_mass_upper_sum"], 0.2)
+
     def test_branch_sampling_matches_budget_and_excludes_unavailable_rows(self):
         import torch
         from stable.fusion_replay import branch_mask

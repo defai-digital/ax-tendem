@@ -59,6 +59,11 @@ def main():
         p.add_argument("--" + k, type=Path, required=True)
     p.add_argument("--quantized", type=Path)
     p.add_argument("--bf16-target", action="store_true")
+    p.add_argument(
+        "--expert-routes",
+        action="store_true",
+        help="trace routed experts on the physical width-eight path",
+    )
     p.add_argument("--port", type=int, default=31465)
     a = p.parse_args()
     panel.validate_artifacts(a)
@@ -95,14 +100,17 @@ def main():
         TENDEM_DRAFT_QUANT=str(int(bool(a.quantized))),
         TENDEM_DRAFT_CHECK_QWEN35=str(int(bool(a.quantized))),
     )
-    for i, width in enumerate((4, 8, 8, 4)):
+    widths = (8, 8) if a.expert_routes else (4, 8, 8, 4)
+    for i, width in enumerate(widths):
         a.block_size = width
         panel.run(
             a,
             f"ranked-{i}-w{width}",
             cases,
             fp8_nomination=bool(a.quantized),
-            measurement=partial(collect, quantized=bool(a.quantized), reverse=i >= 2),
+            measurement=partial(
+                collect, quantized=bool(a.quantized), reverse=i >= len(widths) // 2
+            ),
         )
 
 

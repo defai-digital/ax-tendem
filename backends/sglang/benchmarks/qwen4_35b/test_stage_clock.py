@@ -4,6 +4,17 @@ from stable.analyze_stage_clock import reconcile
 
 
 class TestStageClock(unittest.TestCase):
+    def test_experts_are_deduplicated_within_each_layer_across_rows(self):
+        import numpy as np
+        from stable.analyze_expert_routes import prefix_expert_counts
+
+        ids = np.broadcast_to(np.arange(8, dtype=np.uint8), (8, 40, 8)).copy()
+        ids[4:, 7, :] += 8
+        self.assertEqual(prefix_expert_counts(ids), [320] * 4 + [328] * 4)
+        ids[1, 0, 1] = ids[1, 0, 0]
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            prefix_expert_counts(ids)
+
     def test_match_key_includes_prefix_and_first_four_target_inputs(self):
         output = list(range(64))
 
