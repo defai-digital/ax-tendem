@@ -108,6 +108,21 @@ class ToolStructureTest(unittest.TestCase):
             "different_calls",
         )
 
+    def test_union_tool_parameter_has_typed_or_ambiguous_result(self):
+        spec = {"type": ["string", "integer"], "enum": ["40s", 40]}
+        schema = {"f": {"type": "object", "properties": {"age": spec}}}
+
+        def grade(gold, wire):
+            xml = f"<tool_call><function=f><parameter=age>{wire}</parameter></function></tool_call>"
+            return status(f"[f(age={gold})]", xml, schema, "native")
+
+        self.assertEqual(grade('"40s"', "40s"), "match")
+        self.assertEqual(grade("40", "40"), "match")
+        self.assertEqual(grade("40", "false"), "invalid_response")
+        self.assertEqual(grade("true", "true"), "unsupported_reference")
+        del spec["enum"]
+        self.assertEqual(grade("40", "40"), "ambiguous_response")
+
     def test_nested_duplicates(self):
         schemas = {
             "f": {

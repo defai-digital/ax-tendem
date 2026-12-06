@@ -111,7 +111,14 @@ TYPES = {
 
 def check_value(value, spec):
     kind = spec.get("type")
-    if type(value) not in TYPES.get(kind, ()):
+    if isinstance(kind, list):
+        kinds = [
+            t for t in kind if isinstance(t, str) and type(value) in TYPES.get(t, ())
+        ]
+        if not kinds:
+            raise ValueError("no declared type matches the argument")
+        kind = kinds[0]
+    if not isinstance(kind, str) or type(value) not in TYPES.get(kind, ()):
         raise ValueError("unexpected argument type")
     if "enum" in spec and not any(typed(value) == typed(x) for x in spec["enum"]):
         raise ValueError("unexpected enum value")
@@ -128,12 +135,37 @@ def check_value(value, spec):
             check_value(v, props[key])
 
 
+class AmbiguousNativeValue(ValueError):
+    """Multiple allowed types have the same Qwen wire representation."""
+
+
 def native_value(raw, spec):
     if NATIVE_TAG.search(raw):
         raise ValueError("unexpected nested tool tag")
     if len(raw) >= 2 and raw.startswith("\n") and raw.endswith("\n"):
         raw = raw[1:-1]
     kind = spec.get("type")
+    if isinstance(kind, list) and "string" in kind:
+        candidates = [raw]
+        try:
+            parsed = JSON.decode(raw.strip())
+        except ValueError:
+            pass
+        else:
+            if not isinstance(parsed, str):
+                candidates.append(parsed)
+        valid = []
+        for candidate in candidates:
+            try:
+                check_value(candidate, spec)
+            except ValueError:
+                continue
+            valid.append(candidate)
+        if not valid:
+            raise ValueError("invalid native union argument")
+        if len(valid) > 1:
+            raise AmbiguousNativeValue("ambiguous native union argument")
+        return valid[0]
     if kind == "string":
         return raw
     return JSON.decode(raw.strip())
@@ -206,6 +238,8 @@ def status(reference, response, schemas, style):
         return "unsupported_reference"
     try:
         actual = parse(response, schemas, style)
+    except AmbiguousNativeValue:
+        return "ambiguous_response"
     except (ValueError, SyntaxError):
         return "invalid_response"
     return "match" if signature(expected) == signature(actual) else "different_calls"

@@ -68,6 +68,10 @@ def run(engine, comparator, target, public, four, model, source, plan, receipt, 
     check_direct_tokens(rec["output_ids"])
     items = json.loads(source.read_bytes())
     tk = AutoTokenizer.from_pretrained(target, local_files_only=True)
+    # Check the grader on the pinned target output before starting eight timed launches.
+    direct_grade = task_quality(
+        [{"token_ids": ids} for ids in rec["output_ids"]], cases, items, tk
+    )
     table = {tuple(k): v for k, v in archived(model, SUFFIX)["entries"]}
     counts = []
     for case, ids in zip(cases, rec["output_ids"], strict=True):
@@ -125,6 +129,10 @@ def run(engine, comparator, target, public, four, model, source, plan, receipt, 
             name = f"{i}-{arm}.json"
             rows = archived(live / name, summary["raw_sha256"][name])
             grades[name] = task_quality(rows, cases, items, tk)
+            if arm == "direct" and grades[name] != direct_grade:
+                raise ValueError(
+                    "measured direct grade differs from the frozen reference"
+                )
         write(staged / "quality.json", grades)
         staged.rename(output)
 
