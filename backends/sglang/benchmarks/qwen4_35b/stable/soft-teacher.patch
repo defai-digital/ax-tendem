@@ -1,0 +1,31 @@
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -363,6 +363,7 @@
+         self.max_bs = max_bs
+         self.out = torch.empty((max_bs * gamma,), dtype=torch.int64, device=device)
+         self.ax_trace_dir = os.environ.get("AX_TENDEM_VERIFY_TRACE")
++        self.ax_soft_teacher = os.environ.get("AX_TENDEM_SOFT_TEACHER") == "1"
+         if self.ax_trace_dir:
+             self.ax_trace_hidden = torch.empty(
+                 (max_bs, gamma, 2048), dtype=torch.bfloat16, device=device
+@@ -3734,6 +3735,20 @@
+                     or target_taps.dtype != torch.bfloat16):
+                 raise ValueError("unexpected deployed target fusion input")
+             tensors["committed_taps"] = target_taps[:1 + int(accept_len[0])]
++            if sampler.ax_soft_teacher:
++                raw = logits_output.next_token_logits
++                if raw is None or raw.shape != (8, 248320):
++                    raise ValueError("soft teacher requires full TP1 verifier logits")
++                logp = raw[:7].float().log_softmax(-1)
++                head, ids = logp.topk(32)
++                gold = tensors["target"][:7].reshape(7, 1)
++                if not torch.equal(logp.gather(1, gold), head[:, :1]):
++                    raise ValueError("teacher maximum differs from verified token")
++                # Keep the actual tail even when a dominant token rounds to probability one.
++                logp.scatter_(1, ids, -torch.inf)
++                tail = logp.logsumexp(1, keepdim=True)
++                tensors["teacher_ids"] = ids.int()
++                tensors["teacher_logp"] = torch.cat((head, tail), dim=1)
+             path = Path(sampler.ax_trace_dir) / f"{sampler.ax_trace_seq:08d}.safetensors"
+             save_file({k: v.cpu().contiguous() for k, v in tensors.items()}, str(path),
+                       metadata={"rid": batch.reqs[0].rid})

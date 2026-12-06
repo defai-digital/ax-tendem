@@ -28,6 +28,8 @@ def load_requests(folder, calibration):
     if panel.digest(calibration) != manifest["calibration"]:
         raise ValueError("calibration differs from capture")
     plan = json.loads(calibration.read_bytes())
+    soft = manifest.get("teacher_top_k") == 32
+    extras = ("teacher_ids", "teacher_logp") if soft else ()
     events = defaultdict(list)
     for path in sorted((folder / "rounds").glob("*.safetensors")):
         with safe_open(path, framework="pt") as f:
@@ -41,6 +43,7 @@ def load_requests(folder, calibration):
                         "pool",
                         "accepted",
                         "target",
+                        *extras,
                     )
                 }
             )
@@ -70,6 +73,7 @@ def load_requests(folder, calibration):
             raise ValueError("prompt differs from capture receipt")
         ids = torch.tensor(prompt + r["output"])
         offsets, rows, pools, valid, references, proposed = [], [taps], [], [], [], []
+        teacher_ids, teacher_logp, teacher_gold, eligible = [], [], [], []
         start = len(prompt)
         for event in events[rid][: r["rounds"]]:
             n = int(event["accepted"].item())
@@ -93,6 +97,44 @@ def load_requests(folder, calibration):
             valid.append(torch.arange(7) < reached)
             references.append(event["hidden"])
             proposed.append(event["draft"][1:])
+            if soft:
+                k, lp = event["teacher_ids"].long(), event["teacher_logp"]
+                g = event["target"][:7]
+                if (
+                    k.shape != (7, 32)
+                    or lp.shape != (7, 33)
+                    or int(k.min()) < 0
+                    or int(k.max()) >= 248320
+                    or k.sort(1).values.diff(dim=1).eq(0).any()
+                    or not torch.isfinite(lp).all()
+                    or lp[:, :32].diff(dim=1).gt(0).any()
+                    or lp.logsumexp(1).abs().max() > 1e-4
+                ):
+                    raise ValueError("invalid top-32 teacher distribution")
+                # Ties at the shortlist cutoff may omit the runtime argmax ID.
+                selected = k.eq(g[:, None])
+                if not (
+                    (selected & lp[:, :32].eq(lp[:, :1])).any(1)
+                    | (~selected.any(1) & lp[:, 31].eq(lp[:, 0]))
+                ).all():
+                    raise ValueError("soft teacher and deployed verifier disagree")
+                teacher_ids.append(k)
+                teacher_logp.append(lp)
+                teacher_gold.append(g)
+                limit = (
+                    plan[split][int(index)]["max_new_tokens"]
+                    - (start - len(prompt))
+                    - 1
+                )
+                # Predicting a stop token is valid. A consumed stop token ends the branch.
+                predecessors = event["draft"][:7]
+                alive = (
+                    ~(predecessors.eq(248044) | predecessors.eq(248046))
+                    .int()
+                    .cumsum(0)
+                    .bool()
+                )
+                eligible.append((torch.arange(7) < limit) & alive)
             start += n + 1
         features = torch.cat(rows)
         if (
@@ -112,6 +154,16 @@ def load_requests(folder, calibration):
                 torch.stack(valid),
                 torch.stack(references),
                 torch.stack(proposed),
+                *(
+                    (
+                        torch.stack(teacher_ids),
+                        torch.stack(teacher_logp),
+                        torch.stack(teacher_gold),
+                        torch.stack(eligible),
+                    )
+                    if soft
+                    else ()
+                ),
             )
         )
     return data
@@ -127,7 +179,13 @@ def model_for_replay(args):
     ):
         raise ValueError("unexpected canonical Qwen4-35B drafter")
     state = load_file(canonical)
-    check_quantized_artifacts(args.draft)
+    manifest = json.loads((args.capture / "provenance.json").read_bytes())
+    bf16 = manifest.get("draft_precision") == "bf16"
+    if bf16:
+        if manifest["draft_sha256"] != panel.PARENT:
+            raise ValueError("unexpected BF16 serving drafter")
+    else:
+        check_quantized_artifacts(args.draft)
     with safe_open(args.draft / "model.safetensors", framework="pt") as f:
         if not torch.equal(f.get_tensor("fc.weight"), state["fusion.fc.weight"]):
             raise ValueError("canonical and serving fusion differ")
@@ -135,6 +193,10 @@ def model_for_replay(args):
             for proj in ("gate_proj", "up_proj", "down_proj"):
                 stem = f"layers.{i}.mlp.{proj}"
                 key = "backbone." + stem + ".weight"
+                if bf16:
+                    if not torch.equal(state[key], f.get_tensor(stem + ".weight")):
+                        raise ValueError(f"canonical and served {key} differ")
+                    continue
                 packed = Nvfp4Tensor(
                     f.get_tensor(stem + ".weight").numpy(),
                     f.get_tensor(stem + ".weight_scale").view(torch.uint8).numpy(),
@@ -145,7 +207,6 @@ def model_for_replay(args):
                 state[key] = torch.from_numpy(dequantize_nvfp4(packed)).bfloat16()
     model.load_state_dict(state, strict=True)
     target_index = args.target / "model.safetensors.index.json"
-    manifest = json.loads((args.capture / "provenance.json").read_bytes())
     if (
         panel.digest(target_index) != manifest["target_index"]
         or panel.digest(args.draft / "model.safetensors") != manifest["draft_sha256"]
@@ -183,9 +244,31 @@ class FusionAdapter(torch.nn.Module):
         return self.linear
 
 
-def calculate(model, config, sample, device, *, evaluate):
+def branch_mask(reached, eligible, seed):
+    """Exchange at most one quarter of positions without changing the gradient-token budget."""
+    mask = reached.flatten().clone()
+    off = (eligible & ~reached).flatten().nonzero().flatten()
+    on = mask.nonzero().flatten()
+    n = min(len(off), len(on) // 4)
+    rng = torch.Generator(device=mask.device).manual_seed(seed)
+    mask[on[torch.randperm(len(on), generator=rng, device=mask.device)[:n]]] = False
+    mask[off[torch.randperm(len(off), generator=rng, device=mask.device)[:n]]] = True
+    return mask.reshape_as(reached)
+
+
+def teacher_loss(scores, ids, logp):
+    """Cross entropy over top teacher IDs and the remaining probability mass."""
+    student = scores.float().log_softmax(-1)
+    selected = student.gather(1, ids)
+    tail = student.scatter(1, ids, -torch.inf).logsumexp(dim=1, keepdim=True)
+    return -(logp.exp() * torch.cat((selected, tail), dim=1)).sum(1).mean()
+
+
+def calculate(
+    model, config, sample, device, *, evaluate, objective="nominees", mask_seed=0
+):
     ids, features, anchors, pool, reached, reference, proposed = (
-        x.to(device) for x in sample
+        x.to(device) for x in sample[:7]
     )
     valid = torch.ones_like(ids)[None]
     b = prepare_blocks(
@@ -202,6 +285,32 @@ def calculate(model, config, sample, device, *, evaluate):
     ).hidden_states.reshape(-1, 8, 2048)[:, 1:]
     gold = b.labels[0, :, 1:]
     prev = b.predecessors[0, :, 1:]
+    if not evaluate and objective != "nominees":
+        teacher_ids, teacher_logp, teacher_gold, eligible = (
+            x.to(device) for x in sample[7:]
+        )
+        if not torch.equal(gold[reached], teacher_gold[reached]):
+            raise ValueError("reached supervision disagrees with returned sequence")
+        mask = (
+            branch_mask(reached, eligible, mask_seed)
+            if objective == "soft_branch"
+            else reached
+        )
+        # The first predecessor is the confirmed anchor. Later rows saw draft tokens.
+        branch_previous = torch.cat((ids[anchors, None], proposed[:, :-1]), dim=1)
+        previous = branch_previous[mask]
+        if not torch.equal(prev[reached], branch_previous[reached]):
+            raise ValueError("reached predecessor differs from deployed draft")
+        head = model.candidate_selector
+        h = hidden[mask]
+        transition = head.hidden_projection(h) * head.predecessor_codebook[previous]
+        scores = (
+            model.compute_logits(h).float()
+            + (transition @ head.successor_codebook.T).float()
+        )
+        if objective == "hard":
+            return F.cross_entropy(scores, teacher_gold[mask])
+        return teacher_loss(scores, teacher_ids[mask], teacher_logp[mask])
     h, p, g, prev = hidden[reached], pool[reached], gold[reached], prev[reached]
     candidates = torch.cat((p, g[:, None]), dim=1)
     unaries = (
@@ -256,12 +365,19 @@ def main():
     for key in ("canonical", "target", "draft", "capture", "calibration", "output"):
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
+    p.add_argument(
+        "--objective",
+        choices=("nominees", "hard", "soft", "soft_branch"),
+        default="nominees",
+    )
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args()
     torch.set_num_threads(4)
     torch.manual_seed(args.seed)
     torch.set_float32_matmul_precision("highest")
     data = load_requests(args.capture, args.calibration)
+    if args.objective != "nominees" and len(data["train"][0]) != 11:
+        p.error("distributional objectives require a --soft-teacher capture")
     model, config = model_for_replay(args)
 
     def evaluate():
@@ -283,7 +399,15 @@ def main():
     optimizer = torch.optim.AdamW([model.fusion.fc.up, model.fusion.fc.down], lr=0.0001)
     for i in torch.randperm(len(data["train"])).tolist():
         optimizer.zero_grad()
-        loss = calculate(model, config, data["train"][i], args.device, evaluate=False)
+        loss = calculate(
+            model,
+            config,
+            data["train"][i],
+            args.device,
+            evaluate=False,
+            objective=args.objective,
+            mask_seed=args.seed + i,
+        )
         if not torch.isfinite(loss):
             raise ValueError("nonfinite fusion objective")
         loss.backward()
@@ -300,6 +424,8 @@ def main():
         "frozen": frozen,
         "folded": folded,
         "seed": args.seed,
+        "objective": args.objective,
+        "training_positions": sum(int(s[4].sum()) for s in data["train"]),
         "train_requests": len(data["train"]),
         "validation_requests": len(data["validation"]),
         "target_index_sha256": panel.digest(

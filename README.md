@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**Qwen4 multilingual CUDA verification.** On 12 multilingual requests with the NVFP4-expert target, shortening verification from eight tokens to four improved Tendem throughput by 12.78% and public DFlash2 by 10.95%. With both using width four, Tendem reached 164.45 tokens/s against 156.50 (+5.08%). One of 12 outputs matched between the drafters in each pass. [Matched settings and token counts](backends/sglang/benchmarks/qwen4_35b/stable/README.md#actual-verification-widths-on-multilingual-requests)
+
 **Qwen4 verifier cost and PLE.** On the RTX PRO 6000, the target forward pass took 86.0% of measured stage time on BF16 and 82.8% on NVFP4 at width eight. Giving the Tendem selector an explicit layer-two PLE contribution gained one or two correct first tokens on BF16 and lost one or two on NVFP4 across two seeds and 12 held-out multilingual requests. [Matched-prefix timing and feature experiments](backends/sglang/benchmarks/qwen4_35b/stable/README.md#stage-times-at-matched-verifier-prefixes)
 
 **Qwen4 draft scale calibration.** AX Quant calibration reduced draft projection error by 21.98%. In serving, the calibrated Tendem route beat public DFlash2 by 2.82% on the BF16 target and 1.50% on the NVFP4-expert target across 36 natural-stop requests. The NVFP4 interval includes zero, and Tendem solved one fewer math task. [Both panels, stopping rules and task scores](backends/sglang/benchmarks/qwen4_35b/stable/README.md#serving-with-calibrated-w4a16-scales)

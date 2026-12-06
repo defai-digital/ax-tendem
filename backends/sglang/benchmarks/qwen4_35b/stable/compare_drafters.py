@@ -4,6 +4,8 @@ import argparse
 import json
 import os
 import sys
+import tempfile
+from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 
@@ -50,6 +52,37 @@ def check_quantized_artifacts(path, *, refined=False):
         raise ValueError("unexpected weight-only drafter")
 
 
+def materialize_fusion(base, fitted, target, directory):
+    """Copy the measured checkpoint with only its validated fusion matrix replaced."""
+    from safetensors.torch import load_file, save_file
+
+    report = json.loads((fitted / "result.json").read_bytes())
+    weight = fitted / "fusion.safetensors"
+    if (
+        report["target_index_sha256"]
+        != panel.digest(target / "model.safetensors.index.json")
+        or report["draft_sha256"] != panel.digest(base / "model.safetensors")
+        or report["weight_sha256"] != panel.digest(weight)
+    ):
+        raise ValueError("fitted fusion does not belong to this target and draft")
+    updated = load_file(weight)
+    original = load_file(base / "model.safetensors")
+    if set(updated) != {"fc.weight"}:
+        raise ValueError("expected a single fitted fusion matrix")
+    matrix = updated["fc.weight"]
+    if (
+        matrix.shape != original["fc.weight"].shape
+        or matrix.dtype != original["fc.weight"].dtype
+        or not matrix.isfinite().all()
+    ):
+        raise ValueError("fitted fusion shape, dtype or values are invalid")
+    for f in base.iterdir():
+        if f.name != "model.safetensors":
+            (directory / f.name).symlink_to(f.resolve(), target_is_directory=f.is_dir())
+    original["fc.weight"] = matrix
+    save_file(original, directory / "model.safetensors")
+
+
 def measure_draft(base, cases, control, log, *, rep, lane, quantized):
     check_draft_load(log, lane=lane, quantized=quantized)
     rows = measure(base, cases, control, log, rep)
@@ -62,6 +95,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("target", "parent", "basis", "output"):
         p.add_argument("--" + name, type=Path, required=True)
+    p.add_argument(
+        "--folded-fusion",
+        type=Path,
+        help="validated folded fc.weight and training receipt",
+    )
     p.add_argument("--quantized", type=Path, help="W4A16 draft in the Tendem lane")
     p.add_argument(
         "--refined-scales",
@@ -164,27 +202,48 @@ def main():
         )
         + "\n"
     )
-    for rep, lane in enumerate(("ranked", "stock", "stock", "ranked")):
-        os.environ.pop("TENDEM_DRAFT_CHECK_W4A4", None)
-        os.environ.pop("TENDEM_DRAFT_QUANT", None)
-        os.environ.pop("TENDEM_DRAFT_CHECK_QWEN35", None)
-        if args.quantized and lane == "ranked":
-            os.environ["TENDEM_DRAFT_QUANT"] = "1"
-            os.environ["TENDEM_DRAFT_CHECK_QWEN35"] = "1"
-        label = f"{lane}-{rep}-{suffix}"
-        launch_args = argparse.Namespace(**vars(args))
-        if args.quantized and lane == "ranked":
-            launch_args.parent = args.quantized
-        panel.run(
-            launch_args,
-            label,
-            cases,
-            measurement=partial(
-                measure_draft, rep=rep, lane=lane, quantized=bool(args.quantized)
-            ),
-            fp8_nomination=args.fp8_head and lane == "ranked",
-        )
-        print(label, flush=True)
+    storage = tempfile.TemporaryDirectory() if args.folded_fusion else nullcontext(None)
+    with storage as tmp:
+        fitted = Path(tmp) if tmp else None
+        if fitted:
+            materialize_fusion(
+                args.quantized or args.parent, args.folded_fusion, args.target, fitted
+            )
+            (args.output / "fitted.json").write_text(
+                json.dumps(
+                    {
+                        "receipt_sha256": panel.digest(
+                            args.folded_fusion / "result.json"
+                        ),
+                        "serving_sha256": panel.digest(fitted / "model.safetensors"),
+                    },
+                    indent=2,
+                )
+                + "\n"
+            )
+        for rep, lane in enumerate(("ranked", "stock", "stock", "ranked")):
+            os.environ.pop("TENDEM_DRAFT_CHECK_W4A4", None)
+            os.environ.pop("TENDEM_DRAFT_QUANT", None)
+            os.environ.pop("TENDEM_DRAFT_CHECK_QWEN35", None)
+            if args.quantized and lane == "ranked":
+                os.environ["TENDEM_DRAFT_QUANT"] = "1"
+                os.environ["TENDEM_DRAFT_CHECK_QWEN35"] = "1"
+            label = f"{lane}-{rep}-{suffix}"
+            launch_args = argparse.Namespace(**vars(args))
+            if args.quantized and lane == "ranked":
+                launch_args.parent = args.quantized
+            if fitted and lane == "ranked":
+                launch_args.parent = fitted
+            panel.run(
+                launch_args,
+                label,
+                cases,
+                measurement=partial(
+                    measure_draft, rep=rep, lane=lane, quantized=bool(args.quantized)
+                ),
+                fp8_nomination=args.fp8_head and lane == "ranked",
+            )
+            print(label, flush=True)
 
 
 QUANT_CONFIG = "3c8d1fb1c758a3322b076adf281419649e0ea88683e5e6c965f5707ade162e39"

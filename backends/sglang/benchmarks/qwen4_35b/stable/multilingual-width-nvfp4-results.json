@@ -1,0 +1,95 @@
+{
+  "arms": {
+    "stock-w8": {
+      "tokens_per_second": 141.05631668405886,
+      "output_tokens": 1344,
+      "rounds": 786,
+      "repeat_exact": 12
+    },
+    "ranked-w4": {
+      "tokens_per_second": 164.4460696545098,
+      "output_tokens": 1344,
+      "rounds": 790,
+      "repeat_exact": 12
+    },
+    "stock-w4": {
+      "tokens_per_second": 156.49973324486558,
+      "output_tokens": 1344,
+      "rounds": 778,
+      "repeat_exact": 12
+    },
+    "ranked-w8": {
+      "tokens_per_second": 145.81424446719134,
+      "output_tokens": 1344,
+      "rounds": 794,
+      "repeat_exact": 12
+    }
+  },
+  "paired_comparisons": {
+    "ranked-w4_vs_ranked-w8": {
+      "gain_percent": 12.77778124860134,
+      "prompt_bootstrap_95_percent": [
+        6.656593609912775,
+        18.768107214028884
+      ],
+      "exact_per_pass": [
+        1,
+        1
+      ]
+    },
+    "stock-w4_vs_stock-w8": {
+      "gain_percent": 10.948404810113722,
+      "prompt_bootstrap_95_percent": [
+        6.742357355693862,
+        15.37786668881973
+      ],
+      "exact_per_pass": [
+        0,
+        0
+      ]
+    },
+    "ranked-w8_vs_stock-w8": {
+      "gain_percent": 3.373069632740666,
+      "prompt_bootstrap_95_percent": [
+        -1.1986490423532725,
+        7.845762915217724
+      ],
+      "exact_per_pass": [
+        1,
+        1
+      ]
+    },
+    "ranked-w4_vs_stock-w8": {
+      "gain_percent": 16.5818543403766,
+      "prompt_bootstrap_95_percent": [
+        11.480075248093758,
+        22.194998803326314
+      ],
+      "exact_per_pass": [
+        1,
+        1
+      ]
+    },
+    "ranked-w4_vs_stock-w4": {
+      "gain_percent": 5.0775399068643035,
+      "prompt_bootstrap_95_percent": [
+        1.134051679072079,
+        8.420504209560576
+      ],
+      "exact_per_pass": [
+        1,
+        1
+      ]
+    }
+  },
+  "capture_sha256": {
+    "stock-0-w8.json": "17f296d4fec3412604d9941c46d6456513d3bc1c800d4e1b3df7814517b2023b",
+    "ranked-1-w4.json": "1b6bf7c179f1addfce80947f0f6a50925bc623073c2644c4bc9d220e6a625db9",
+    "stock-2-w4.json": "606c610aabc446feac5977a96c0fbc61fac0a626b30af307fae22854cc980cd1",
+    "ranked-3-w8.json": "02f10f54623532c164c99563cbd3a6bd57f512a45fc40cc147e796cefbfca3d2",
+    "ranked-4-w8.json": "8753b77d7a19a38900fc69db100ca05cb940588ea7691db437caafa1e39caf57",
+    "stock-5-w4.json": "d6da2e15b6d0bdd8913094c533d1d7a4174581263b1b247dba42890788297b3c",
+    "ranked-6-w4.json": "c01b235cf9634b02993c62e3a95b552299cbb6a8740dbccb3ca1ee30d6d469a9",
+    "stock-7-w8.json": "f3e3e023f23be067ff1c67b4d35f3a8eb23abe7a233d582aa750c76d88232478"
+  }
+}
