@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.44 measures two-token chains from the independent Qwen4 drafter.** The two-token chain delivered 45.85 tokens/s on 32 Qwen4 tool requests on one M2 Ultra. It used 1,605 verification rounds per pass, compared with 1,742 for the same table limited to one child. The paired throughput change was +0.42% (-0.20% to +1.05%) versus that single-child control and -2.27% (-3.16% to -1.38%) versus Qwen native MTP. [Measurements and reproduction](backends/mlx/benchmarks/qwen4-35b/native-tool-chain-results.md)
+
 **v0.3.43 adds an experimental SGLang worker for the independent Qwen4 drafter.** In CPU replay of 32 tool requests, the learned table reduced stock NGRAM verification rounds from 1,782 to 1,701 (4.55%). Across two mixed CUDA trace panels the change was close to zero. CUDA serving speed remains unmeasured. [Results and reproduction](backends/sglang/benchmarks/qwen4_35b/native-suffix.md)
 
 **v0.3.42 checks tool-schema proposals in live Qwen4 decoding.** The opt-in drafter gained 50 correct proposals on 32 tool requests and used 26 fewer verification rounds. The tool-schema route produced 47.09 tokens/s, compared with 46.77 for the same independent drafter with schema proposals disabled. Its paired change was +0.68% (95% interval -0.02% to +1.44%). [Measurements and buffered serving](backends/mlx/benchmarks/qwen4-35b/native-tool-candidate-results.md)
