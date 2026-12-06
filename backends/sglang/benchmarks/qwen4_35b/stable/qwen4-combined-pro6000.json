@@ -1,0 +1,252 @@
+{
+  "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "regime": {
+    "target_precision": "nvfp4_experts_w4a16",
+    "target_index_sha256": "63968d98280650ad301730b766d7b188eb6ae55100a58df08ddffc1187c9996e",
+    "block_size": 8,
+    "drafter_precision": "w4a16_mlp",
+    "nomination": "fp8",
+    "stable_target": true
+  },
+  "capture_sha256": {
+    "combined-grades.json": "8767c0121ae7f32e562783624d7af562d5c935daa5a177b713b9377e713d436f",
+    "confirm-nvfp4-summary.json": "60b38a317743ff6d23fc89ae6a2aae51fa99e7eb83783cab802817f5dca95f65",
+    "ranked-0-combined.json": "2ed7d0daf57516a85371ab0d4a32ffb56a6d58b6dbe2f52205e51bf0a72013db",
+    "ranked-3-combined.json": "b29d6f8294b33192e0dceed6a17028f2754fbfaaebbfed0ebdfdf4bfd684cf5e",
+    "regime.json": "27eba2c5215741b3f2c71dcc1cde9739112451120ddeb306f62d3db8a1a8834c",
+    "stock-1-combined.json": "80d63018bcec3e3d8ee7ca95299dfe59f61a195ad74f055f4b82d6ad1dd94760",
+    "stock-2-combined.json": "086aad6afa6b7ca14bd0f6cac7e1908a794641538c70cadd478fda1c3747cc4a"
+  },
+  "throughput": {
+    "ranked-head-holdout": {
+      "natural": {
+        "gain_percent": 4.070184501664764,
+        "prompt_bootstrap_95_percent": [
+          1.4622237529362092,
+          6.697075402979968
+        ],
+        "metrics": {
+          "ranked": {
+            "tokens": 7070,
+            "tps": 293.0614854802729,
+            "rounds": 1984,
+            "tokens_per_round": 3.563508064516129,
+            "equal_streams_across_launches": 36
+          },
+          "stock": {
+            "tokens": 7050,
+            "tps": 281.5998519495129,
+            "rounds": 1960,
+            "tokens_per_round": 3.5969387755102042,
+            "equal_streams_across_launches": 36
+          }
+        },
+        "gain_by_launch_pair_percent": [
+          3.5896551050250025,
+          4.554972526928935
+        ]
+      },
+      "fixed64": {
+        "gain_percent": 3.8974709541034214,
+        "prompt_bootstrap_95_percent": [
+          -0.7275047540565405,
+          8.797728743597766
+        ],
+        "metrics": {
+          "ranked": {
+            "tokens": 4608,
+            "tps": 253.3580174866781,
+            "rounds": 1380,
+            "tokens_per_round": 3.3391304347826085,
+            "equal_streams_across_launches": 36
+          },
+          "stock": {
+            "tokens": 4608,
+            "tps": 243.85388321781068,
+            "rounds": 1374,
+            "tokens_per_round": 3.353711790393013,
+            "equal_streams_across_launches": 36
+          }
+        },
+        "gain_by_launch_pair_percent": [
+          4.2410382436410154,
+          3.5526516303441946
+        ]
+      }
+    },
+    "ranked-head-confirmation": {
+      "natural": {
+        "gain_percent": 9.647285459802578,
+        "prompt_bootstrap_95_percent": [
+          7.546407963206203,
+          12.090484682032843
+        ],
+        "metrics": {
+          "ranked": {
+            "tokens": 4104,
+            "tps": 322.9370237220866,
+            "rounds": 970,
+            "tokens_per_round": 4.2309278350515465,
+            "equal_streams_across_launches": 24
+          },
+          "stock": {
+            "tokens": 4182,
+            "tps": 294.5235008489813,
+            "rounds": 1062,
+            "tokens_per_round": 3.937853107344633,
+            "equal_streams_across_launches": 24
+          }
+        },
+        "gain_by_launch_pair_percent": [
+          9.827851259556253,
+          9.466467605790418
+        ]
+      },
+      "fixed64": {
+        "gain_percent": 6.995472735888497,
+        "prompt_bootstrap_95_percent": [
+          3.9813539179949897,
+          10.08893570689835
+        ],
+        "metrics": {
+          "ranked": {
+            "tokens": 3072,
+            "tps": 257.526497995573,
+            "rounds": 898,
+            "tokens_per_round": 3.420935412026726,
+            "equal_streams_across_launches": 24
+          },
+          "stock": {
+            "tokens": 3072,
+            "tps": 240.68915385911768,
+            "rounds": 928,
+            "tokens_per_round": 3.310344827586207,
+            "equal_streams_across_launches": 24
+          }
+        },
+        "gain_by_launch_pair_percent": [
+          7.112655190503814,
+          6.878419416421866
+        ]
+      }
+    }
+  },
+  "natural_stop_task_scores": {
+    "ranked-head-confirmation": {
+      "ranked-0-combined/ranked": {
+        "coding": [
+          1,
+          8
+        ],
+        "math": [
+          3,
+          8
+        ],
+        "chat": [
+          2,
+          2
+        ]
+      },
+      "stock-1-combined/stock": {
+        "coding": [
+          1,
+          8
+        ],
+        "math": [
+          3,
+          8
+        ],
+        "chat": [
+          2,
+          2
+        ]
+      },
+      "stock-2-combined/stock": {
+        "math": [
+          3,
+          8
+        ],
+        "coding": [
+          1,
+          8
+        ],
+        "chat": [
+          2,
+          2
+        ]
+      },
+      "ranked-3-combined/ranked": {
+        "math": [
+          3,
+          8
+        ],
+        "chat": [
+          2,
+          2
+        ],
+        "coding": [
+          1,
+          8
+        ]
+      }
+    },
+    "ranked-head-holdout": {
+      "ranked-0-combined/ranked": {
+        "coding": [
+          1,
+          12
+        ],
+        "math": [
+          6,
+          12
+        ],
+        "chat": [
+          3,
+          3
+        ]
+      },
+      "stock-1-combined/stock": {
+        "math": [
+          7,
+          12
+        ],
+        "coding": [
+          1,
+          12
+        ],
+        "chat": [
+          3,
+          3
+        ]
+      },
+      "stock-2-combined/stock": {
+        "math": [
+          7,
+          12
+        ],
+        "chat": [
+          3,
+          3
+        ],
+        "coding": [
+          1,
+          12
+        ]
+      },
+      "ranked-3-combined/ranked": {
+        "coding": [
+          1,
+          12
+        ],
+        "math": [
+          6,
+          12
+        ],
+        "chat": [
+          3,
+          3
+        ]
+      }
+    }
+  }
+}

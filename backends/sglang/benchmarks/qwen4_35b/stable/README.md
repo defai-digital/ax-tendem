@@ -276,3 +276,28 @@ public and Tendem lanes first diverged from direct at the same output offset on
 every request at a given width. Direct served 143.76 tokens/s. The intervals
 resample the eight prompts within domain, conditional on these launches.
 [Per-route measurements and capture hashes](qwen4-width-pro6000.json)
+
+### Matched width-eight W4A16 confirmation on the same host
+
+With the AX Quant NVFP4-expert target fixed, Tendem used W4A16 for the 15
+draft MLP matrices and FP8 for nomination. Public DFlash2 used the BF16
+drafter and the full head. Four fresh servers ran in Tendem, public, public,
+Tendem order, with the same width, requests and stable target settings.
+Rates aggregate output tokens and full request times, including prefill.
+
+| Panel | Stopping rule | Public tokens/s | Tendem tokens/s | Change (paired 95% interval) |
+| --- | --- | ---: | ---: | ---: |
+| 24 confirmation | Natural | 294.52 | 322.94 | +9.65% (+7.55%, +12.09%) |
+| 36 holdout | Natural | 281.60 | 293.06 | +4.07% (+1.46%, +6.70%) |
+| 24 confirmation | Fixed 64 | 240.69 | 257.53 | +7.00% (+3.98%, +10.09%) |
+| 36 holdout | Fixed 64 | 243.85 | 253.36 | +3.90% (−0.73%, +8.80%) |
+
+Each lane reproduced its own streams for all 60 requests in both stopping modes.
+On the 36 natural-stop requests, Tendem emitted 7,070 tokens in 1,984 verification
+rounds over the two launches. Public emitted 7,050 in 1,960. On each launch,
+Tendem solved 6/12 math problems and public solved 7/12. Both passed 1/12
+coding tests and 3/3 scored chat checks. On the 24 requests their grades
+agreed (1/8 coding, 3/8 math and 2/2 scored chat). These small task counts do
+not establish quality equivalence. The paired intervals resample prompts
+within domain on this host. Both natural-stop intervals fall below the 15%
+research target. [Full measurements, grades and raw capture hashes](qwen4-combined-pro6000.json)
