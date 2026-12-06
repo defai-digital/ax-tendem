@@ -113,6 +113,30 @@ def screen(schedules, predictions, margin, costs):
     return totals
 
 
+def save_encoder(parent, parent_weights, encoder, dest, stage, metadata):
+    dest.mkdir()
+    for name in ("ids.json", "readout.safetensors", "readout.json"):
+        shutil.copyfile(parent / name, dest / name)
+    save_file(dict(parent_weights, encoder=encoder), dest / "token_fit.safetensors")
+    student = json.loads((parent / "student.json").read_bytes())
+    student["weights"]["token_fit"] = digest(dest / "token_fit.safetensors")
+    student[stage] = metadata
+    write(dest / "student.json", student)
+
+
+def validate_parent(parent):
+    manifest = archived(parent / (PARENT + ".json"), PARENT)
+    for key, filename in (
+        ("encoder", "token_fit.safetensors"),
+        ("readout", "readout.safetensors"),
+        ("ids", "ids.json"),
+        ("student_config", "student.json"),
+        ("readout_config", "readout.json"),
+    ):
+        if digest(parent / filename) != manifest[key + "_sha256"]:
+            raise ValueError(f"unexpected parent file {filename}")
+
+
 def run(model, parent, target, source, capture, timing, output):
     if output.exists():
         raise FileExistsError(output)
@@ -128,16 +152,7 @@ def train_and_evaluate(model, parent, target, source, capture, timing, output):
 
     if digest(source) != SOURCE or digest(target / "tokenizer.json") != TOKENIZER:
         raise ValueError("unexpected source or tokenizer")
-    manifest = archived(parent / (PARENT + ".json"), PARENT)
-    for key, filename in (
-        ("encoder", "token_fit.safetensors"),
-        ("readout", "readout.safetensors"),
-        ("ids", "ids.json"),
-        ("student_config", "student.json"),
-        ("readout_config", "readout.json"),
-    ):
-        if digest(parent / filename) != manifest[key + "_sha256"]:
-            raise ValueError(f"unexpected parent file {filename}")
+    validate_parent(parent)
     table = {tuple(k): v for k, v in archived(model / "suffix.json", SUFFIX)["entries"]}
     tk = AutoTokenizer.from_pretrained(target, local_files_only=True)
     items = json.loads(source.read_bytes())
@@ -167,16 +182,7 @@ def train_and_evaluate(model, parent, target, source, capture, timing, output):
                 )
                 label = str(seed)
                 encoders[label] = enc
-                dest = output / label
-                dest.mkdir()
-                for f in ("ids.json", "readout.safetensors", "readout.json"):
-                    shutil.copyfile(parent / f, dest / f)
-                save_file(
-                    dict(parent_weights, encoder=enc), dest / "token_fit.safetensors"
-                )
-                student = json.loads((parent / "student.json").read_bytes())
-                student["weights"]["token_fit"] = digest(dest / "token_fit.safetensors")
-                student["native_residual"] = dict(
+                metadata = dict(
                     parent=PARENT,
                     source=sha,
                     capture=meta["sha256"],
@@ -185,8 +191,15 @@ def train_and_evaluate(model, parent, target, source, capture, timing, output):
                     residual_rows=len(residual["gold"]),
                     **details,
                 )
-                write(dest / "student.json", student)
-                training[label] = student["native_residual"]
+                save_encoder(
+                    parent,
+                    parent_weights,
+                    enc,
+                    output / label,
+                    "native_residual",
+                    metadata,
+                )
+                training[label] = metadata
             continue
         summary[split] = {}
         for label, enc in encoders.items():
