@@ -6,6 +6,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from compact_mtp import digest, validate_target
+from compact_prepack import ORIGINAL_PACKED_Q4
+from compact_prepacked_study import archived
 from contrastive_confirmation import requests
 from direct_features import read
 from discriminant_confirmation import bundle
@@ -13,8 +15,10 @@ from discriminant_rank import FISHER
 from discriminant_rank_live import validate_base
 from folded_comparators import validate_weights
 from hard_negative_readout import SEEDS
+from original512_prepacked import measure
 from safetensors.torch import load_file
 from suffix_comparators import crossover
+from trained_abstention import REFERENCE
 from trained_feature_manifest import export
 
 
@@ -112,11 +116,48 @@ def serve(
         )
 
 
+def tasks(engine, target, reference, base, student, four, output):
+    validate_target(target)
+    validate_base(base)
+    manifest = export(student, 64, 224)
+    if (
+        digest(manifest)
+        != "3315b145530d4d108581dcf050880f5ca26caeb112b152fcb7886861a208adf9"
+    ):
+        raise ValueError("expected the timed v0.3.37 tail checkpoint")
+    if digest(four / "mtp.safetensors") != ORIGINAL_PACKED_Q4:
+        raise ValueError("unexpected native MTP weights")
+    hashes = archived(reference / "summary.json", REFERENCE)["raw_sha256"]
+    plan = archived(reference / "plan.json", hashes["plan.json"])
+    direct = archived(reference / "0-direct.json", hashes["0-direct.json"])
+    indices = [
+        i for i, c in enumerate(plan) if c["panel"] in ("code-transfer", "workflow")
+    ]
+    commands = {
+        "direct": ["direct"],
+        "parent": ["gated-feature", base, base, "16", "224"],
+        "tail": ["gated-feature", student, student, "64", "224"],
+        "mtp": ["original512-affine4", four],
+    }
+    measure(
+        engine,
+        target,
+        [plan[i] for i in indices],
+        [direct[i] for i in indices],
+        None,
+        tuple(commands),
+        commands,
+        [("tail", "parent"), ("tail", "direct"), ("tail", "mtp")],
+        output,
+    )
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(required=True)
     for fn, keys in (
         (deploy, "base fitted calibration output"),
+        (tasks, "engine target reference base student four output"),
         (
             serve,
             "engine comparator target public tendem four folded base fitted calibration plan capture output",

@@ -99,3 +99,15 @@ python backends/sglang/benchmarks/qwen4_35b/feature_target_alignment.py \
   --target "$CUDA_TARGET" --models discriminant --references copy-admission/replay \
   --output cuda-embedding-alignment.json
 ```
+
+## Contrastive head
+
+The v0.3.37 tail head changed 4/3,008 proposal decisions across four of 64 chats and 2/1,504 across two of 32 chats when we substituted the CUDA pack's verified-token embedding. Each affected chat also changed its sequence of scheduled actions. This CPU replay held the final MLX target hidden states fixed. On the 64-chat capture, the Fisher and blended control heads reproduced the 12 and one changed decisions measured on the RTX PRO 6000. Live CUDA acceptance and serving speed remain unmeasured for the tail head. [Raw reports and checkpoint references](https://github.com/defai-digital/ax-tendem/releases/tag/v0.3.38)
+
+Use the v0.3.33 discriminant archive, the v0.3.34 copy-admission archive and the v0.3.37 contrastive archive. The replay verifies the target shard, capture and checkpoint hashes.
+
+```sh
+python backends/sglang/benchmarks/qwen4_35b/contrastive_embedding.py \
+  --target "$CUDA_TARGET" --models discriminant --contrastive contrastive \
+  --references copy-admission/replay --output embedding.json
+```

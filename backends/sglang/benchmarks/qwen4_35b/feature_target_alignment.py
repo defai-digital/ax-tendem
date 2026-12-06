@@ -27,7 +27,7 @@ MODELS = {
 }
 
 
-def target_weights(target):
+def target_weights(target, device="cuda"):
     mapping = json.loads(pinned(target / "model.safetensors.index.json", INDEX))[
         "weight_map"
     ]
@@ -39,7 +39,7 @@ def target_weights(target):
         if hashlib.file_digest(stream, "sha256").hexdigest() != SHARD:
             raise ValueError("unexpected CUDA weight shard")
     with safe_open(path, framework="pt", device="cpu") as weights:
-        w, e = (weights.get_tensor(k).cuda() for k in (head, embedding))
+        w, e = (weights.get_tensor(k).to(device) for k in (head, embedding))
     if (
         w.shape != (248320, 2048)
         or e.shape != w.shape

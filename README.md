@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.38 measures the independent readout on Python and structured workflows.** The v0.3.37 drafter reached 45.03 tokens/s on 16 Python tasks and 39.55 on 18 workflows on M2 Ultra. Against direct decoding the paired changes were +2.58% (+1.70% to +3.56%) and -0.62% (-1.10% to -0.13%). All four routes matched direct in both passes. [Task results and intervals](backends/mlx/benchmarks/qwen4-35b/contrastive-tasks.md)
+
 **v0.3.37 trains the independent Qwen4 readout against competing tokens.** On 32 new chats on M2 Ultra, the selected trained drafter reached 47.14 tokens/s, its parent 46.65, direct decoding 47.20 and native Qwen MTP 47.73. All 34 Python and workflow transfer outputs matched direct. [Weights, paired timings and reproduction](backends/mlx/benchmarks/qwen4-35b/contrastive-results.md)
 
 **v0.3.36 measures the cost of halving the independent Qwen4 readout.** On 48 new chats on M2 Ultra, the smaller drafter reached 46.29 tokens/s, direct decoding 47.74 and native Qwen MTP 48.16. At equal proposal thresholds, the two readout sizes had indistinguishable throughput. On RTX PRO 6000, both trained heads reproduced MLX decisions on identical captured inputs. Substituting the actual CUDA target embeddings changed a small number of proposals. [MLX results and weights](backends/mlx/benchmarks/qwen4-35b/discriminant-ranks.md) · [CUDA embedding comparison](backends/sglang/benchmarks/qwen4_35b/feature-readout.md#substituting-the-cuda-target-embedding)
