@@ -8,9 +8,22 @@ from discriminant_student import (
     discriminant,
     subspaces,
 )
+from trained_head_schedule import route
 
 
 class DiscriminantTests(unittest.TestCase):
+    def test_deployed_schedule_includes_bonus_history_and_terminal_singleton(self):
+        req = {"token_ids": [3, 0, 7], "max_new_tokens": 5}
+        steps, counts = route(req, [3, 0, 7, 248046], [-1, -1, 248046], 234)
+        self.assertEqual(steps, [(0, 0, True, True), (2, 3, True, False)])
+        self.assertEqual(
+            counts, {"rounds": 2, "copied": 2, "proposed": 2, "accepted": 1}
+        )
+        steps, _ = route({"token_ids": [], "max_new_tokens": 3}, [5, 0, 8], [0, 8], 0)
+        self.assertEqual(steps, [(0, 0, False, True)])
+        steps, _ = route({"token_ids": [], "max_new_tokens": 2}, [7, 8], [8], 0)
+        self.assertEqual(steps, [(0, -1, False, False)])
+
     def test_weights_balance_sources_even_when_their_row_counts_differ(self):
         weights = balanced_weights(12, 3)
         self.assertAlmostEqual(weights[:12].sum().item(), 7.5)

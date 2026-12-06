@@ -33,3 +33,50 @@ python "$B/feature_replay.py" --capture study/rows/test.bin --bundle folded/bund
 ## Connecting a CUDA target
 
 In the SGLang source inspected for this project, the Qwen4 forward path retains both the widened pre-mixer streams (4 × 2,048) and the final mixed output (2,048). Native MTP consumes the widened tensor. The released AX head requires the final mixed row and the embedding of the verified anchor. Before connecting a live verifier, capture those two tensors for known direct prefixes on the deployed CUDA target and check their token positions and request mapping through prefill and decode. Compare results within that same quantized target. The released replay fixes MLX inputs and cannot establish this correspondence.
+
+## Use independently trained output rows
+
+`FeatureReadout` also accepts the content-addressed JSON manifest exported by the MLX training tools. It authenticates the five recorded files, checks the target and readout metadata, and loads the trained margin. The head takes aligned target states and verified-token embeddings. A serving caller can read `model.copy_mask` to apply the same request-local copy policy before consulting the head. An omitted mask uses 234 and an explicit zero disables copying. All proposed tokens require verification by the active target. [Trained weights and capture](https://github.com/defai-digital/ax-tendem/releases/tag/v0.3.33)
+
+```python
+from pathlib import Path
+from feature_readout import FeatureReadout
+
+model = FeatureReadout(Path(manifest), device)
+token_ids, margins = model.propose(final_mixed_hidden, verified_token_embedding)
+```
+
+The trained replay uses the 64-request v0.3.33 capture. The reference runs MLX on one row at a time. The replay compares every proposal or abstention for the specified PyTorch device and batch size and records the pinned reference hash. Exact ties at a zero threshold choose the first shortlist index. Nonfinite scores make the head abstain and return a nonfinite gap, which causes numerical validation to fail. The threshold is compared inclusively in FP32. The numerical comparison covers the head on already captured input rows.
+
+```sh
+BENCH=backends/sglang/benchmarks/qwen4_35b
+CAPTURE=discriminant/capture/features.bin
+MANIFEST=discriminant/confirmation/frozen-0.5/ab3722ea042f034dc7ddd1ceddb5c1d3cc64be256b122d196c9a0a24cd686170.json
+python "$BENCH/feature_replay.py" --manifest "$MANIFEST" --capture "$CAPTURE" \
+  --generate-mlx-reference --output mlx-reference.json
+SHA=$(shasum -a 256 mlx-reference.json | cut -d' ' -f1)
+python "$BENCH/feature_replay.py" --manifest "$MANIFEST" --capture "$CAPTURE" \
+  --reference mlx-reference.json --reference-sha256 "$SHA" \
+  --device cpu --batch-size 32 --output torch-replay.json
+python backends/mlx/benchmarks/qwen4-35b/trained_head_schedule.py \
+  --capture discriminant/capture --report torch-replay.json --reference mlx-reference.json \
+  --serving discriminant/live --output schedule.json
+```
+
+For CUDA replay, supply `--device cuda` to PyTorch and use the reference generated on Apple Silicon. The output identifies the GPU, CUDA runtime and matrix multiplication precision settings. The schedule audit replays copies and accepted pairs on each direct request, counts differing actions and, for the blended model, compares counters to both archived MLX serving passes at mask 234. The schedule follows the recorded target outputs. Running the active CUDA target and measuring its end-to-end verification require a separate serving benchmark.
+
+## Trained head results
+
+The v0.3.33 capture contains 64 chat requests. Every within-request anchor with a successor contributes one row. The MLX reference uses singleton inference. Each PyTorch row below uses the same frozen inputs.
+
+| Head and copy mask | CPU batch | Changed proposals or abstentions / anchors | Largest absolute margin difference | Matching request schedules |
+| --- | ---: | ---: | ---: | ---: |
+| Blended, 128 | 1 | 0 / 3008 | 0.12500 | 64 / 64 |
+| Blended, 128 | 32 | 0 / 3008 | 0.12500 | 64 / 64 |
+| Fisher, 224 | 1 | 0 / 3008 | 0.12500 | 64 / 64 |
+| Fisher, 224 | 32 | 0 / 3008 | 0.12500 | 64 / 64 |
+
+- frozen-reference.json SHA-256 is `4a626f664c8c049a34b6578e8f40a1ef8c7b694f4fe3ff0e2cc6d6d85030208d`.
+- fisher-reference.json SHA-256 is `0fdaeb0eada168b0c7f52dd82560536ef1577c47c419b3dd181e3a677647a3aa`.
+
+The two blended replays also use mask 234 for comparison with actual MLX serving on these 64 requests. At each CPU batch size, all 128 archived per-request counter sets matched. The comparison covers rounds, copies, proposals and accepted tokens. [References, raw reports and schedule audit](https://github.com/defai-digital/ax-tendem/releases/tag/v0.3.34)

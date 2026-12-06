@@ -70,3 +70,5 @@ python "$BENCH/discriminant_copy.py" serve --engine "$MASK_BIN" --comparator "$P
 ```
 
 [Download the study](https://github.com/defai-digital/ax-tendem/releases/tag/v0.3.33)
+
+[Measured transfer results for the calibrated copy masks](discriminant-copy-results.md) · [Readout rank and verification follow-up](discriminant-followup.md)
