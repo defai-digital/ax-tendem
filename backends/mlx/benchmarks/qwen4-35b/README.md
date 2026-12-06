@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+The contrastive Qwen4 readout reached 47.14 tokens/s on 32 new M2 Ultra chat requests. [Readout training and task transfer](contrastive-results.md)
+
 On 48 short chat requests the selected rank-64 drafter reached 46.29 tokens/s, compared with 47.74 for direct and 48.16 for native Qwen MTP on M2 Ultra. [Readout rank, matched margins and exact proposal checks](discriminant-ranks.md)
 
 [Four-stream feature comparison](stream-student.md) reports matched two-seed training and live code and workflow measurements.

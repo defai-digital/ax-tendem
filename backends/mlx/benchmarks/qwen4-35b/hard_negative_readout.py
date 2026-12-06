@@ -143,6 +143,8 @@ def run(plan, rows, original, extra, study, fisher, wide, output):
         raise ValueError("unexpected Fisher weights or shortlist")
     if output.exists():
         raise FileExistsError(output)
+    # Sampled negative sets repeat token rows. Fix the order of scatter-adds in their gradients.
+    torch.use_deterministic_algorithms(True)
     torch.set_num_threads(4)
     parent = load_file(fisher)
     ids = torch.tensor(json.loads(wide.read_bytes()))
