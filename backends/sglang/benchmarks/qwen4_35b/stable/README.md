@@ -657,3 +657,26 @@ text configuration's PLE dtype changed to E4M3. SGLang downcasts the original
 BF16 weights on load at unit scale. The analyzer checks each target load log
 and pairs direct, public and Tendem within the same storage configuration.
 This experiment changes target numerics and requires separate task scoring.
+
+### PLE table reconstruction on reached prefixes
+
+AX Quant replayed the 377 first-slot lookups from 12 held-out multilingual
+requests on the BF16 target. The 361 distinct trigram windows include repeat
+observations at their measured frequency. Each n-gram head has a 128-channel
+table row. E4M3 uses the CUDA loader's unit scale. MXFP8 and MXFP4 use the
+MLX quantizer and one scale per 32 channels. For each comparison, only the
+table rows change. The same original key and value weights project both sets
+of rows with FP32 accumulation.
+
+| Table representation | Lookup relative RMSE | Key projection relative RMSE | Value projection relative RMSE |
+| --- | ---: | ---: | ---: |
+| E4M3, unit scale | 2.66% | 1.28% | 2.49% |
+| MXFP8, group 32 | 2.66% | 1.28% | 2.49% |
+| MXFP4, group 32 | 11.55% | 5.59% | 10.82% |
+
+Relative RMSE is the norm of the reconstruction error divided by the norm
+of the BF16 reference. It measures the lookup and its two projections before
+gating. Token quality, verification rounds and serving speed require a live
+target comparison. The score describes these reached rows, and the observed
+extrema and per-request figures are included in the receipt.
+[Raw metrics](ple-table-precision.json) · [AX Quant reproduction script](https://github.com/defai-digital/ax-quant/blob/6e7023e/scripts/measure_qwen4_ple_precision.py)

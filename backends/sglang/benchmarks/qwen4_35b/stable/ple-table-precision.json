@@ -1,0 +1,75 @@
+{
+  "capture_sha256": "aaaf19ea06064ddb13d2a6efd028b672dcc336b8f264d49670e97a90f84d62af",
+  "target_index_sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+  "calibration_sha256": "508da1e60fb1a2cfc0d96ccf96555c31a3677635df66631a16a790da99fcfc10",
+  "prefixes": 377,
+  "lookup_elements": 772096,
+  "nonzero_lookup_elements": 772096,
+  "maximum_absolute_lookup_value": 2.03125,
+  "unique_trigrams": 361,
+  "requests": 12,
+  "mlx_version": "0.32.4",
+  "torch_version": "2.14.1",
+  "metrics": {
+    "cuda_fp8_unit_scale": {
+      "lookup_relative_rmse": 0.026631949669614345,
+      "nonzero_values_rounded_to_zero": 2507,
+      "per_request_lookup_relative_rmse": {
+        "axverify-validation-000": 0.02657773316908831,
+        "axverify-validation-001": 0.026571619007709026,
+        "axverify-validation-002": 0.026553414009712978,
+        "axverify-validation-003": 0.02669630581844501,
+        "axverify-validation-004": 0.026733555987100862,
+        "axverify-validation-005": 0.026589909081860458,
+        "axverify-validation-006": 0.026643377862246624,
+        "axverify-validation-007": 0.026603694896173948,
+        "axverify-validation-008": 0.02675776841876426,
+        "axverify-validation-009": 0.026706086145540212,
+        "axverify-validation-010": 0.026619889364406697,
+        "axverify-validation-011": 0.026612187765977936
+      },
+      "key_proj_relative_rmse": 0.012755806275673211,
+      "value_proj_relative_rmse": 0.02490726011520002
+    },
+    "mxfp8": {
+      "lookup_relative_rmse": 0.02662778413221438,
+      "nonzero_values_rounded_to_zero": 5,
+      "per_request_lookup_relative_rmse": {
+        "axverify-validation-000": 0.026573496097816604,
+        "axverify-validation-001": 0.026567451311109033,
+        "axverify-validation-002": 0.026549179542662997,
+        "axverify-validation-003": 0.026691907591844484,
+        "axverify-validation-004": 0.02672934649385491,
+        "axverify-validation-005": 0.02658592362103568,
+        "axverify-validation-006": 0.026639484299032574,
+        "axverify-validation-007": 0.026599663429275566,
+        "axverify-validation-008": 0.02675353038148207,
+        "axverify-validation-009": 0.02670170535468609,
+        "axverify-validation-010": 0.02661593403787317,
+        "axverify-validation-011": 0.026607925539632028
+      },
+      "key_proj_relative_rmse": 0.012753779207925257,
+      "value_proj_relative_rmse": 0.0249025827806553
+    },
+    "mxfp4": {
+      "lookup_relative_rmse": 0.11549589769435335,
+      "nonzero_values_rounded_to_zero": 82958,
+      "per_request_lookup_relative_rmse": {
+        "axverify-validation-000": 0.11587410198660186,
+        "axverify-validation-001": 0.11565962946111354,
+        "axverify-validation-002": 0.1157655764910579,
+        "axverify-validation-003": 0.11445779098623124,
+        "axverify-validation-004": 0.11548643776198782,
+        "axverify-validation-005": 0.11491783657370258,
+        "axverify-validation-006": 0.11572833856818578,
+        "axverify-validation-007": 0.11532840974073479,
+        "axverify-validation-008": 0.11519554916324816,
+        "axverify-validation-009": 0.11528915423032969,
+        "axverify-validation-010": 0.1166371537797662,
+        "axverify-validation-011": 0.11591851097486175
+      },
+      "key_proj_relative_rmse": 0.05594908153627674,
+      "value_proj_relative_rmse": 0.10820532873614018
+    }
+  }
+}
