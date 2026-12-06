@@ -121,6 +121,11 @@ def main():
     p.add_argument("--fp8-rank", type=int, choices=(256, 512), default=512)
     p.add_argument("--fp8-nominees", type=int, choices=(512, 1024), default=1024)
     p.add_argument("--plans", type=Path, nargs=2, required=True)
+    p.add_argument(
+        "--paired-request-order",
+        action="store_true",
+        help="use the same prompt and stop-mode order within each adjacent AB or BA pair",
+    )
     p.add_argument("--port", type=int, default=31465)
     p.add_argument("--stable-target", action="store_true")
     p.add_argument(
@@ -183,6 +188,7 @@ def main():
         suffix = "combined" if args.fp8_head else "weightonly"
     else:
         suffix = "fp8" if args.fp8_head else "bf16"
+    order_ids = [0, 0, 1, 1] if args.paired_request_order else [0, 1, 2, 3]
     (args.output / "regime.json").write_text(
         json.dumps(
             {
@@ -199,6 +205,7 @@ def main():
                 if os.environ.get("AX_TENDEM_CUDA_GATHERED_PROJECTION") == "1"
                 else "gather_then_linear",
                 "stable_target": args.stable_target,
+                "request_order_ids": order_ids,
                 "ple_placement": args.ple_placement or "runtime_default",
                 **(
                     {"down_projection_scales": "activation_second_moment"}
@@ -247,7 +254,10 @@ def main():
                 label,
                 cases,
                 measurement=partial(
-                    measure_draft, rep=rep, lane=lane, quantized=bool(args.quantized)
+                    measure_draft,
+                    rep=order_ids[rep],
+                    lane=lane,
+                    quantized=bool(args.quantized),
                 ),
                 fp8_nomination=args.fp8_head and lane == "ranked",
             )

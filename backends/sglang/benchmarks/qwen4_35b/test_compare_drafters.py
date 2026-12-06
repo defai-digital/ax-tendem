@@ -40,7 +40,15 @@ class TestStandaloneDrafts(unittest.TestCase):
                         "TENDEM_DRAFT_CALIB",
                     )
                 )
-                calls.append((label, args.parent.name, fp8_nomination, *switches))
+                calls.append(
+                    (
+                        label,
+                        args.parent.name,
+                        fp8_nomination,
+                        *switches,
+                        measurement.keywords["rep"],
+                    )
+                )
 
             for variant, quant, fp8 in (
                 ("combined", True, True),
@@ -67,6 +75,7 @@ class TestStandaloneDrafts(unittest.TestCase):
                         argv.extend(["--quantized", "w4a16"])
                     if fp8:
                         argv.append("--fp8-head")
+                        argv.append("--paired-request-order")
                     if variant == "bf16":
                         argv.append("--bf16-head")
                     os.environ.update(
@@ -99,6 +108,7 @@ class TestStandaloneDrafts(unittest.TestCase):
                                 "1" if w4 else None,
                                 "1" if w4 else None,
                                 None,
+                                i // 2 if fp8 else i,
                             ),
                         )
 

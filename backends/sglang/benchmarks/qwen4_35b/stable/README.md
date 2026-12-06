@@ -246,6 +246,12 @@ from three real hidden rows and width eight from seven. The FP8 projection pads
 the row count to 16 for the matrix kernel, then removes padding before candidate
 selection. The BF16 reranker only reads nominees from real positions.
 
+Use `--paired-request-order` to give each pair of launches the same shuffled
+prompt order and the same sequence of natural-stop and fixed-length requests.
+The second pair uses a different shuffle and reverses which drafter runs
+first. The four order IDs are saved in `regime.json` so they can be checked
+against the per-request receipts.
+
 Pass `--bf16-target` with the official Qwen4-35B-A3B snapshot at
 `849378c8db0d4537b7c6731738147378729d8920` to check its config, tokenizer,
 index and 33 source shard hashes. The default checks the existing AX Quant
@@ -1341,3 +1347,65 @@ the learned score and threshold. Applying the request limit and switching
 the actual verifier width require scheduler support. Run
 `stable/predict_verify_width.py CAPTURE PLAN` to reproduce the three policies.
 [Calibration, validation and source hashes](request-cap-width-replay.json)
+
+### Same-host precision and verification-width comparison
+
+One RTX PRO 6000 ran the public DFlash2 drafter and Tendem with the AX Quant
+W4A16 draft MLP, FP8 nomination and original projection. Each adjacent pair of
+servers received the same request and stop-mode order. Two launches per route
+used 24 confirmation and 36 holdout prompts, on both the official BF16 and
+AX Quant NVFP4-expert targets, with pinned BF16 PLE tables and one request at
+a time. Each width used its own four-launch ABBA. Width comparisons span
+different sets of launches. HTTP throughput includes prefill.
+
+| Target and verifier rows | Tendem tok/s | Public tok/s | 36 natural, gain (95% interval) | 24 natural, gain | 36 fixed-64, gain |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BF16, four | 162.60 | 163.36 | −0.46% (−3.73%, +2.94%) | +1.48% | −1.06% |
+| BF16, eight | 181.87 | 185.65 | −2.03% (−4.96%, +0.92%) | −0.26% | −1.68% |
+| NVFP4 experts, four | 201.33 | 176.51 | +14.06% (+8.84%, +19.37%) | +3.55% | +19.12% |
+| NVFP4 experts, eight | 217.64 | 197.06 | +10.44% (+6.61%, +14.42%) | +13.96% | +15.30% |
+
+At four rows on NVFP4 the two natural-stop holdout pairs yielded +6.39% and
++22.03%. Across both pairs Tendem took 2,556 verification rounds and public
+took 2,506. Tendem had 1.65% fewer tokens per verification but 13.93% less
+server elapsed time per verification. These times cover full requests.
+The bootstrap resamples prompts within domains, conditional on these four
+launches. It does not capture host-to-host or launch-to-launch variation.
+The +19.12% fixed-64 result describes forced output lengths.
+
+Eight rows gave the highest absolute natural-stop holdout throughput for
+both drafters on each target. On NVFP4, the eight-row holdout gain was
++10.44% over public. Tendem's original projection also ran earlier in the
+projection-only study, where the same route served 240.36 tokens/s compared
+with 217.64 here. All 240 outputs and verification counts matched across
+the two studies. Elapsed time varied on the same host. Comparing adjacent
+launches helps control this variation. The time difference alone cannot
+identify a kernel as the cause.
+
+A separate width-eight comparison changed only the shortlist projection in
+fused, original, original, fused order. Both implementations returned the
+same IDs, verification counts and finish reasons for all 240 paired requests.
+Natural-stop holdout measured 242.15 vs 240.36 tokens/s (+0.74%, interval
+−0.61% to +2.27%). Confirmation measured +0.02%. The fixed-64 holdout
+measured −1.02%. This crossover isolates the projection within Tendem.
+
+- BF16, four: 36/36 and 36/36 exact Tendem/public streams, coding 1/12 vs 1/12, math 6/12 vs 6/12 on each pass.
+- BF16, eight: 36/36 and 36/36 exact Tendem/public streams, coding 1/12 vs 1/12, math 6/12 vs 6/12 on each pass.
+- NVFP4 experts, four: 19/36 and 19/36 exact Tendem/public streams, coding 1/12 vs 1/12, math 7/12 vs 7/12 on each pass.
+- NVFP4 experts, eight: 16/36 and 16/36 exact Tendem/public streams, coding 1/12 vs 1/12, math 6/12 vs 7/12 on each pass.
+
+The separate width-selection screen uses the earlier, separately timed
+width-eight Tendem projection controls. On fixed-64 confirmation the faster
+width for each of four domains was eight. On holdout a free hindsight width
+choice per request yielded at most 1.41% relative to always using eight
+in those timings. It cannot establish live adaptive-width throughput.
+
+Run `stable/compare_nominees.py --compare-projection` for the projection
+study. For each matched public comparison use `stable/compare_drafters.py`
+with `--paired-request-order --stable-target --ple-placement pinned --quantized
+W4A16 --fp8-head --block-size 4` or `8`, adding `--bf16-target` for the
+official BF16 snapshot. Use `stable/analyze_drafters.py` with `--breakdown`
+and the appropriate `--variant projection` or `combined`. Grade the natural
+outputs with `bounded/quality.py` and the corresponding layout. The released
+archive contains the individual timings, token IDs, finish reasons, task
+scores and GPU samples. [Results and input receipt hashes](matched-width-serving.json)
