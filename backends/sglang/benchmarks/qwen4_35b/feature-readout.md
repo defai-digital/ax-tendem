@@ -87,3 +87,15 @@ The two blended replays also use mask 234 for comparison with actual MLX serving
 The two trained heads made the same candidate or abstention decision as the MLX reference at all 3,008 eligible positions from the 64 chat requests. Each head ran at batch sizes 1 and 32 on one RTX PRO 6000 Blackwell Server Edition (SM120) with driver 595.112.07 and PyTorch 2.8.0+cu129. The largest absolute gap discrepancy was 0.0625 for Fisher at both batch sizes, and 0.0625 and 0.015625 for the blended head at batch sizes 1 and 32, respectively.
 
 Replaying those GPU decisions reproduced all 64 reference request schedules for each model and batch size. The blended model also reproduced all 128 recorded serving counter sets at mask 234 for each batch size. These results use final target rows and embeddings captured on MLX. Timing and correctness of the live CUDA target require a separate measurement. The command above reproduces the run with `--device cuda`. Use the published per-model reference hashes. [CUDA measurements and schedule receipts](trained-feature-sm120.json)
+
+## Substituting the CUDA target embedding
+
+The CUDA target has separate BF16 embedding and vocabulary tables. We verified the index and the SHA-256 of the 3,983,571,640-byte shard that holds them. Applying its output table to each of the 3,072 captured MLX target hidden rows reproduced every recorded anchor ID, at batches 1 and 32. Some top scores tied exactly.
+
+The input embeddings differed. Looking up those same anchor IDs in the CUDA pack gave zero bit-identical rows out of 3,072. The maximum absolute element difference was 0.00390625. Holding the hidden state fixed and substituting only that embedding changed **12 of 3,008** Fisher proposal decisions and **1 of 3,008** blended decisions at batch 32. Device arithmetic on identical inputs had changed zero. A live CUDA adapter must use the active target's own anchor embeddings, then evaluate the resulting schedules against that target's direct generations. [Raw substitution results](trained-feature-sm120-embedding.json)
+
+```sh
+python backends/sglang/benchmarks/qwen4_35b/feature_target_alignment.py \
+  --target "$CUDA_TARGET" --models discriminant --references copy-admission/replay \
+  --output cuda-embedding-alignment.json
+```

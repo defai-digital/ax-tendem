@@ -15,10 +15,19 @@ from feature_readout import (
     select,
 )
 from feature_replay import reference_rows
+from feature_target_alignment import projection
 from safetensors.torch import save
 
 
 class FeatureReadoutTests(unittest.TestCase):
+    def test_target_projection_preserves_first_tie_and_global_row_indices(self):
+        weights = torch.tensor([[1, 0], [1, 0], [0, 1]], dtype=torch.bfloat16)
+        hidden = torch.tensor([[1, 0], [0, 1], [1, 0]])
+        gold = torch.tensor([0, 2, 1])
+        expected = {"mismatches": [[2, 1, 0, 0.0]], "minimum_gap": 0.0}
+        for batch in (1, 2):
+            self.assertEqual(projection(weights, hidden, gold, batch), expected)
+
     def test_abstention_threshold_token_zero_and_invalid_rows(self):
         scores = torch.tensor(
             [[4, 2.5, 0], [0, 2, 2], [0, 2, 0.501], [8, 2, -torch.inf]]

@@ -1,0 +1,38 @@
+{
+  "torch": "2.8.0+cu129",
+  "cuda": "12.9",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "index": "63968d98280650ad301730b766d7b188eb6ae55100a58df08ddffc1187c9996e",
+  "shard": "8b1e94aea5e9092801b0fa849c2d49bf81392c9afc783a76ba04667f459cd2ca",
+  "rows": 3072,
+  "head_shape": [
+    248320,
+    2048
+  ],
+  "embedding_shape": [
+    248320,
+    2048
+  ],
+  "rows_with_exact_embeddings": 0,
+  "max_abs_embedding_difference": 0.00390625,
+  "projections": {
+    "1": {
+      "mismatches": [],
+      "minimum_gap": 0.0
+    },
+    "32": {
+      "mismatches": [],
+      "minimum_gap": 0.0
+    }
+  },
+  "proposal_with_pack_embedding": {
+    "fisher": {
+      "rows": 3008,
+      "different": 12
+    },
+    "frozen": {
+      "rows": 3008,
+      "different": 1
+    }
+  }
+}
