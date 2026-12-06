@@ -839,9 +839,25 @@ nomination. DFlash2 uses the public BF16 drafter.
 
 Width four improved Tendem by 12.78% and public DFlash2 by 10.95%. The
 cross-width comparison of Tendem at four against public at eight was +16.58%.
-Every arm emitted 1,344 tokens over both passes and reproduced all 12 of its own outputs. At width four, one of 12 Tendem outputs matched public DFlash2 in each pass. These results use the multilingual development split on one host. The eight
-mixed-domain development prompts previously favored width eight overall.
-[Request bootstrap intervals and exact token counts](multilingual-width-nvfp4-results.json)
+On the BF16 target with BF16 draft and nomination, physical width four
+improved Tendem by 18.81% and public DFlash2 by 17.70%. All four arms
+produced identical tokens on all 12 requests in both passes. Width four
+took 770 rounds across two passes versus 756 at width eight. At the same
+width both drafters needed exactly the same number of rounds.
+
+| BF16 verification width | Public DFlash2 tokens/s | Tendem tokens/s | Tendem vs same-width public |
+| --- | ---: | ---: | ---: |
+| 4 | 135.80 | 139.75 | +2.91% (+2.68%, +3.13%) |
+| 8 | 115.38 | 117.63 | +1.95% (+1.82%, +2.08%) |
+
+On NVFP4, each arm repeated all 12 of its own outputs. At width four one
+of 12 Tendem outputs matched public DFlash2 in each pass, with a median
+common prefix of 23 tokens. Both target panels reached the 56-token cap
+on every request. The panel has 12 languages across two topics. The
+reported intervals resample requests on this host. The eight mixed-domain
+development prompts previously favored width eight overall.
+[NVFP4 results](multilingual-width-nvfp4-results.json) ·
+[BF16 results](multilingual-width-bf16-results.json)
 
 ### Mixed-domain verifier supervision protocol
 
@@ -891,3 +907,11 @@ hashes, then builds a temporary candidate from the original weights with
 only `fc.weight` replaced. The public lane loads the original public
 checkpoint. Compare natural stops and fixed 64 tokens separately, and grade
 the resulting answers with the same task evaluator.
+
+
+The opt-in INT8 pinned gather matched the BF16 reconstruction of the stored
+codes and row scales exactly on the RTX PRO 6000, in eager mode and after
+CUDA graph replay with changed IDs. The eight-row fixture includes repeated
+IDs, out-of-shard IDs, a zero row and global IDs above 32 bits. Target
+generation and task quality need separate validation.
+[CUDA kernel receipt](ple-row-kernel-result.json)

@@ -1,0 +1,1 @@
+{"device": "NVIDIA RTX PRO 6000 Blackwell Server Edition", "rows_per_pass": 8, "channels": 128, "exact_eager": true, "exact_graph_replay": true}

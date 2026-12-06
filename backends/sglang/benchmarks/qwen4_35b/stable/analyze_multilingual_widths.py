@@ -3,6 +3,7 @@
 import argparse
 import json
 import sys
+from statistics import median
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -59,7 +60,21 @@ def analyze(folder):
         ("ranked-w4", "stock-w8"),
         ("ranked-w4", "stock-w4"),
     ):
+        prefix_lengths = []
+        for rep in (0, 1):
+            lengths = {}
+            for (_, idx), pair in groups.items():
+                a, b = (pair[arm][rep]["token_ids"] for arm in (new, old))
+                lengths[idx] = next(
+                    (i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y),
+                    min(len(a), len(b)),
+                )
+            prefix_lengths.append(lengths)
         comparisons[f"{new}_vs_{old}"] = {
+            "common_prefix_tokens_by_request": prefix_lengths,
+            "median_common_prefix_per_pass": [
+                median(rows.values()) for rows in prefix_lengths
+            ],
             **estimate(groups, new, old, 42),
             "exact_per_pass": [
                 sum(
