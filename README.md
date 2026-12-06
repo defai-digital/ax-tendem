@@ -21,6 +21,8 @@ below are development measurements.
 
 [Quick start](#quick-start) · [Components and workflow](#components-and-workflow) · [Measured throughput](#measured-throughput) · [Prepare a workspace](#prepare-a-workspace) · [Documentation](docs/README.md)
 
+**v0.3.43 adds an experimental SGLang worker for the independent Qwen4 drafter.** In CPU replay of 32 tool requests, the learned table reduced stock NGRAM verification rounds from 1,782 to 1,701 (4.55%). Across two mixed CUDA trace panels the change was close to zero. CUDA serving speed remains unmeasured. [Results and reproduction](backends/sglang/benchmarks/qwen4_35b/native-suffix.md)
+
 **v0.3.42 checks tool-schema proposals in live Qwen4 decoding.** The opt-in drafter gained 50 correct proposals on 32 tool requests and used 26 fewer verification rounds. The tool-schema route produced 47.09 tokens/s, compared with 46.77 for the same independent drafter with schema proposals disabled. Its paired change was +0.68% (95% interval -0.02% to +1.44%). [Measurements and buffered serving](backends/mlx/benchmarks/qwen4-35b/native-tool-candidate-results.md)
 
 **v0.3.41 compares the independent drafter with DFlash2 and native MTP on new tool requests.** The independently trained table delivered 46.98 tokens/s on 32 fresh Qwen4 tool-call requests on M2 Ultra. Its paired change versus direct was +2.49% (+0.55% to +4.34%), versus DFlash2 +20.53% (+18.31% to +22.69%) and versus Qwen native MTP -2.55% (-3.63% to -1.38%). [Weights, verifier counts and serving results](backends/mlx/benchmarks/qwen4-35b/native-tool-replication-results.md)

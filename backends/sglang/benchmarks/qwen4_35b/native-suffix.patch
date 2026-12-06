@@ -1,0 +1,34 @@
+--- a/python/sglang/srt/speculative/ngram_worker.py
++++ b/python/sglang/srt/speculative/ngram_worker.py
+@@ -1,4 +1,5 @@
+ import logging
++import os
+ from typing import List, Optional
+
+ import numpy as np
+@@ -113,6 +114,16 @@
+         self._prev_decode_rids: set = set()
+         self.grammar_tree_host: Optional[tuple] = None
+
++        self.native_suffix = None
++        suffix_path = os.environ.get("AX_TENDEM_NGRAM_SUFFIX")
++        if suffix_path:
++            from sglang.srt.speculative.native_suffix import NativeSuffix
++
++            self.native_suffix = NativeSuffix.load(
++                suffix_path, server_args, self.draft_token_num, self.max_trie_depth
++            )
++            logger.info("Loaded AX Qwen4 native suffix table (%d entries).", len(self.native_suffix.entries))
++
+         self.ngram_corpus = NgramCorpus(
+             min_bfs_breadth=get_spec().speculative_ngram_min_bfs_breadth,
+             max_bfs_breadth=get_spec().speculative_ngram_max_bfs_breadth,
+@@ -301,6 +312,8 @@
+         assert total_draft_token_num == bs * self.draft_token_num, (
+             f"{total_draft_token_num=}, {bs=}, {self.draft_token_num=}"
+         )
++        if self.native_suffix is not None:
++            self.native_suffix.apply(batch_tokens, req_drafts)
+         return req_drafts, mask
+
+     def _prepare_for_speculative_decoding(self, batch: ScheduleBatch):
