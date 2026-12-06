@@ -1,0 +1,84 @@
+--- a/crates/ax-engine-mlx/src/feature_student_probe.rs
++++ b/crates/ax-engine-mlx/src/feature_student_probe.rs
+@@ -19,8 +19,12 @@
+ #[path = "folded_readout.rs"]
+ mod folded_readout;
+ use folded_readout::FoldedReadout;
++#[path = "host_folded_readout.rs"]
++mod host_folded_readout;
++use host_folded_readout::HostReadout;
+
+ pub struct FeatureStudent {
++    host: Option<HostReadout>,
+     folded: Option<FoldedReadout>,
+     temporal: Option<TemporalHead>,
+     copy_mask: Option<u8>,
+@@ -132,6 +136,7 @@
+         }
+         target.pair_mode = pair;
+         Ok(Self {
++            host: None,
+             folded: None,
+             temporal: None,
+             copy_mask: None,
+@@ -147,6 +152,11 @@
+         model.set_copy_mask(234);
+         model.folded = Some(FoldedReadout::open(root, readout, &model.decoder, &model.bias)?);
+         Ok(model)
++    }
++
++    pub fn enable_host(&mut self, anchors: &Path, packed: bool) -> Result<(), String> {
++        self.host = Some(HostReadout::load(self, anchors, packed)?);
++        Ok(())
+     }
+
+     pub fn open_history(root: &Path, parent: &Path, bundle: &Path, clear: bool) -> Result<Self, String> {
+@@ -188,6 +198,7 @@
+     }
+
+     pub(crate) fn gated_token(&self, hidden: &MlxArray, anchor: u32, margin: f32) -> Result<Option<u32>,String> {
++        if let Some(host) = &self.host { return host.nominate(self, hidden, anchor, margin); }
+         self.folded.as_ref().ok_or("missing folded readout")?.nominate_with_margin(&self.coordinates(hidden,anchor),margin)
+     }
+
+@@ -279,7 +290,8 @@
+                 let nomination = self.gated_token(&out.hidden, anchor, 32.)?
+                     .filter(|id| !end.contains(id));
+                 let ns = start.elapsed().as_nanos();
+-                calls.push(serde_json::json!({"candidate":nomination,"ns":ns}));
++                calls.push(serde_json::json!({"candidate":nomination,"ns":ns,
++                    "cached": self.host.as_ref().map(|h| h.cached(anchor))}));
+             }
+             out = forward(&[anchor], &out.state)?;
+         }
+--- a/crates/ax-engine-mlx/src/folded_readout.rs
++++ b/crates/ax-engine-mlx/src/folded_readout.rs
+@@ -127,6 +127,13 @@
+         })
+     }
+
++    pub(super) fn host_weights(&self) -> Result<(Vec<f32>, Vec<f32>, Vec<u32>), String> {
++        let rows = mlx_sys::contiguous(&astype(&transpose(&self.rows_t, &[1, 0], None), MlxDtype::Float32, None), None);
++        try_eval(&[&rows, &self.bias]).map_err(|e| e.to_string())?;
++        Ok((rows.data_f32().to_vec(), self.bias.data_f32().to_vec(),
++            self.ids.clone().ok_or("expected a host shortlist")?))
++    }
++
+     fn scores(&self, coordinates: &MlxArray) -> MlxArray {
+         let z = astype(coordinates, MlxDtype::Bfloat16, None);
+         let dot = astype(&matmul(&z, &self.rows_t, None), MlxDtype::Float32, None);
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -48,6 +48,12 @@
+         [target, mode, parent, readout] if mode == "folded-feature" => Session::Feature(
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(
+                 Path::new(target), Path::new(parent), Path::new(readout))?),
++        [target, mode, bundle, anchors] if mode == "host-folded-cost" || mode == "packed-folded-cost" => {
++            let mut model = ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(
++                Path::new(target), Path::new(bundle), Path::new(bundle))?;
++            model.enable_host(Path::new(anchors), mode == "packed-folded-cost")?;
++            Session::FoldedCost(model)
++        }
+         [target, mode, bundle] if mode == "folded-cost" => Session::FoldedCost(
+             ax_engine_mlx::feature_student_probe::FeatureStudent::open_folded(
+                 Path::new(target), Path::new(bundle), Path::new(bundle))?),

@@ -101,8 +101,8 @@ def unresolved_predictions(base, neural, vocabulary):
     return counts
 
 
-def oracle_cost(base, neural, costs):
-    """Optimistic cost with a free, next-token-aware admission decision at margin 32."""
+def oracle_cost(base, neural, costs, *, margin=32, call_ms=0.4):
+    """Optimistic cost with a free, next-token-aware admission decision."""
     total = 0.0
     for (cap, path), (other_cap, seq) in zip(base, neural, strict=True):
         if cap != other_cap or len(path) != len(seq):
@@ -121,9 +121,9 @@ def oracle_cost(base, neural, costs):
                     i + 2 < cap
                     and gold is not None
                     and nomination == gold
-                    and gap >= 32
+                    and gap >= margin
                 ):
-                    tail[i] = min(tail[i], 0.4 + costs[0] + tail[i + 2])
+                    tail[i] = min(tail[i], call_ms + costs[0] + tail[i + 2])
             elif token == gold:
                 tail[i] = costs[0] + tail[i + 2]
             else:

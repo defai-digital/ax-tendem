@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -13,12 +14,23 @@ from compact_prepacked_study import archived
 from direct_features import EOS
 from native_anchor_gate import verified_receipt
 from native_pair import invoke, write
+from native_parameter_slot import TRAIN
 from native_residual_feature import base_schedules
 from native_tool_scale_fit import with_anchors
 from safetensors.torch import load_file
 from suffix_precedence import RECEIPTS, SUFFIX
 from toolcall_panel import SOURCE
 from trained_feature_manifest import export
+
+RANKED = {
+    "7351": "725f4191e7ca7651bbeb6fb3fc57f4d42db9b7ccf4d3e2051bf17333724543ad",
+    "7352": "6b76987ba1f7bb69621946e2c49ceefeebbe3d6ca0ccb6519e85ed91261c52c2",
+}
+
+
+def cache_ids(receipt, limit=256):
+    counts = Counter(token for seq in receipt["output_ids"] for token in seq)
+    return sorted(counts, key=lambda token: (-counts[token], token))[:limit]
 
 
 def control_positions(cap, path):
@@ -54,15 +66,16 @@ def run(output, **kwargs):
         staged.rename(output)
 
 
-def measure(engine, target, source, model, capture, bundle, output):
+def measure(
+    engine, target, source, model, capture, bundle, output, host=False, packed=False
+):
     from transformers import AutoTokenizer
 
+    host = host or packed
     validate_target(target)
-    if (
-        digest(source) != SOURCE
-        or export(bundle, 32, 224).stem
-        != "725f4191e7ca7651bbeb6fb3fc57f4d42db9b7ccf4d3e2051bf17333724543ad"
-    ):
+    manifest = export(bundle, 32, 224).stem
+    allowed = RANKED.values() if host else (RANKED["7351"],)
+    if digest(source) != SOURCE or manifest not in allowed:
         raise ValueError("unexpected source or ranking student")
     rec = verified_receipt(model, capture, "validation", RECEIPTS["validation"])
     table = {tuple(k): v for k, v in archived(model / "suffix.json", SUFFIX)["entries"]}
@@ -80,16 +93,24 @@ def measure(engine, target, source, model, capture, bundle, output):
         torch.tensor(json.loads((bundle / "ids.json").read_bytes())),
     )
     output.mkdir(parents=True, exist_ok=False)
+    args = ["folded-cost", bundle]
+    if host:
+        anchors = output / "anchors.json"
+        keys = cache_ids(archived(model / "train.json", TRAIN))
+        anchors.write_text(json.dumps(keys, separators=(",", ":")) + "\n")
+        cached_ids = set(keys)
+        args = ["packed-folded-cost" if packed else "host-folded-cost", bundle, anchors]
     order = list(range(len(base)))
     all_ns, selected_ns = [], []
     selected_hits = 0
+    by_cache = {True: [], False: []}
     per_pass = []
     for n, idx in enumerate((order, order[::-1])):
         warm = dict(rec["requests"][0], max_new_tokens=4)
         warm_row, *batch = invoke(
             engine,
             target,
-            ["folded-cost", bundle],
+            args,
             [warm, *[rec["requests"][i] for i in idx]],
             batched=True,
         )
@@ -113,7 +134,13 @@ def measure(engine, target, source, model, capture, bundle, output):
                     )
                 ns = call["ns"]
                 all_ns.append(ns)
+                if host and call["cached"] is not (row["token_ids"][j] in cached_ids):
+                    raise ValueError(
+                        "host cache membership differs from training table"
+                    )
                 if j in selected:
+                    if host:
+                        by_cache[call["cached"]].append(ns)
                     times.append(ns)
                     selected_hits += int(expected == gold)
             raw.append(
@@ -125,6 +152,20 @@ def measure(engine, target, source, model, capture, bundle, output):
     write(
         output / "summary.json",
         {
+            **(
+                {
+                    "embedding_mode": "packed" if packed else "mlx",
+                    "cache_sha256": digest(anchors),
+                    "cached_abstentions": summarize(by_cache[True])
+                    if by_cache[True]
+                    else None,
+                    "uncached_abstentions": summarize(by_cache[False])
+                    if by_cache[False]
+                    else None,
+                }
+                if host
+                else {}
+            ),
             "engine": digest(engine),
             "manifest": export(bundle, 32, 224).stem,
             "all": summarize(all_ns),
@@ -140,4 +181,12 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for k in ("engine", "target", "source", "model", "capture", "bundle", "output"):
         p.add_argument("--" + k, type=Path, required=True)
+    p.add_argument(
+        "--host", action="store_true", help="Use the live Apple Accelerate readout."
+    )
+    p.add_argument(
+        "--packed",
+        action="store_true",
+        help="Decode uncached MXFP8 embeddings on the CPU.",
+    )
     run(**vars(p.parse_args()))

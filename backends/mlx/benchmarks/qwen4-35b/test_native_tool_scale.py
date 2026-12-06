@@ -28,6 +28,9 @@ class ScaleTests(unittest.TestCase):
         self.assertAlmostEqual(
             oracle_cost(base, seq, [30, 27, 18]), 18 + 30.4 + 18 + 18
         )
+        self.assertAlmostEqual(
+            oracle_cost(base, seq, [30, 27, 18], call_ms=0, margin=0), 18 + 30 + 30
+        )
         self.assertGreater(
             oracle_cost([(2, [(None, 0)])], [(2, [(0, None, 0, 50)])], [1, 5, 4]), 1
         )
@@ -90,3 +93,19 @@ class RankingTests(unittest.TestCase):
             dest.mkdir()
             with self.assertRaises(FileExistsError):
                 run(dest)
+
+    def test_embedding_cache_uses_frequency_then_token_id(self):
+        from native_folded_cost import cache_ids
+
+        self.assertEqual(
+            cache_ids({"output_ids": [[7, 0, 5], [7, 5, 1]]}, 3), [5, 7, 0]
+        )
+
+    def test_measured_cost_is_charged_even_on_neural_abstention(self):
+        from native_residual_feature import screen
+
+        base = [(6, [(None, 7), (0, 0), (None, 4)])]
+        preds = [(6, [(7, None, 7, 3), (0, None, 0, 32), (4, None, 4, 32)])]
+        recorded = screen(base, preds, 32, [30, 26, 18], call_ms=0.125)
+        self.assertEqual(recorded["calls"], 1)
+        self.assertEqual(recorded["modeled_ms"], 48.125)

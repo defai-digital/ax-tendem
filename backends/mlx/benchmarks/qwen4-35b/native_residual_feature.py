@@ -76,7 +76,7 @@ def cost_table(timing, arm="control"):
     ]
 
 
-def screen(schedules, predictions, margin, costs):
+def screen(schedules, predictions, margin, costs, *, call_ms=0.4):
     totals = Counter(
         rounds=0, accepted=0, rejected=0, empty=0, calls=0, extra=0, extra_hit=0
     )
@@ -108,7 +108,7 @@ def screen(schedules, predictions, margin, costs):
             totals[k] * v
             for k, v in zip(("accepted", "rejected", "empty"), costs, strict=True)
         )
-        + 0.4 * totals["calls"]
+        + call_ms * totals["calls"]
     )
     return totals
 
