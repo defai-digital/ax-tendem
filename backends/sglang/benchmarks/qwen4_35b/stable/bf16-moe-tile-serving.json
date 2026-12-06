@@ -1,0 +1,174 @@
+{
+  "sha256": {
+    "ranked-0-default.json": "6b3fcc66c331848167eae16d13d4695af19eb9a72038061f6810ab5be19ec355",
+    "stock-1-tuned.json": "209e8ea5779ee95d037d4ad042a26ec75ef5d82910e3f5dabd2067988ba5fe3e",
+    "stock-2-default.json": "b1901279f7dd7cbde232ec1c6a95dd1e30a47d76e18190f9299fddb4c5430c4e",
+    "ranked-3-tuned.json": "91c518755ac314e856463bb01efe7134016d2506e64a3d71a451a84ae7ebd5fe",
+    "ranked-4-tuned.json": "b720c1b8ec42c89c5a755eea31b29ce597e7a7d7bcde6446959b219bf298cdcf",
+    "stock-5-default.json": "803ba84fce2b5e2ba37121ffac09041c6668dbeec72eeea62498b9d8190096bf",
+    "stock-6-tuned.json": "f392d8f30f231526841f85b22bfd68e05e235cae7b11adab69bf6021c4079e2f",
+    "ranked-7-default.json": "6f9a3cafb0cc1cb69e8f75f124d6e51832add3e856d7c8799ae6fad78d56284a"
+  },
+  "arms": {
+    "ranked-default": {
+      "tps": 190.9698086568261,
+      "rounds": 312,
+      "tokens": 1190,
+      "repeat_matches": 8
+    },
+    "stock-tuned": {
+      "tps": 188.17112732791392,
+      "rounds": 312,
+      "tokens": 1190,
+      "repeat_matches": 8
+    },
+    "stock-default": {
+      "tps": 187.44907032387334,
+      "rounds": 312,
+      "tokens": 1190,
+      "repeat_matches": 8
+    },
+    "ranked-tuned": {
+      "tps": 192.36961769796318,
+      "rounds": 312,
+      "tokens": 1190,
+      "repeat_matches": 8
+    }
+  },
+  "contrasts": {
+    "ranked-tuned_vs_stock-tuned": {
+      "gain_percent": 2.231208597019685,
+      "prompt_bootstrap_95_percent": [
+        1.9801710887360269,
+        2.496810517811654
+      ],
+      "exact_per_pass": [
+        8,
+        8
+      ]
+    },
+    "ranked-default_vs_stock-default": {
+      "gain_percent": 1.8782372869972974,
+      "prompt_bootstrap_95_percent": [
+        1.3895786971054536,
+        2.167498585898109
+      ],
+      "exact_per_pass": [
+        8,
+        8
+      ]
+    },
+    "ranked-tuned_vs_ranked-default": {
+      "gain_percent": 0.7330001799669583,
+      "prompt_bootstrap_95_percent": [
+        0.3994797621093227,
+        1.3305081476895575
+      ],
+      "exact_per_pass": [
+        8,
+        8
+      ]
+    },
+    "stock-tuned_vs_stock-default": {
+      "gain_percent": 0.38520169920981395,
+      "prompt_bootstrap_95_percent": [
+        0.1768124807826954,
+        0.6888163354910937
+      ],
+      "exact_per_pass": [
+        8,
+        8
+      ]
+    }
+  },
+  "task_scores": {
+    "ranked-head-confirmation": {
+      "ranked-0-default/ranked": {
+        "coding": [
+          0,
+          2
+        ],
+        "math": [
+          1,
+          2
+        ]
+      },
+      "stock-1-tuned/stock": {
+        "coding": [
+          0,
+          2
+        ],
+        "math": [
+          1,
+          2
+        ]
+      },
+      "stock-2-default/stock": {
+        "coding": [
+          0,
+          2
+        ],
+        "math": [
+          1,
+          2
+        ]
+      },
+      "ranked-3-tuned/ranked": {
+        "coding": [
+          0,
+          2
+        ],
+        "math": [
+          1,
+          2
+        ]
+      },
+      "ranked-4-tuned/ranked": {
+        "math": [
+          1,
+          2
+        ],
+        "coding": [
+          0,
+          2
+        ]
+      },
+      "stock-5-default/stock": {
+        "math": [
+          1,
+          2
+        ],
+        "coding": [
+          0,
+          2
+        ]
+      },
+      "stock-6-tuned/stock": {
+        "math": [
+          1,
+          2
+        ],
+        "coding": [
+          0,
+          2
+        ]
+      },
+      "ranked-7-default/ranked": {
+        "math": [
+          1,
+          2
+        ],
+        "coding": [
+          0,
+          2
+        ]
+      }
+    }
+  },
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "target": "official BF16",
+  "width": 8,
+  "plan_sha256": "3135a5818b349a620fa619ba3420f726aaf7801d9b9e13846893d622cbc054d4",
+  "request_selection": "first two requests per domain",
+  "passes": 2
+}

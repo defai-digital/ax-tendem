@@ -1032,6 +1032,25 @@ fresh launches. The second half reverses the launch and request orders.
 Measure Tendem against public under each common tile setting and report
 the tile change within each drafter. The NVFP4 Marlin path requires a separate kernel study.
 
+### BF16 verifier tile in serving
+
+Eight fresh servers on an RTX PRO 6000 ran two requests per domain at width
+eight and concurrency one. We reversed launch and request order on the second
+pass. The target, pinned BF16 PLE table, draft weights and token budget were
+fixed. Both drafters ran under each gate/up tile.
+
+| BF16 target tile | Tendem tokens/s | Public DFlash2 tokens/s | Paired throughput gain (95% interval) |
+| --- | ---: | ---: | ---: |
+| Default | 190.97 | 187.45 | +1.88% (+1.39%, +2.17%) |
+| Width-four tile used at eight rows | 192.37 | 188.17 | +2.23% (+1.98%, +2.50%) |
+
+Changing just the tile improved Tendem by 0.73% and public by 0.39%. Each
+configuration emitted 1,190 tokens in 312 verification rounds over two
+passes. All eight streams matched across configurations and launches.
+Each launch scored 0/2 coding and 1/2 math at the tested output caps. The
+intervals resample prompts within domains on this host. Keep the default
+tile pending a larger panel. [Timings, comparisons and grading](bf16-moe-tile-serving.json)
+
 ### Mixed-domain distributional training
 
 Both captures used 128 training and 24 held-out coding, math and chat requests.
