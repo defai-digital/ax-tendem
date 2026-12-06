@@ -343,3 +343,46 @@ settings. Whole-pack timing cannot identify the benefit of these precision
 choices or a cache of recently used PLE rows.
 [Target feature capture](../../../../mlx/benchmarks/qwen4-35b/README.md) ·
 [Official Qwen4 configuration](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/849378c8db0d4537b7c6731738147378729d8920/config.json)
+
+The MLX table weights and scales occupy 19.67 GiB in the MXFP4 pack and
+20.82 GiB in the MXFP8 pack. Both counts exclude the other PLE tensors.
+
+### Training on reached verifier decisions
+
+On the deployed NVFP4-expert target, an untimed diagnostic saved the final
+draft hidden rows, selected path, top-16 pool and target greedy IDs from
+width-eight verification. Reconstruct the response and its acceptance histogram
+before selecting training rows. The loss uses reached slots through the first
+rejection, trimmed at the output boundary. An out-of-pool target ID enters the
+sampled loss as an extra class. Evaluation and serving only use real nominees.
+
+The [frozen calibration panel](../../../../mlx/benchmarks/qwen4-35b/mlp-multilingual-calibration.json)
+has 48 training and 12 multilingual validation requests. Fitting one scale
+per hidden channel for three epochs changed 1,984 of the 2,048 BF16 entries
+in the draft's final RMSNorm. No serving kernel was added. Among 660 reached
+validation slots, the original selector accepted 269 proposals. Of its 391
+first rejections, the target was inside the candidate pool 195 times and
+outside it 196 times. With the candidate pool fixed, unary top-one matches
+fell from 247 to 245 even though the sampled loss fell from 3.321 to 3.223.
+
+Four fresh servers tested frozen, fitted, fitted and frozen weights. The fitted
+candidate served 148.75 vs 146.13 tokens/s on the 12 validation requests
+(+1.79%, prompt-bootstrap 95% interval −2.58% to +7.21%). It used 780 vs 794
+verification rounds for the same 1,344 emitted tokens. Both reproduced their
+own 12 streams, and none of the 12 streams matched between weights. This
+pilot did not demonstrate a repeatable serving gain or quality parity.
+[Training and live validation results](verify-norm-results.json)
+
+Apply `verify-norm-trace.patch` to the pinned runtime for the diagnostic.
+With `$BENCH` set to this Qwen4 benchmark directory, use the public parent,
+verified W4A16 draft, rank-512 basis and the linked calibration file.
+
+```sh
+python "$BENCH/stable/capture_verify_norm.py" --target "$TARGET" --parent "$DRAFT" \
+  --quantized "$W4" --basis "$BASIS" --calibration "$CALIBRATION" --output ./norm-capture
+python "$BENCH/stable/fit_verify_norm.py" --capture ./norm-capture --target "$TARGET" \
+  --draft "$W4" --output ./norm-fitted
+python "$BENCH/stable/compare_verify_norm.py" --target "$TARGET" --parent "$DRAFT" \
+  --quantized "$W4" --basis "$BASIS" --calibration "$CALIBRATION" \
+  --fitted ./norm-fitted --output ./norm-dev
+```

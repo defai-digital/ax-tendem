@@ -1,0 +1,66 @@
+{
+  "training": {
+    "counts": {
+      "train": {
+        "rejected_inside": 596,
+        "selected": 1384,
+        "rejected_outside": 468
+      },
+      "validation": {
+        "rejected_outside": 196,
+        "rejected_inside": 195,
+        "selected": 269
+      }
+    },
+    "before": {
+      "train": {
+        "positions": 2448,
+        "frozen_pool_unary_hits": 1251,
+        "sampled_cross_entropy": 2.441375663857055
+      },
+      "validation": {
+        "positions": 660,
+        "frozen_pool_unary_hits": 247,
+        "sampled_cross_entropy": 3.321388024994821
+      }
+    },
+    "after": {
+      "train": {
+        "positions": 2448,
+        "frozen_pool_unary_hits": 1280,
+        "sampled_cross_entropy": 2.3217785724627427
+      },
+      "validation": {
+        "positions": 660,
+        "frozen_pool_unary_hits": 245,
+        "sampled_cross_entropy": 3.223252435164018
+      }
+    },
+    "changed_norm_values": 1984,
+    "seed": 42,
+    "epochs": 3
+  },
+  "validation_serving": {
+    "gain_percent": 1.789500334999361,
+    "prompt_bootstrap_95_percent": [
+      -2.575908286009476,
+      7.207166734663084
+    ],
+    "fitted": {
+      "tokens": 1344,
+      "rounds": 780,
+      "tps": 148.74585786557412,
+      "repeat_streams": 12
+    },
+    "frozen": {
+      "tokens": 1344,
+      "rounds": 794,
+      "tps": 146.13084588885565,
+      "repeat_streams": 12
+    },
+    "identical_across_drafts": [
+      0,
+      0
+    ]
+  }
+}

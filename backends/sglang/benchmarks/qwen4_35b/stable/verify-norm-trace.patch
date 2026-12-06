@@ -1,0 +1,54 @@
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -362,6 +362,12 @@
+         max_bs, gamma, top_k = int(max_bs), self.block_size - 1, self.selector.top_k
+         self.max_bs = max_bs
+         self.out = torch.empty((max_bs * gamma,), dtype=torch.int64, device=device)
++        self.ax_trace_dir = os.environ.get("AX_TENDEM_VERIFY_TRACE")
++        if self.ax_trace_dir:
++            self.ax_trace_hidden = torch.empty(
++                (max_bs, gamma, 2048), dtype=torch.bfloat16, device=device
++            )
++            self.ax_trace_seq = 0
+         # Written by the host before replay, or read after it; the addresses are
+         # baked into the captured graph.
+         self.temperatures = torch.ones((max_bs,), dtype=torch.float32, device=device)
+@@ -404,6 +410,9 @@
+         bs = hidden_states.shape[0] // self.block_size
+         block_ids = input_ids.view(bs, self.block_size)
+         hs = hidden_states.view(bs, self.block_size, -1)
++        if self.ax_trace_dir:
++            positions = hs[:, :-1] if self.draft_model.shift_label else hs[:, 1:]
++            self.ax_trace_hidden[:bs].copy_(positions)
+         candidate_ids, scores = _selector_lattice(self.draft_model, hs, block_ids[:, 0])
+         # In-graph philox draw: each replay advances the generator and redraws.
+         tokens, q_rows = self.selector.sample_path(
+@@ -3672,6 +3681,28 @@
+             target_predict=target_predict,
+             cutoff_verify_lens=None if layout is None else layout.verify_lens,
+         )
++        sampler = self._draft_sampler
++        if getattr(sampler, "ax_trace_dir", None) and batch.reqs[0].rid.startswith("axverify-"):
++            from pathlib import Path
++            from safetensors.torch import save_file
++
++            if bs != 1 or layout is not None or not draft_out.can_run_graph or not _is_all_greedy(sampling_info):
++                raise ValueError("verification capture requires one greedy fixed-width graph")
++            trace_target = target_predict
++            if trace_target is None:
++                trace_target = logits_output.next_token_logits.argmax(dim=-1)
++            tensors = {
++                "hidden": sampler.ax_trace_hidden[0],
++                "draft": candidates[0],
++                "pool": sampler.candidate_out[0],
++                "target": trace_target.flatten(),
++                "accepted": accept_len[:1],
++                "bonus": bonus[:1],
++            }
++            path = Path(sampler.ax_trace_dir) / f"{sampler.ax_trace_seq:08d}.safetensors"
++            save_file({k: v.cpu().contiguous() for k, v in tensors.items()}, str(path),
++                      metadata={"rid": batch.reqs[0].rid})
++            sampler.ax_trace_seq += 1
+         verify.commit(
+             batch,
+             logits_output=logits_output,

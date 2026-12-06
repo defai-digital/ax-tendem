@@ -1,0 +1,108 @@
+"""Collect untimed first-rejection training and validation traces from a fixed panel."""
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import panel
+from stable.compare_drafters import check_draft_load, check_quantized_artifacts
+
+
+def collect(url, cases, control, log):
+    check_draft_load(log, lane="ranked", quantized=True)
+    responses = []
+    for row in cases:
+        rid = row["rid"]
+        data = json.loads(
+            panel.query(
+                url,
+                "/generate",
+                {
+                    "rid": rid,
+                    "input_ids": row["token_ids"],
+                    "sampling_params": {
+                        "temperature": 0,
+                        "max_new_tokens": row["max_new_tokens"],
+                    },
+                },
+            )
+        )
+        meta = data["meta_info"]
+        if meta["id"] != rid or len(data["output_ids"]) != meta["completion_tokens"]:
+            raise ValueError("response does not match the request")
+        responses.append(
+            {
+                "rid": rid,
+                "output": data["output_ids"],
+                "rounds": meta["spec_verify_ct"],
+                "histogram": meta["spec_correct_drafts_histogram"],
+            }
+        )
+    return responses
+
+
+def main():
+    p = argparse.ArgumentParser()
+    for key in ["target", "parent", "quantized", "basis", "calibration", "output"]:
+        p.add_argument("--" + key, required=True, type=Path)
+    p.add_argument("--port", type=int, default=31465)
+    p.add_argument("--bf16-target", action="store_true")
+    args = p.parse_args()
+    args.paired_shortlist = None
+    args.block_size = 8
+    panel.validate_artifacts(args)
+    check_quantized_artifacts(args.quantized)
+    if (
+        panel.digest(args.calibration)
+        != "508da1e60fb1a2cfc0d96ccf96555c31a3677635df66631a16a790da99fcfc10"
+    ):
+        raise ValueError("unexpected calibration split")
+    data = json.loads(args.calibration.read_bytes())
+    if (
+        panel.digest(args.target / "tokenizer-compat/tokenizer.json")
+        != data["tokenizer_sha256"]
+    ):
+        raise ValueError("wrong tokenizer")
+    cases = []
+    seen = set()
+    for split in ("train", "validation"):
+        for i, row in enumerate(data[split]):
+            ids = tuple(row["token_ids"])
+            if ids in seen or not ids or len(ids) + row["max_new_tokens"] > 1024:
+                raise ValueError("duplicate, empty or overlong prompt")
+            seen.add(ids)
+            cases.append(dict(**row, rid=f"axverify-{split}-{i:03d}"))
+    args.output.mkdir()
+    sub = args.output / "rounds"
+    sub.mkdir()
+    provenance = {
+        "calibration": panel.digest(args.calibration),
+        "target_index": panel.digest(args.target / "model.safetensors.index.json"),
+        "target": "bf16" if args.bf16_target else "nvfp4_experts",
+        "draft_sha256": panel.digest(args.quantized / "model.safetensors"),
+        "cases": {
+            r["rid"]: hashlib.sha256(json.dumps(r["token_ids"]).encode()).hexdigest()
+            for r in cases
+        },
+    }
+    (args.output / "provenance.json").write_text(
+        json.dumps(provenance, indent=2) + "\n"
+    )
+    os.environ.update(
+        AX_TENDEM_VERIFY_TRACE=str(sub.resolve()),
+        AX_TENDEM_STABLE_HC="1",
+        AX_TENDEM_STABLE_NVFP4_ROUTES="1",
+        AX_TENDEM_ORDERED_NVFP4_REDUCE="1",
+        TENDEM_DRAFT_QUANT="1",
+        TENDEM_DRAFT_CHECK_QWEN35="1",
+    )
+    args.parent = args.quantized
+    panel.run(args, "ranked", cases, measurement=collect, fp8_nomination=True)
+
+
+if __name__ == "__main__":
+    main()
