@@ -1,0 +1,187 @@
+{
+  "device": {
+    "info": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 595.112.07, 97887 MiB",
+    "torch": "2.8.0+cu129",
+    "cuda": "12.9",
+    "capability": [
+      12,
+      0
+    ]
+  },
+  "runs": {
+    "frozen-1": {
+      "report": {
+        "capture": "5267e33c7fb4825105c7d54c4245d6fae9fb07a2556c3749a0b97e1eb2d0dc32",
+        "manifest": "ab3722ea042f034dc7ddd1ceddb5c1d3cc64be256b122d196c9a0a24cd686170",
+        "encoder": "bd9fbfc1bc458422ed3ef0db408971c187ab14ed7e79a5bb68a40c1270fc3882",
+        "readout": "c8a02b6221594a08ac24a2bec7a17d621f7885b9a012621b0144701ad4093767",
+        "ids": "b611728e077f606dc8cc8bf25453fa1717dea4e053623f1451040d2783f8a736",
+        "margin": 6.0,
+        "copy_mask": 128,
+        "mlx_reference_version": "0.32.4",
+        "device": "cuda",
+        "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "cuda_runtime": "12.9",
+        "fp32_matmul_precision": "highest",
+        "bf16_reduced_precision_reduction": true,
+        "torch": "2.8.0+cu129",
+        "batch": 1,
+        "rows": 3008,
+        "correct_nonterminal_proposals": 193,
+        "reference_proposals": 248,
+        "actual_proposals": 248,
+        "different": 0,
+        "admission_differences": 0,
+        "max_margin_error": 0.0625,
+        "mismatches": [],
+        "reference_sha256": "4a626f664c8c049a34b6578e8f40a1ef8c7b694f4fe3ff0e2cc6d6d85030208d"
+      },
+      "schedule": {
+        "report_sha256": "18222e543e9ec796a700fe72da0940c9c2071cd9b50ddf7492c44dafe2adcad9",
+        "masks": {
+          "128": {
+            "matched_request_schedules": 64,
+            "requests": 64,
+            "different_requests": [],
+            "matched_live_counter_sets": 0,
+            "live_counter_sets": 0
+          },
+          "234": {
+            "matched_request_schedules": 64,
+            "requests": 64,
+            "different_requests": [],
+            "matched_live_counter_sets": 128,
+            "live_counter_sets": 128
+          }
+        }
+      }
+    },
+    "frozen-32": {
+      "report": {
+        "capture": "5267e33c7fb4825105c7d54c4245d6fae9fb07a2556c3749a0b97e1eb2d0dc32",
+        "manifest": "ab3722ea042f034dc7ddd1ceddb5c1d3cc64be256b122d196c9a0a24cd686170",
+        "encoder": "bd9fbfc1bc458422ed3ef0db408971c187ab14ed7e79a5bb68a40c1270fc3882",
+        "readout": "c8a02b6221594a08ac24a2bec7a17d621f7885b9a012621b0144701ad4093767",
+        "ids": "b611728e077f606dc8cc8bf25453fa1717dea4e053623f1451040d2783f8a736",
+        "margin": 6.0,
+        "copy_mask": 128,
+        "mlx_reference_version": "0.32.4",
+        "device": "cuda",
+        "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "cuda_runtime": "12.9",
+        "fp32_matmul_precision": "highest",
+        "bf16_reduced_precision_reduction": true,
+        "torch": "2.8.0+cu129",
+        "batch": 32,
+        "rows": 3008,
+        "correct_nonterminal_proposals": 193,
+        "reference_proposals": 248,
+        "actual_proposals": 248,
+        "different": 0,
+        "admission_differences": 0,
+        "max_margin_error": 0.015625,
+        "mismatches": [],
+        "reference_sha256": "4a626f664c8c049a34b6578e8f40a1ef8c7b694f4fe3ff0e2cc6d6d85030208d"
+      },
+      "schedule": {
+        "report_sha256": "2994b431239b8be8cb0e1e1c660927397ea573e12879445eab06fb09a6a0df21",
+        "masks": {
+          "128": {
+            "matched_request_schedules": 64,
+            "requests": 64,
+            "different_requests": [],
+            "matched_live_counter_sets": 0,
+            "live_counter_sets": 0
+          },
+          "234": {
+            "matched_request_schedules": 64,
+            "requests": 64,
+            "different_requests": [],
+            "matched_live_counter_sets": 128,
+            "live_counter_sets": 128
+          }
+        }
+      }
+    },
+    "fisher-1": {
+      "report": {
+        "capture": "5267e33c7fb4825105c7d54c4245d6fae9fb07a2556c3749a0b97e1eb2d0dc32",
+        "manifest": "e49094504c7c55e9d9471b354941748e73e4af5a40cd9fd18f47e606314f8336",
+        "encoder": "d0d5a1bb226673eeb7bf87d67277f45c48a1716dd7d80b5fec56af181294da89",
+        "readout": "96252e86e40295dddf5b596c5dafbb0e0f31bb98219f966de650d167fb550ada",
+        "ids": "b611728e077f606dc8cc8bf25453fa1717dea4e053623f1451040d2783f8a736",
+        "margin": 16.0,
+        "copy_mask": 224,
+        "mlx_reference_version": "0.32.4",
+        "device": "cuda",
+        "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "cuda_runtime": "12.9",
+        "fp32_matmul_precision": "highest",
+        "bf16_reduced_precision_reduction": true,
+        "torch": "2.8.0+cu129",
+        "batch": 1,
+        "rows": 3008,
+        "correct_nonterminal_proposals": 377,
+        "reference_proposals": 539,
+        "actual_proposals": 539,
+        "different": 0,
+        "admission_differences": 0,
+        "max_margin_error": 0.0625,
+        "mismatches": [],
+        "reference_sha256": "0fdaeb0eada168b0c7f52dd82560536ef1577c47c419b3dd181e3a677647a3aa"
+      },
+      "schedule": {
+        "report_sha256": "6fa3b70cee13d571fc229adb31da8435c30b1d64fff005a74e25da4d1963059f",
+        "masks": {
+          "224": {
+            "matched_request_schedules": 64,
+            "requests": 64,
+            "different_requests": [],
+            "matched_live_counter_sets": 0,
+            "live_counter_sets": 0
+          }
+        }
+      }
+    },
+    "fisher-32": {
+      "report": {
+        "capture": "5267e33c7fb4825105c7d54c4245d6fae9fb07a2556c3749a0b97e1eb2d0dc32",
+        "manifest": "e49094504c7c55e9d9471b354941748e73e4af5a40cd9fd18f47e606314f8336",
+        "encoder": "d0d5a1bb226673eeb7bf87d67277f45c48a1716dd7d80b5fec56af181294da89",
+        "readout": "96252e86e40295dddf5b596c5dafbb0e0f31bb98219f966de650d167fb550ada",
+        "ids": "b611728e077f606dc8cc8bf25453fa1717dea4e053623f1451040d2783f8a736",
+        "margin": 16.0,
+        "copy_mask": 224,
+        "mlx_reference_version": "0.32.4",
+        "device": "cuda",
+        "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "cuda_runtime": "12.9",
+        "fp32_matmul_precision": "highest",
+        "bf16_reduced_precision_reduction": true,
+        "torch": "2.8.0+cu129",
+        "batch": 32,
+        "rows": 3008,
+        "correct_nonterminal_proposals": 377,
+        "reference_proposals": 539,
+        "actual_proposals": 539,
+        "different": 0,
+        "admission_differences": 0,
+        "max_margin_error": 0.0625,
+        "mismatches": [],
+        "reference_sha256": "0fdaeb0eada168b0c7f52dd82560536ef1577c47c419b3dd181e3a677647a3aa"
+      },
+      "schedule": {
+        "report_sha256": "f660797167be1dd82528245f1add3a2254d6a0a4f65c8a1f96516f3c39dc4498",
+        "masks": {
+          "224": {
+            "matched_request_schedules": 64,
+            "requests": 64,
+            "different_requests": [],
+            "matched_live_counter_sets": 0,
+            "live_counter_sets": 0
+          }
+        }
+      }
+    }
+  }
+}

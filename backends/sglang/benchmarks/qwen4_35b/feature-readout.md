@@ -80,3 +80,10 @@ The v0.3.33 capture contains 64 chat requests. Every within-request anchor with 
 - fisher-reference.json SHA-256 is `0fdaeb0eada168b0c7f52dd82560536ef1577c47c419b3dd181e3a677647a3aa`.
 
 The two blended replays also use mask 234 for comparison with actual MLX serving on these 64 requests. At each CPU batch size, all 128 archived per-request counter sets matched. The comparison covers rounds, copies, proposals and accepted tokens. [References, raw reports and schedule audit](https://github.com/defai-digital/ax-tendem/releases/tag/v0.3.34)
+
+
+## NVIDIA RTX PRO 6000 replay
+
+The two trained heads made the same candidate or abstention decision as the MLX reference at all 3,008 eligible positions from the 64 chat requests. Each head ran at batch sizes 1 and 32 on one RTX PRO 6000 Blackwell Server Edition (SM120) with driver 595.112.07 and PyTorch 2.8.0+cu129. The largest absolute gap discrepancy was 0.0625 for Fisher at both batch sizes, and 0.0625 and 0.015625 for the blended head at batch sizes 1 and 32, respectively.
+
+Replaying those GPU decisions reproduced all 64 reference request schedules for each model and batch size. The blended model also reproduced all 128 recorded serving counter sets at mask 234 for each batch size. These results use final target rows and embeddings captured on MLX. Timing and correctness of the live CUDA target require a separate measurement. The command above reproduces the run with `--device cuda`. Use the published per-model reference hashes. [CUDA measurements and schedule receipts](trained-feature-sm120.json)
