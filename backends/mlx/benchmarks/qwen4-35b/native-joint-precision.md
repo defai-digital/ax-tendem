@@ -31,3 +31,16 @@ The two packed matrices require 71.87% fewer bytes including their block scales.
 Use the v0.3.50 serving archive, its pinned ToolACE source and suffix checkpoint, the v0.3.50 frozen holdout plan and the original affine4 native MTP bundle. Build the scoring binary with the MTP scores and tool-anchor patches documented for the existing benchmark. Capture all singleton prefixes with `native_mtp_tool_gaps.py capture --help` and reconstruct each serving path with `native_mtp_tool_gaps.py analyze --help`. The captured score trace SHA-256 is `d371b388e01ba5a1900f54f37454fb5b57d021b4b0881d714fc647c3b1ac3d9a`.
 
 For the CUDA replay, place the published `unseen-capture`, `rank-7351` and `rank-7352` directories under a common root. Install Torch, NumPy, safetensors and AX Quant with the CUDA NVFP4 codec. Run `python axquant_native_precision.py ROOT` from the SGLang Qwen4 benchmark directory. The replay checks the feature hash, both deployment manifests and their component weights.
+
+## Whole-target precision crossover on M2 Ultra
+
+Eight of the same tool requests ran in mirrored launch order with a 64-token cap, batch one, from the same engine build. Each process received a separate four-token warmup. Throughput is total emitted tokens divided by total request time, including prefill and excluding model load. Every measured speculative output matched its own direct control in both launches. Between packs, zero of eight complete direct outputs matched. Both targets passed one of eight strict tool requests and two of eight when grading extracted calls. Five requests per target reached the cap.
+
+| AX Quant target | Direct | Public DFlash2 | AX schema and anchors | Affine4 native MTP |
+| --- | ---: | ---: | ---: | ---: |
+| MXFP4 | 32.97 | 28.77 | 34.02 | 34.03 |
+| MXFP8 | 26.84 | 23.87 | Unavailable | Unavailable |
+
+The MXFP8 pack requires the canonical verifier. The two native routes measured here request the legacy two-row verifier. The benchmark keeps this runtime admission rule. Public-to-direct throughput was 0.873 on MXFP4 and 0.889 on MXFP8. Their ratio was 1.019 even though absolute public throughput decreased on MXFP8. These whole packs also differ in protected precision floors. The eight development requests cannot isolate an expert layer or establish a CUDA gain. [Per-route counters, raw digests, task grades and paired intervals](native-axquant-cross-results.json)
+
+To reproduce, apply the MXFP8 pack's published `axquant_mxfp8_runtime.patch` and the [public-route patch](native-axquant-cross.patch) to the v0.3.50 tool-anchor engine, then rebuild `qwen4_expert_precision` with `qwen4-context-probe`. Run [the crossover](native_axquant_cross.py) with both target directories, the pinned public drafter, the affine4 MTP bundle, suffix table, original ToolACE source file and v0.3.50 archive's `native-pointer-serving/live` directory.

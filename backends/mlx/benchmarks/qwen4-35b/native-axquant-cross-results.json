@@ -1,0 +1,468 @@
+{
+  "engine_sha256": "42cd142ef46edc7b9edf3c37455bd82fd85add2d068d4383b7477e837d7bc758",
+  "target_manifests": {
+    "mxfp4": "b182d7c266fe7bccfc7e4a8ea3331de7a1cfe30795404152b7f1f170842fadd0",
+    "mxfp8": "dbe524387c240dc494ab1b4ff338179d691eb2bdbb1b0d8c291e7176bdef3e19"
+  },
+  "plan_sha256": "7ee753a77dbe0d6c1e7aa811d7e17b7ad2670c15303fd5c9b04f2f319ba95192",
+  "case_ids": [
+    "628",
+    "168",
+    "8585",
+    "6017",
+    "4890",
+    "6170",
+    "3445",
+    "10960"
+  ],
+  "packs": {
+    "mxfp4": {
+      "prompts": 8,
+      "direct_stream_sha256": "449fcb833dfce4df3ff6a809de5cdcdcbc2f79f7e5a60c62233b846c49a11275",
+      "arms": {
+        "direct": {
+          "tokens_per_second": 32.965156852403695,
+          "tps_by_launch": [
+            32.90555351884555,
+            33.024976502271834
+          ],
+          "tokens_by_launch": [
+            426,
+            426
+          ],
+          "p50_p95_request_ms": [
+            1740.0310835,
+            1947.549687
+          ],
+          "exact_direct": [
+            8,
+            8
+          ],
+          "at_cap": [
+            5,
+            5
+          ]
+        },
+        "public": {
+          "tokens_per_second": 28.77472836898911,
+          "tps_by_launch": [
+            28.752736976660646,
+            28.79675342708758
+          ],
+          "tokens_by_launch": [
+            426,
+            426
+          ],
+          "p50_p95_request_ms": [
+            2038.1949995,
+            2278.0274485
+          ],
+          "exact_direct": [
+            8,
+            8
+          ],
+          "at_cap": [
+            5,
+            5
+          ],
+          "counts_by_launch": {
+            "accepted": [
+              273,
+              273
+            ],
+            "compared": [
+              418,
+              418
+            ],
+            "rounds": [
+              153,
+              153
+            ]
+          }
+        },
+        "anchors": {
+          "tokens_per_second": 34.018152674317896,
+          "tps_by_launch": [
+            33.90628240712578,
+            34.130763593936805
+          ],
+          "tokens_by_launch": [
+            426,
+            426
+          ],
+          "p50_p95_request_ms": [
+            1683.7563335,
+            1919.8672394999999
+          ],
+          "exact_direct": [
+            8,
+            8
+          ],
+          "at_cap": [
+            5,
+            5
+          ],
+          "counts_by_launch": {
+            "accepted": [
+              147,
+              147
+            ],
+            "accepted_verify_us": [
+              4655007,
+              4592538
+            ],
+            "copied": [
+              133,
+              133
+            ],
+            "draft_us": [
+              1308,
+              1262
+            ],
+            "proposed": [
+              189,
+              189
+            ],
+            "rejected_verify_us": [
+              1117555,
+              1108268
+            ],
+            "rejection_us": [
+              0,
+              0
+            ],
+            "rounds": [
+              274,
+              274
+            ],
+            "verify_us": [
+              7331035,
+              7250830
+            ]
+          }
+        },
+        "mtp": {
+          "tokens_per_second": 34.03093640925724,
+          "tps_by_launch": [
+            34.028034318780705,
+            34.03383899478719
+          ],
+          "tokens_by_launch": [
+            426,
+            426
+          ],
+          "p50_p95_request_ms": [
+            1661.1111455,
+            1890.24150025
+          ],
+          "exact_direct": [
+            8,
+            8
+          ],
+          "at_cap": [
+            5,
+            5
+          ],
+          "counts_by_launch": {
+            "accepted": [
+              202,
+              202
+            ],
+            "accepted_verify_us": [
+              6304927,
+              6338350
+            ],
+            "draft_us": [
+              480231,
+              483268
+            ],
+            "proposed": [
+              216,
+              216
+            ],
+            "rejected_verify_us": [
+              374319,
+              363762
+            ],
+            "rejection_us": [
+              0,
+              0
+            ],
+            "rounds": [
+              219,
+              219
+            ],
+            "verify_us": [
+              6736880,
+              6762715
+            ]
+          }
+        }
+      },
+      "comparisons": {
+        "anchors_vs_direct": {
+          "pct": 3.1942691085282027,
+          "paired_95_pct": [
+            2.030839770655908,
+            4.449898805192747
+          ]
+        },
+        "anchors_vs_public": {
+          "pct": 18.22232424956509,
+          "paired_95_pct": [
+            15.936522019501108,
+            20.63862020345717
+          ]
+        },
+        "anchors_vs_mtp": {
+          "pct": -0.03756504019050144,
+          "paired_95_pct": [
+            -1.1538132668372003,
+            1.3725951399933267
+          ]
+        }
+      }
+    },
+    "mxfp8": {
+      "prompts": 8,
+      "direct_stream_sha256": "24184de2d68158972a698182a0e1e9d891a5b958a3bb78610093cb3c5de8cf08",
+      "arms": {
+        "direct": {
+          "tokens_per_second": 26.839458518342383,
+          "tps_by_launch": [
+            26.774504180354153,
+            26.904728778242323
+          ],
+          "tokens_by_launch": [
+            421,
+            421
+          ],
+          "p50_p95_request_ms": [
+            2152.3602085,
+            2371.3001357499998
+          ],
+          "exact_direct": [
+            8,
+            8
+          ],
+          "at_cap": [
+            5,
+            5
+          ]
+        },
+        "public": {
+          "tokens_per_second": 23.870382686665696,
+          "tps_by_launch": [
+            23.82414908843476,
+            23.916796077410932
+          ],
+          "tokens_by_launch": [
+            421,
+            421
+          ],
+          "p50_p95_request_ms": [
+            2440.124979,
+            2730.8694795
+          ],
+          "exact_direct": [
+            8,
+            8
+          ],
+          "at_cap": [
+            5,
+            5
+          ],
+          "counts_by_launch": {
+            "accepted": [
+              266,
+              266
+            ],
+            "compared": [
+              413,
+              413
+            ],
+            "rounds": [
+              156,
+              156
+            ]
+          }
+        }
+      },
+      "comparisons": {
+        "public_vs_direct": {
+          "pct": -11.062353697067273,
+          "paired_95_pct": [
+            -12.767264691436086,
+            -9.133614853067096
+          ]
+        }
+      }
+    }
+  },
+  "mxfp8_native_status": "the two-row verifier is unavailable for this pack",
+  "cross_pack_direct_matches": 0,
+  "task_quality": {
+    "00-mxfp4-direct.json": {
+      "strict": {
+        "invalid_response": 7,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "match": 2,
+        "different_calls": 1
+      },
+      "at_cap": 5
+    },
+    "01-mxfp8-direct.json": {
+      "strict": {
+        "invalid_response": 6,
+        "different_calls": 1,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "different_calls": 1,
+        "match": 2
+      },
+      "at_cap": 5
+    },
+    "02-mxfp8-public.json": {
+      "strict": {
+        "invalid_response": 6,
+        "different_calls": 1,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "different_calls": 1,
+        "match": 2
+      },
+      "at_cap": 5
+    },
+    "03-mxfp4-public.json": {
+      "strict": {
+        "invalid_response": 7,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "match": 2,
+        "different_calls": 1
+      },
+      "at_cap": 5
+    },
+    "04-mxfp4-anchors.json": {
+      "strict": {
+        "invalid_response": 7,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "match": 2,
+        "different_calls": 1
+      },
+      "at_cap": 5
+    },
+    "05-mxfp4-mtp.json": {
+      "strict": {
+        "invalid_response": 7,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "match": 2,
+        "different_calls": 1
+      },
+      "at_cap": 5
+    },
+    "06-mxfp4-mtp.json": {
+      "strict": {
+        "invalid_response": 7,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "match": 2,
+        "different_calls": 1
+      },
+      "at_cap": 5
+    },
+    "07-mxfp4-anchors.json": {
+      "strict": {
+        "invalid_response": 7,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "match": 2,
+        "different_calls": 1
+      },
+      "at_cap": 5
+    },
+    "08-mxfp4-public.json": {
+      "strict": {
+        "invalid_response": 7,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "match": 2,
+        "different_calls": 1
+      },
+      "at_cap": 5
+    },
+    "09-mxfp8-public.json": {
+      "strict": {
+        "invalid_response": 6,
+        "different_calls": 1,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "different_calls": 1,
+        "match": 2
+      },
+      "at_cap": 5
+    },
+    "10-mxfp8-direct.json": {
+      "strict": {
+        "invalid_response": 6,
+        "different_calls": 1,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "different_calls": 1,
+        "match": 2
+      },
+      "at_cap": 5
+    },
+    "11-mxfp4-direct.json": {
+      "strict": {
+        "invalid_response": 7,
+        "match": 1
+      },
+      "blocks": {
+        "invalid_response": 5,
+        "match": 2,
+        "different_calls": 1
+      },
+      "at_cap": 5
+    }
+  },
+  "raw_sha256": {
+    "00-mxfp4-direct.json": "153830d8ba37cd159e24ba71e792547ad749205a7d67874df766449d1975e1b8",
+    "01-mxfp8-direct.json": "10a364663dd91b2c38209c6d55aa4f4394ce629f040a63c590fadc89be2a61b6",
+    "02-mxfp8-public.json": "31576cde0a37e06f7a7411a317eb49786f3ca779bbd25544b1cd26e4623f88c1",
+    "03-mxfp4-public.json": "09247472527f2def137cec3e40d070d76d6d032143bd8cb44ff789d75c92d4e7",
+    "04-mxfp4-anchors.json": "a5fa5c8242d68e37d5388b5c155a79bebc6d0f1185ccfd0c8c6235958881d7c5",
+    "05-mxfp4-mtp.json": "5345eb0c84f271dc1d3d47a390adb3bd28b390f6ce424c59d0ab7ab74ee86229",
+    "06-mxfp4-mtp.json": "fd246b721fa6fe15cd5ae35e1794edb94c23f3c49e6789ba23d021f2d7d63bd5",
+    "07-mxfp4-anchors.json": "fce2ab875b5af65ef1c7706d6fb0c9781fa5bfb4f79f983bbb7012d66bc04872",
+    "08-mxfp4-public.json": "d88494a2f052381541f70c4a7364ed782f90024b213ca4fe76d3ec482b0d2ff1",
+    "09-mxfp8-public.json": "055fe68017b729dc5d18951f32421ff0b0c8cc8029a25455453ae02ccfca9384",
+    "10-mxfp8-direct.json": "cff66353f013ba6ff9dd1f0b763c0873f23a9286187be2768b165dc89325e312",
+    "11-mxfp4-direct.json": "663658db0f4cad03c27d89eece7ece09ffa62e535ad1996e4d86d3c5a29663f9"
+  }
+}

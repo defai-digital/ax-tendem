@@ -1,0 +1,33 @@
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -7,6 +7,7 @@
+ use std::{io::Read, path::Path, time::Instant};
+ 
+ enum Session {
++    Public(Qwen4MoeSession),
+     Direct(Qwen4MoeSession),
+     Tool(ax_engine_mlx::native_mtp_probe::TargetCopyProbe, bool, bool),
+     FeatureScores(ax_engine_mlx::feature_student_probe::FeatureStudent),
+@@ -106,6 +107,8 @@
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open(Path::new(target),
+                 mask.to_str().ok_or("invalid mask")?.parse::<u8>().map_err(|_| "invalid mask")?)?
+         ),
++        [target, mode, draft] if mode == "public" => Session::Public(
++            Qwen4MoeSession::open_with_dflash2(Path::new(target), Path::new(draft))?),
+         [target, mode] if mode == "direct" => {
+             Session::Direct(Qwen4MoeSession::open(Path::new(target), false)?)
+         }
+@@ -210,6 +213,13 @@
+                 println!("{}", model.score_prefixes(&request)?);
+                 continue;
+             }
++            Session::Public(target) => {
++                let ids = target.generate(&request)?;
++                let ns = started.elapsed().as_nanos();
++                let stats = target.last_dflash2_stats().ok_or("missing public draft stats")?;
++                println!("{}", json!({"token_ids":ids, "elapsed_ns":ns, "stats":stats}));
++                continue;
++            }
+             Session::Direct(target) => {
+                 let ids = target.generate(&request)?;
+                 (ids, started.elapsed().as_nanos(), None)
