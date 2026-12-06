@@ -23,3 +23,16 @@ Keep the current deployment defaults.
 Score request-level agreement with the dataset reference separately from
 speed and token identity. Require a complete ordered list of function calls
 and matching named arguments. Report unparseable references separately.
+
+## Follow-up on output length and leading prose
+
+After the four-route serving comparison, use the frozen confirmation questions
+to isolate two causes of incomplete calls. Compare the unmodified native
+template with one system message, “Return only the required tool call blocks.
+Do not add explanatory text.” Keep all questions for which both rendered
+prompts fit 128 output tokens in the 512-token session. Run greedy direct
+decoding up to 128 tokens and score both its first 64 tokens and full output.
+Verify that the first 64 tokens of the unmodified template match the archived
+direct stream. Report paired transitions in strict call agreement and in
+agreement when leading narrative is allowed. Treat this as a diagnostic on
+known questions. The drafter cannot change the verified target's answers.
