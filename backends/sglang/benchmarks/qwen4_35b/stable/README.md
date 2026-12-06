@@ -1018,6 +1018,17 @@ activity durations by name with PyTorch's profiler. The corresponding
 uninstrumented target wall time comes from the control trace. CUDA activities
 can overlap; their sum cannot be interpreted as wall time or DRAM bytes.
 
+The BF16 PRO 6000 launch used the Triton 3.6.0 tuning table under
+Triton 3.8.0 for the 256-expert, 512-channel MoE. To test the gate/up
+projection tile, run `verify_moe_tiles.py` with the BF16 target, public
+parent, basis, confirmation plan, output directory, and `--config-root`
+pointing to the serving installation's `moe_runner/triton_utils` directory.
+The four launches use default, candidate, candidate and default tiles. At
+eight rows the candidate uses the upstream four-row tile. Other row counts
+retain their original choices. Compare token IDs, verification counts and
+aggregate request throughput for each pass before extending to a public
+drafter control. The NVFP4 Marlin path requires a separate kernel study.
+
 ### Mixed-domain distributional training
 
 Both captures used 128 training and 24 held-out coding, math and chat requests.

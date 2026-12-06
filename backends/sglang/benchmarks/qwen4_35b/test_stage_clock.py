@@ -4,6 +4,16 @@ from stable.analyze_stage_clock import reconcile
 
 
 class TestStageClock(unittest.TestCase):
+    def test_tile_override_only_changes_eight_rows_in_nearest_config_lookup(self):
+        from stable.verify_moe_tiles import width_eight_override
+
+        old = {m: {"block": m} for m in (1, 2, 4, 8, 16, 24, 32)}
+        new = width_eight_override(old)
+        for n in range(1, 65):
+            before = old[min(old, key=lambda k: abs(k - n))]
+            after = new[min(new, key=lambda k: abs(k - n))]
+            self.assertEqual(after, old[4] if n == 8 else before)
+
     def test_experts_are_deduplicated_within_each_layer_across_rows(self):
         import numpy as np
         from stable.analyze_expert_routes import prefix_expert_counts
