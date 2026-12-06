@@ -1,4 +1,4 @@
-"""Compare AX proposals on the pinned v0.3.26 direct capture across tensor runtimes."""
+"""Compare AX proposals on pinned direct target captures across tensor runtimes."""
 
 import argparse
 import io
@@ -28,12 +28,12 @@ def anchors(capture, capture_hash=CAPTURE):
     return rows[:-1][valid], rows["token"][1:][valid]
 
 
-def provenance(bundle):
+def provenance(bundle, capture_hash=None):
     if bundle.is_dir():
         return {"capture": CAPTURE, "encoder": ENCODER, "readout": READOUT, "ids": IDS}
     config, _, _ = read_manifest(bundle)
     return {
-        "capture": CHAT_CAPTURE,
+        "capture": capture_hash if capture_hash is not None else CHAT_CAPTURE,
         "manifest": bundle.stem,
         "encoder": config["encoder_sha256"],
         "readout": config["readout_sha256"],
@@ -43,10 +43,10 @@ def provenance(bundle):
     }
 
 
-def mlx_reference(bundle, rows):
+def mlx_reference(bundle, rows, capture_hash=None):
     import mlx.core as mx
 
-    info = provenance(bundle)
+    info = provenance(bundle, capture_hash)
     folder = bundle if bundle.is_dir() else bundle.parent
     encoder = mx.load(
         io.BytesIO(pinned(folder / "token_fit.safetensors", info["encoder"])),
@@ -100,10 +100,10 @@ def reference_rows(reference, size, ids, threshold):
     return expected, margins
 
 
-def replay(bundle, rows, gold, reference, device, batch_size):
+def replay(bundle, rows, gold, reference, device, batch_size, capture_hash=None):
     import torch
 
-    info = provenance(bundle)
+    info = provenance(bundle, capture_hash)
     if batch_size < 1 or any(reference.get(k) != v for k, v in info.items()):
         raise ValueError("invalid batch size or reference provenance")
     if bundle.is_file() and (
@@ -177,6 +177,9 @@ if __name__ == "__main__":
     model.add_argument(
         "--manifest", type=Path, help="v0.3.33 trained manifest on the 64-chat capture"
     )
+    p.add_argument(
+        "--capture-sha256", help="pinned digest of an alternative trained-model capture"
+    )
     p.add_argument("--output", type=Path, required=True)
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument("--generate-mlx-reference", action="store_true")
@@ -196,9 +199,12 @@ if __name__ == "__main__":
         p.error("trained model replay requires --reference-sha256")
     if a.reference_sha256 and not (a.manifest and a.reference):
         p.error("--reference-sha256 requires --manifest and --reference")
-    rows, gold = anchors(a.capture, CHAT_CAPTURE if a.manifest else CAPTURE)
+    if a.capture_sha256 is not None and not a.manifest:
+        p.error("--capture-sha256 requires --manifest")
+    capture_hash = a.capture_sha256 or (CHAT_CAPTURE if a.manifest else CAPTURE)
+    rows, gold = anchors(a.capture, capture_hash)
     result = (
-        mlx_reference(bundle, rows)
+        mlx_reference(bundle, rows, capture_hash)
         if a.generate_mlx_reference
         else replay(
             bundle,
@@ -207,6 +213,7 @@ if __name__ == "__main__":
             json.loads(pinned(a.reference, a.reference_sha256 or REFERENCE)),
             a.device,
             a.batch_size,
+            capture_hash,
         )
     )
     if a.manifest and a.reference:

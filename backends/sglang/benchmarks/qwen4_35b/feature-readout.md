@@ -111,3 +111,9 @@ python backends/sglang/benchmarks/qwen4_35b/contrastive_embedding.py \
   --target "$CUDA_TARGET" --models discriminant --contrastive contrastive \
   --references copy-admission/replay --output embedding.json
 ```
+
+## Independent native tool encoders on the M2 Ultra
+
+We downloaded both v0.3.46 research checkpoints and replayed 1,764 verified anchor positions from the 32 native tool validation requests. With margin 32, seed 7351 nominated 414 tokens and seed 7352 nominated 481. All proposal IDs and abstentions from singleton MLX agreed with the PyTorch CPU adapter at batch sizes 1 and 32. The largest absolute score-margin differences were 0.50 and 0.25 respectively. These counts include all anchored positions before applying the tool schema, stop-token and generation-budget rules. CUDA target execution and end-to-end request time require separate measurements. [Weights, capture regeneration and validation protocol](../../../mlx/benchmarks/qwen4-35b/native-tool-schema-results.md)
+
+For this capture, pass `--capture-sha256 cae0869edb2357179d12000f3381cc94b66b46d181baae47489be68376d7e01c` to both the MLX reference and PyTorch replay commands above. Use the selected seed's manifest from `native-tool-schema/neural/fit` and the regenerated `validation/features.bin`. The reference digest is unique to the selected manifest and capture.

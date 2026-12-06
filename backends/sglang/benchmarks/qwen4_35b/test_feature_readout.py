@@ -14,7 +14,7 @@ from feature_readout import (
     read_manifest,
     select,
 )
-from feature_replay import reference_rows
+from feature_replay import CHAT_CAPTURE, provenance, reference_rows, replay
 from feature_target_alignment import projection
 from safetensors.torch import save
 
@@ -104,6 +104,15 @@ class TrainedDeploymentTests(unittest.TestCase):
         }
         self.put("readout_config_sha256", json.dumps(self.head).encode())
         self.put("student_config_sha256", json.dumps(self.student).encode())
+
+    def test_trained_replay_rejects_reference_from_another_capture(self):
+        manifest = self.manifest()
+        reference = provenance(manifest)
+        self.assertEqual(reference["capture"], CHAT_CAPTURE)
+        other = "1" * 64
+        self.assertEqual(provenance(manifest, other)["capture"], other)
+        with self.assertRaisesRegex(ValueError, "provenance"):
+            replay(manifest, [], [], reference, "cpu", 1, other)
 
     def put(self, key, data):
         (self.root / FILES[key]).write_bytes(data)
