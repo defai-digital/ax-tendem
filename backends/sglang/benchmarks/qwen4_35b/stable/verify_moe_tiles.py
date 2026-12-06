@@ -53,6 +53,11 @@ def main():
     for key in ("target", "parent", "basis", "plan", "output", "config-root"):
         p.add_argument("--" + key, required=True, type=Path)
     p.add_argument("--port", default=31465, type=int)
+    p.add_argument(
+        "--public-control",
+        action="store_true",
+        help="interleave public DFlash2 and Tendem at both tile settings",
+    )
     a = p.parse_args()
     a.bf16_target = True
     a.block_size = 8
@@ -88,16 +93,19 @@ def main():
         AX_TENDEM_STABLE_NVFP4_ROUTES="1",
         AX_TENDEM_ORDERED_NVFP4_REDUCE="1",
     )
-    for i, tuned in enumerate((False, True, True, False)):
+    order = (("ranked", False), ("ranked", True))
+    if a.public_control:
+        order = (("ranked", False), ("stock", True), ("stock", False), ("ranked", True))
+    for i, (lane, tuned) in enumerate((*order, *reversed(order))):
         os.environ["SGLANG_MOE_CONFIG_DIR"] = str(
             root if tuned else a.config_root.resolve()
         )
-        label = f"ranked-{i}-{'tuned' if tuned else 'default'}"
+        label = f"{lane}-{i}-{'tuned' if tuned else 'default'}"
         panel.run(
             a,
             label,
             cases,
-            measurement=partial(measure_lane, lane="ranked", reverse=i >= 2),
+            measurement=partial(measure_lane, lane=lane, reverse=i >= len(order)),
         )
         log = (a.output / (label + ".log")).read_text()
         marker = f"Using MoE kernel config from {config}."

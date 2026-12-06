@@ -1026,8 +1026,11 @@ pointing to the serving installation's `moe_runner/triton_utils` directory.
 The four launches use default, candidate, candidate and default tiles. At
 eight rows the candidate uses the upstream four-row tile. Other row counts
 retain their original choices. Compare token IDs, verification counts and
-aggregate request throughput for each pass before extending to a public
-drafter control. The NVFP4 Marlin path requires a separate kernel study.
+aggregate request throughput for each pass. Pass `--public-control` to
+interleave public DFlash2 and Tendem at both tile settings across eight
+fresh launches. The second half reverses the launch and request orders.
+Measure Tendem against public under each common tile setting and report
+the tile change within each drafter. The NVFP4 Marlin path requires a separate kernel study.
 
 ### Mixed-domain distributional training
 
