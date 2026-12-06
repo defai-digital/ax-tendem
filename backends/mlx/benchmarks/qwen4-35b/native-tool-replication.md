@@ -24,3 +24,12 @@ precedence for learned suffixes when a request-local copy proposes a
 different token. Require fewer verifier rounds and no increase in rejected
 proposals on both earlier panels before spending serving time or promoting.
 Keep the fifth panel out of training, selection and threshold changes.
+
+Validation selects the minimum suffix width from 1 through 5, including the
+unchanged policy as a sixth option. Minimize verifier rounds, then rejections,
+then prefer the larger threshold. Width 1 won on validation. It also passed
+the earlier test and confirmation replay gate. Implement it as a separately
+identified table format. Compare the two policies with the same newly built
+executable on the frozen fifth panel in a mirrored two-arm run. Compare
+their exact output streams and per-request counters with direct replay.
+Treat a speed gain as demonstrated only if its paired interval excludes zero.
