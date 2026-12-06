@@ -1,0 +1,91 @@
+{
+  "scope": "Eight development requests, two mirrored launches per route, public BF16 drafter backbone, AX Quant NVFP4 target, greedy C1, includes HTTP and prefill. Ranked uses FP8 nomination. Intervals resample prompts within domains conditional on this host and these launches.",
+  "arms": {
+    "direct-w8": {
+      "tokens_per_second": 143.7605882226868,
+      "tokens": 1140,
+      "verify_rounds": 0,
+      "matched_direct": [
+        8,
+        8
+      ],
+      "repeat_stream_matches": 8
+    },
+    "ranked-w4": {
+      "tokens_per_second": 249.92756868593486,
+      "tokens": 1220,
+      "verify_rounds": 440,
+      "matched_direct": [
+        1,
+        1
+      ],
+      "repeat_stream_matches": 8
+    },
+    "ranked-w8": {
+      "tokens_per_second": 266.84307993058025,
+      "tokens": 1190,
+      "verify_rounds": 336,
+      "matched_direct": [
+        2,
+        2
+      ],
+      "repeat_stream_matches": 8
+    },
+    "stock-w8": {
+      "tokens_per_second": 262.00970857247324,
+      "tokens": 1190,
+      "verify_rounds": 334,
+      "matched_direct": [
+        2,
+        2
+      ],
+      "repeat_stream_matches": 8
+    },
+    "stock-w4": {
+      "tokens_per_second": 240.4445524619479,
+      "tokens": 1220,
+      "verify_rounds": 440,
+      "matched_direct": [
+        1,
+        1
+      ],
+      "repeat_stream_matches": 8
+    }
+  },
+  "comparisons": {
+    "w4": {
+      "gain_percent": 3.9439513712783203,
+      "prompt_bootstrap_95_percent": [
+        3.330840083376163,
+        4.352930496184948
+      ],
+      "exact_vs_same_width_public": [
+        8,
+        8
+      ]
+    },
+    "w8": {
+      "gain_percent": 1.8447298706757875,
+      "prompt_bootstrap_95_percent": [
+        0.8610922917338781,
+        2.4333812354911055
+      ],
+      "exact_vs_same_width_public": [
+        7,
+        7
+      ]
+    }
+  },
+  "raw_sha256": {
+    "direct-00-w8.json": "e48904063f3bd6e75973197d8615f1c91da2076dfa367d285ae17ba4d749e41e",
+    "direct-09-w8.json": "f797883676a3d2926f200eb8e52ac22469e9556ec75ec0021a9c06d5173ed0ed",
+    "ranked-02-w4.json": "b537d6e7d64b95ec187c27cd2fba3b0bc88b7403e66b19c11cb7b94aa14a08cd",
+    "ranked-04-w8.json": "6b3fe889e6b3c32a311c1ae99e07d1db6668cc1d2ff71fdda6b15aba9fa7b46a",
+    "ranked-05-w8.json": "0afd0a0381984db7839eb3460460bb226ec1ca45a77fc34ba503954b2dea9577",
+    "ranked-07-w4.json": "95e75e14cc9d89658ce38d807ff75445d51e62df4ee685928292e2eff87ca738",
+    "stock-01-w8.json": "672539050652422181abbf702aeb77aa5a82250169a87cb4effc1957c92d8476",
+    "stock-03-w4.json": "a6db542027a1476b9715bc22989f22a6bc9502a28ad0d79d17de1845a988e927",
+    "stock-06-w4.json": "75ce2bc7158cd7836bec0d19432bbece1c17b22dbf5ff610f9d6667aa067b800",
+    "stock-08-w8.json": "c4d332e2edc3487e50f1901ba7a61f24d93648f88289c149b7b02517ae84ee4f"
+  }
+}

@@ -254,3 +254,25 @@ Each output directory records target precision, drafter precision, block size
 and nomination precision in `regime.json`. Compare both widths against the
 public drafter at the same target precision. Report generation results and
 direct agreement before using a candidate as a default.
+
+On a separate RTX PRO 6000, the first two requests in each of four domains from the
+24-request confirmation panel ran at both widths. The target used the AX Quant
+NVFP4 expert pack, both backbones used public BF16 weights, and Tendem used the
+rank-512 FP8 readout with 1,024 nominees per position. Two mirrored launches
+per lane used greedy natural stopping and concurrency one. Each request
+contributed its full HTTP time including prefill.
+
+| Width | Public tokens/s | Tendem tokens/s | Relative change (paired 95% interval) | Public / Tendem verification rounds |
+| --- | ---: | ---: | ---: | ---: |
+| 4 | 240.44 | 249.93 | +3.94% (+3.33%, +4.35%) | 440 / 440 |
+| 8 | 262.01 | 266.84 | +1.84% (+0.86%, +2.43%) | 334 / 336 |
+
+Width eight gave higher absolute throughput for both drafters. The four-row
+lanes emitted 1,220 tokens each over both launches, versus 1,190 at width
+eight. Both widths preserved their own outputs between launches. At width
+four all eight Tendem streams matched the public drafter, and one matched
+direct. At width eight, seven matched public and two matched direct. The
+public and Tendem lanes first diverged from direct at the same output offset on
+every request at a given width. Direct served 143.76 tokens/s. The intervals
+resample the eight prompts within domain, conditional on these launches.
+[Per-route measurements and capture hashes](qwen4-width-pro6000.json)
