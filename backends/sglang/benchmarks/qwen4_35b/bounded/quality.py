@@ -30,7 +30,7 @@ def launches(layout):
             },
             **direct,
         }
-    if layout in ("weightonly", "fp8", "combined"):
+    if layout in ("bf16", "weightonly", "fp8", "combined"):
         return {
             f"{arm}-{i}-{layout}": (arm,)
             for i, arm in enumerate(("ranked", "stock", "stock", "ranked"))
@@ -138,6 +138,7 @@ if __name__ == "__main__":
         choices=(
             "bounded",
             "stable",
+            "bf16",
             "weightonly",
             "fp8",
             "combined",

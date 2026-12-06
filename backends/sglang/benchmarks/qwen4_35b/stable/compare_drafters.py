@@ -59,7 +59,11 @@ def main():
     for name in ("target", "parent", "basis", "output"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--quantized", type=Path, help="W4A16 draft in the Tendem lane")
-    p.add_argument(
+    head = p.add_mutually_exclusive_group()
+    head.add_argument(
+        "--bf16-head", action="store_true", help="BF16 nomination in the Tendem lane"
+    )
+    head.add_argument(
         "--fp8-head", action="store_true", help="FP8 nomination in the Tendem lane"
     )
     p.add_argument("--fp8-rank", type=int, choices=(256, 512), default=512)
@@ -80,8 +84,8 @@ def main():
         help="shared DFlash2 verification width for stock and Tendem",
     )
     args = p.parse_args()
-    if not (args.quantized or args.fp8_head):
-        p.error("select --quantized, --fp8-head, or both")
+    if not (args.quantized or args.fp8_head or args.bf16_head):
+        p.error("select --bf16-head, --fp8-head or --quantized")
     if not args.fp8_head and (args.fp8_rank, args.fp8_nominees) != (512, 1024):
         p.error("custom FP8 rank and nomination width require --fp8-head")
     panel.validate_artifacts(args)
@@ -114,9 +118,10 @@ def main():
         for c in cases
     ):
         raise ValueError("duplicate request or request exceeds the tested context")
-    suffix = "fp8" if args.fp8_head else "weightonly"
-    if args.quantized and args.fp8_head:
-        suffix = "combined"
+    if args.quantized:
+        suffix = "combined" if args.fp8_head else "weightonly"
+    else:
+        suffix = "fp8" if args.fp8_head else "bf16"
     (args.output / "regime.json").write_text(
         json.dumps(
             {

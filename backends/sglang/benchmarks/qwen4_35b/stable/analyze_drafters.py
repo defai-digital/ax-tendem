@@ -126,7 +126,7 @@ if __name__ == "__main__":
     cli.add_argument("--stable-direct", type=Path)
     cli.add_argument(
         "--variant",
-        choices=("weightonly", "fp8", "combined", "nominees"),
+        choices=("bf16", "weightonly", "fp8", "combined", "nominees"),
         default="weightonly",
     )
     args = cli.parse_args()

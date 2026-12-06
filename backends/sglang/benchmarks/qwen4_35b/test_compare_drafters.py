@@ -46,6 +46,7 @@ class TestStandaloneDrafts(unittest.TestCase):
                 ("combined", True, True),
                 ("weightonly", True, False),
                 ("fp8", False, True),
+                ("bf16", False, False),
             ):
                 with self.subTest(variant=variant):
                     calls.clear()
@@ -66,6 +67,8 @@ class TestStandaloneDrafts(unittest.TestCase):
                         argv.extend(["--quantized", "w4a16"])
                     if fp8:
                         argv.append("--fp8-head")
+                    if variant == "bf16":
+                        argv.append("--bf16-head")
                     os.environ.update(
                         TENDEM_DRAFT_QUANT="1",
                         TENDEM_DRAFT_CHECK_QWEN35="1",

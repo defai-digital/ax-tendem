@@ -301,3 +301,9 @@ agreed (1/8 coding, 3/8 math and 2/2 scored chat). These small task counts do
 not establish quality equivalence. The paired intervals resample prompts
 within domain on this host. Both natural-stop intervals fall below the 15%
 research target. [Full measurements, grades and raw capture hashes](qwen4-combined-pro6000.json)
+
+For a fully BF16 drafter control, pass `--bf16-head` to
+`stable/compare_drafters.py` and omit `--quantized`. This keeps both the
+backbone and the learned nomination in BF16. Add `--bf16-target` to run
+against the pinned official BF16 target. Use `--variant bf16` for
+`stable/analyze_drafters.py` and `--layout bf16` for `bounded/quality.py`.
