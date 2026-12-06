@@ -926,6 +926,11 @@ For each prefix the runner records the reference's 32 most likely token IDs,
 the candidate target's probability for those IDs, and the probability of
 the next recorded token. The grouped total variation includes the remaining
 mass as a single category and lower-bounds full-vocabulary total variation.
+The BF16 top-two log-probability margin shows how close the leading tokens
+were before compression. Each row also reports the gap from the most likely
+token to the original decoded token under both tables. A positive gap on
+the BF16 reference identifies a difference already present when scoring a
+fixed prefix instead of continuing the original decode.
 The last BF16 launch measures repeatability. These diagnostic requests use
 untruncated sampling at temperature one; the protocol compares the returned
 distributions. The sampled token has no effect on later prefixes.

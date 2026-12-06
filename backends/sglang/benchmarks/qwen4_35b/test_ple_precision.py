@@ -70,6 +70,12 @@ class TestPLEPrecision(unittest.TestCase):
         self.assertEqual(report["same_argmax"], 0)
         self.assertAlmostEqual(report["mean_top32_plus_tail_tv"], 0.25)
         self.assertAlmostEqual(report["mean_reference_token_delta_nll"], math.log(2))
+        prefix = report["per_prefix"][0]
+        self.assertAlmostEqual(
+            prefix["reference_top1_top2_margin_nats"], math.log(5 / 3)
+        )
+        self.assertAlmostEqual(prefix["reference_gold_gap_nats"], math.log(5))
+        self.assertAlmostEqual(prefix["measured_gold_gap_nats"], math.log(8))
         with self.assertRaisesRegex(ValueError, "unmatched"):
             summarize([ref], [dict(new, key="math/7/16")])
 

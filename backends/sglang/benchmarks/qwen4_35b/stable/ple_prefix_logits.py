@@ -96,12 +96,22 @@ def summarize(ref, rows):
         tv = (
             math.fsum(abs(x - y) for x, y in zip(p1, p2, strict=True)) + abs(s1 - s2)
         ) / 2
+        # Score the original decoded token on the fixed prefix. Prefill and
+        # incremental decode can choose differently even at the same precision.
+        gold = a["gold"]
+        ref_gap = a["top_logp"][0] - qref[gold]
+        measured_gap = b["top_logp"][0] - q[gold]
+        if min(ref_gap, measured_gap) < -1e-5:
+            raise ValueError("reference-token score exceeds the reported maximum")
         metrics.append(
             {
                 "key": a["key"],
                 "argmax_equal": a["top_ids"][0] == b["top_ids"][0],
+                "reference_top1_top2_margin_nats": a["top_logp"][0] - a["top_logp"][1],
+                "reference_gold_gap_nats": max(0.0, ref_gap),
+                "measured_gold_gap_nats": max(0.0, measured_gap),
                 "top32_plus_tail_tv": tv,
-                "reference_token_delta_nll": qref[a["gold"]] - q[b["gold"]],
+                "reference_token_delta_nll": qref[gold] - q[gold],
             }
         )
     return {
