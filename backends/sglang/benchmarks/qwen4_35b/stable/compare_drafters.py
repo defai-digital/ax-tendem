@@ -195,6 +195,9 @@ def main():
                 "block_size": args.block_size,
                 "drafter_precision": "w4a16_mlp" if args.quantized else "bf16",
                 "nomination": "fp8" if args.fp8_head else "bf16",
+                "ranked_projection": "gathered_sm120"
+                if os.environ.get("AX_TENDEM_CUDA_GATHERED_PROJECTION") == "1"
+                else "gather_then_linear",
                 "stable_target": args.stable_target,
                 "ple_placement": args.ple_placement or "runtime_default",
                 **(
