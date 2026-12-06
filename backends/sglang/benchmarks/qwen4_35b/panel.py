@@ -215,7 +215,7 @@ def run(
                 "--speculative-draft-model-path",
                 str(args.parent),
                 "--speculative-dflash-block-size",
-                "8",
+                str(getattr(args, "block_size", 8)),
                 "--speculative-use-block-verification",
                 "--speculative-draft-kv-cache-dtype",
                 "bf16",
@@ -314,7 +314,12 @@ def run(
                     generate(base, case)
                 results = [generate(base, case) for case in cases]
             text = path.read_text()
-            if EXPERT_SCHEME not in text:
+            if getattr(args, "bf16_target", False):
+                if EXPERT_SCHEME in text:
+                    raise RuntimeError(
+                        f"{label} selected an NVFP4 expert for a BF16 target"
+                    )
+            elif EXPERT_SCHEME not in text:
                 raise RuntimeError(f"{label} did not log the FP4 Marlin expert scheme")
             if lane == "ranked" and "TENDEM_RANKED_HEAD_ACTIVE" not in text:
                 raise RuntimeError("ranked readout was never attached")
@@ -338,6 +343,14 @@ def validate_artifacts(args, *, published_target=False):
     ):
         if digest(path) != expected:
             raise ValueError(f"unexpected artifact {path}")
+    if getattr(args, "bf16_target", False):
+        receipt = json.loads(
+            (Path(__file__).parent / "stable/bf16-source.json").read_bytes()
+        )
+        for name, expected in receipt["files"].items():
+            if digest(args.target / name) != expected:
+                raise ValueError(f"unexpected official BF16 target file: {name}")
+        return sum(name.endswith(".safetensors") for name in receipt["files"])
     return validate_target(args.target, published_target=published_target)
 
 

@@ -22,9 +22,9 @@
          candidate_ids / unary_logits [N, K]."""
          assert self.lm_head is not None, "draft_model.lm_head unset before capture"
 +        if self._tendem_basis_path:
-+            # This experiment expects one seven-position draft block per request.
-+            if hidden.shape != (7, 2048) or self.candidate_selector.top_k != 16:
-+                raise ValueError("ranked CUDA benchmark requires seven slots and top-16")
++            # This experiment expects one four- or eight-token draft block per request.
++            if hidden.shape not in ((3, 2048), (7, 2048)) or self.candidate_selector.top_k != 16:
++                raise ValueError("ranked CUDA benchmark requires three or seven slots and top-16")
 +            if self._tendem_ranked is None:
 +                from ranked_cuda import RankedReadout
 +

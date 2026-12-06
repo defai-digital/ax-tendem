@@ -67,6 +67,18 @@ def main():
     p.add_argument("--plans", type=Path, nargs=2, required=True)
     p.add_argument("--port", type=int, default=31465)
     p.add_argument("--stable-target", action="store_true")
+    p.add_argument(
+        "--bf16-target",
+        action="store_true",
+        help="check the official BF16 target weights instead of the AX Quant NVFP4 pack",
+    )
+    p.add_argument(
+        "--block-size",
+        type=int,
+        choices=(4, 8),
+        default=8,
+        help="shared DFlash2 verification width for stock and Tendem",
+    )
     args = p.parse_args()
     if not (args.quantized or args.fp8_head):
         p.error("select --quantized, --fp8-head, or both")
@@ -105,6 +117,24 @@ def main():
     suffix = "fp8" if args.fp8_head else "weightonly"
     if args.quantized and args.fp8_head:
         suffix = "combined"
+    (args.output / "regime.json").write_text(
+        json.dumps(
+            {
+                "target_precision": "bf16"
+                if args.bf16_target
+                else "nvfp4_experts_w4a16",
+                "target_index_sha256": panel.digest(
+                    args.target / "model.safetensors.index.json"
+                ),
+                "block_size": args.block_size,
+                "drafter_precision": "w4a16_mlp" if args.quantized else "bf16",
+                "nomination": "fp8" if args.fp8_head else "bf16",
+                "stable_target": args.stable_target,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
     for rep, lane in enumerate(("ranked", "stock", "stock", "ranked")):
         os.environ.pop("TENDEM_DRAFT_QUANT", None)
         os.environ.pop("TENDEM_DRAFT_CHECK_QWEN35", None)

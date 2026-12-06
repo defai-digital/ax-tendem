@@ -34,10 +34,11 @@ class FP8Ranked:
         self.table = packed.T
 
     def __call__(self, h):
-        if h.shape != (7, 2048) or h.dtype != torch.bfloat16:
-            raise ValueError("expected seven BF16 draft positions")
-        # The FP8 matrix kernel requires 16 rows. Only the seven real slots nominate IDs.
-        q = F.pad(h @ self.basis, (0, 0, 0, 9))
+        if h.shape not in ((3, 2048), (7, 2048)) or h.dtype != torch.bfloat16:
+            raise ValueError("expected three or seven BF16 draft positions")
+        # The FP8 matrix kernel requires 16 rows. Only real slots nominate IDs.
+        slots = h.shape[0]
+        q = F.pad(h @ self.basis, (0, 0, 0, 16 - slots))
         scale = q.float().abs().max().clamp_min(1e-8) / 448
         q8 = (q.float() / scale).clamp(-448, 448).to(torch.float8_e4m3fn)
         approx = torch._scaled_mm(
@@ -46,6 +47,6 @@ class FP8Ranked:
             scale_a=scale,
             scale_b=self.scale_w,
             out_dtype=torch.bfloat16,
-        )[:7]
+        )[:slots]
         _, ids = radix_topk(approx, self.nominees)
         return rerank_union(h, self.weight, ids, 16)

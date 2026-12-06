@@ -1,4 +1,4 @@
-"""Learned full-vocabulary nomination and seven-slot BF16 reranking for a single request."""
+"""Learned full-vocabulary nomination and shared-pool BF16 reranking for a single request."""
 
 import hashlib
 import os
@@ -79,8 +79,8 @@ class RankedReadout:
         return ranked
 
     def __call__(self, hidden, k=16):
-        if hidden.shape != (7, 2048) or k != 16:
-            raise ValueError("expected seven positions and top-16")
+        if hidden.shape not in ((3, 2048), (7, 2048)) or k != 16:
+            raise ValueError("expected three or seven positions and top-16")
         approx = F.linear(hidden @ self.basis, self.coarse)
         nominees = approx.topk(1024, sorted=False).indices
         return rerank_union(hidden, self.weight, nominees, k)

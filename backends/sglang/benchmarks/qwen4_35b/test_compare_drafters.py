@@ -25,6 +25,7 @@ class TestStandaloneDrafts(unittest.TestCase):
                 )
             digests = {
                 "tokenizer.json": "tokenizer",
+                "model.safetensors.index.json": "index",
                 "config.json": runner.QUANT_CONFIG,
                 "model.safetensors": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
             }

@@ -1,5 +1,6 @@
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 try:
     import torch
@@ -32,6 +33,33 @@ class TestUnion(unittest.TestCase):
     "requires the SM120 CUDA serving environment",
 )
 class TestFP8Initialization(unittest.TestCase):
+    def test_short_width_excludes_padded_nominees(self):
+        import fp8_ranked
+
+        with torch.no_grad():
+            table = torch.randn((2048, 256), dtype=torch.bfloat16, device="cuda")
+            ranked = SimpleNamespace(coarse=table, basis=table, weight=table)
+            head = fp8_ranked.FP8Ranked(ranked, 256, nominees=512)
+            for slots in (3, 7):
+                hidden = torch.randn((slots, 2048), dtype=torch.bfloat16, device="cuda")
+                with (
+                    patch.object(
+                        fp8_ranked, "radix_topk", wraps=fp8_ranked.radix_topk
+                    ) as topk,
+                    patch.object(
+                        fp8_ranked, "rerank_union", side_effect=lambda h, w, ids, k: ids
+                    ),
+                ):
+                    ids = head(hidden)
+                scores, k = topk.call_args.args
+                self.assertEqual(scores.shape, (slots, len(table)))
+                self.assertEqual(ids.shape, (slots, k))
+                # Nominee order and IDs tied at the boundary can vary across kernels.
+                selected = scores.gather(1, ids.long()).sort(descending=True).values
+                self.assertTrue(torch.equal(selected, scores.topk(k).values))
+                sorted_ids = ids.sort().values
+                self.assertFalse((sorted_ids[:, 1:] == sorted_ids[:, :-1]).any().item())
+
     def test_packed_table_matches_full_conversion_with_bounded_workspace(self):
         from fp8_ranked import FP8Ranked
 

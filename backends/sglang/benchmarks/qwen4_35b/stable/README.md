@@ -237,3 +237,20 @@ python "$STUDY/native_mtp.py" --target "$TARGET" --plan "$PLAN" \
   --compact-draft "$WORK/compact-nextn" --wide-compact-draft "$WORK/width384-nextn" \
   --output "$WORK/native-width-crossover"
 ```
+
+### Matched width and target precision
+
+The standalone crossover accepts `--block-size 4` or `--block-size 8` (default).
+Both the public control and Tendem use the selected width. Width four nominates
+from three real hidden rows and width eight from seven. The FP8 projection pads
+the row count to 16 for the matrix kernel, then removes padding before candidate
+selection. The BF16 reranker only reads nominees from real positions.
+
+Pass `--bf16-target` with the official Qwen4-35B-A3B snapshot at
+`849378c8db0d4537b7c6731738147378729d8920` to check its config, tokenizer,
+index and 33 source shard hashes. The default checks the existing AX Quant
+NVFP4 target. Select drafter MLP precision separately with `--quantized`.
+Each output directory records target precision, drafter precision, block size
+and nomination precision in `regime.json`. Compare both widths against the
+public drafter at the same target precision. Report generation results and
+direct agreement before using a candidate as a default.
