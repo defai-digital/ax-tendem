@@ -1046,3 +1046,29 @@ predecessor at reached positions. The continuous score improved on held-out
 requests for both seeds: from 3.324 to 3.327/3.337 on BF16 and from 3.108 to
 3.114/3.113 on NVFP4. Greedy correct prefix counts fell to 1,043/1,050 and
 1,055/1,057 respectively. Retain the original selector for serving.
+
+AX Quant compared the two captured teacher distributions only when the
+entire committed prefix, anchor and all seven proposed IDs matched. Forty
+blocks from 13 of the 24 held-out requests met that criterion. The BF16 and
+NVFP4 teachers agreed on the greedy token at 204 of the 210 positions
+reached by both, and at 267 of 280 total proposed positions. The same
+inputs can therefore need different labels across packs.
+[Cross-pack probability bounds](mixed-teacher-packs.json) ·
+[AX Quant comparison](https://github.com/defai-digital/ax-quant/blob/6ebf02f/scripts/compare_qwen4_draft_teachers.py)
+
+### Soft-teacher fusion in serving
+
+On the RTX PRO 6000, four mirrored launches per target compared the preselected rank-eight fusion trained with soft labels (seed 42) against public DFlash2. Each deployment used width eight, one request at a time and a pinned BF16 PLE table. The BF16 target used BF16 draft weights and a BF16 ranked readout. The NVFP4-expert target used W4A16 draft MLP weights and FP8 nomination in Tendem. Natural-stop holdout results cover 36 requests per launch.
+
+| Target | Tendem tokens/s | Public tokens/s | Paired gain (95% interval) | Total verification rounds, Tendem / public |
+| --- | ---: | ---: | ---: | ---: |
+| BF16 | 229.88 | 225.60 | +1.90% (+1.26%, +2.58%) | 1,902 / 1,902 |
+| NVFP4 | 289.46 | 281.73 | +2.74% (-0.07%, +5.40%) | 2,024 / 1,960 |
+
+Intervals resample prompts within domains on this host. The total round counts include both launches.
+
+On BF16, 36/36 and 36/36 natural outputs matched public in the two passes. The executable coding scores were 1/12 for Tendem and 1/12 for public. Math scores were 6/12 and 6/12. Relative to the previously recorded original Tendem arm on the same host and target, the fitted model used the same number of verification rounds in both passes. That historical comparison was collected separately.
+
+On NVFP4, 15/36 and 15/36 natural outputs matched public in the two passes. The executable coding scores were 1/12 for Tendem and 1/12 for public. Math scores were 7/12 and 7/12. Relative to the previously recorded original Tendem arm on the same host and target, the fitted model used 20 additional verification rounds in each pass. That historical comparison was collected separately.
+
+The fit did not reach the 15% serving goal on either target. Keep the original fusion. [Both panels, exact matches and task scores](mixed-teacher-serving.json)

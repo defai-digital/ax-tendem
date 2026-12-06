@@ -1,0 +1,53 @@
+{
+  "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+  "captures": {
+    "bf16": {
+      "target_index": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+      "capture_sha256": "38cc6039e2b1a7c051778dc1e81b48d030561d36fdf81dce9408d5db538dd1fc"
+    },
+    "nvfp4_experts": {
+      "target_index": "63968d98280650ad301730b766d7b188eb6ae55100a58df08ddffc1187c9996e",
+      "capture_sha256": "53ad2c6cc70166c0cffece7948072fcca859bae46760cd1b40e0e92969e447ac"
+    }
+  },
+  "splits": {
+    "train": {
+      "requests": 128,
+      "requests_with_identical_block": 64,
+      "bf16_blocks": 1962,
+      "nvfp4_blocks": 2031,
+      "identical_blocks": 152,
+      "all_proposed": {
+        "rows": 1064,
+        "same_verifier_argmax": 996,
+        "mean_tv_lower": 0.05742082341018487,
+        "mean_tv_upper": 0.05987176168885277
+      },
+      "reached_by_both": {
+        "rows": 721,
+        "same_verifier_argmax": 693,
+        "mean_tv_lower": 0.036827214798671314,
+        "mean_tv_upper": 0.03699916150415532
+      }
+    },
+    "validation": {
+      "requests": 24,
+      "requests_with_identical_block": 13,
+      "bf16_blocks": 361,
+      "nvfp4_blocks": 375,
+      "identical_blocks": 40,
+      "all_proposed": {
+        "rows": 280,
+        "same_verifier_argmax": 267,
+        "mean_tv_lower": 0.04344211249856544,
+        "mean_tv_upper": 0.044906509850173096
+      },
+      "reached_by_both": {
+        "rows": 210,
+        "same_verifier_argmax": 204,
+        "mean_tv_lower": 0.03300449792304222,
+        "mean_tv_upper": 0.03304745621059337
+      }
+    }
+  }
+}
