@@ -59,7 +59,17 @@ def run(engine, comparator, target, public, tendem, four, models, live, output):
     )
 
 
-def crossover(arms, cases, refs, comparisons, target, output, *, measure_memory=False):
+def crossover(
+    arms,
+    cases,
+    refs,
+    comparisons,
+    target,
+    output,
+    *,
+    measure_memory=False,
+    omit_request_fields=None,
+):
     output.mkdir(parents=True, exist_ok=False)
     write(output / "plan.json", cases)
     order = [*arms, *reversed(arms)]
@@ -70,14 +80,20 @@ def crossover(arms, cases, refs, comparisons, target, output, *, measure_memory=
     for i, arm in enumerate(order):
         seq = perm if i < len(arms) else perm[::-1]
         binary, args, batched = arms[arm]
+        requests = [
+            dict(cases[0]["request"], max_new_tokens=4),
+            *[cases[k]["request"] for k in seq],
+        ]
+        omitted = (omit_request_fields or {}).get(arm, ())
+        if omitted:
+            requests = [
+                {k: v for k, v in req.items() if k not in omitted} for req in requests
+            ]
         warm, *out = invoke(
             binary,
             target,
             args,
-            [
-                dict(cases[0]["request"], max_new_tokens=4),
-                *[cases[k]["request"] for k in seq],
-            ],
+            requests,
             batched,
             **({"memory": memory[arm]} if measure_memory else {}),
         )

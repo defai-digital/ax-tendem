@@ -1,6 +1,7 @@
 """Collect fresh longer tool requests and replay the frozen pointer policies."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,7 @@ import torch
 from compact_mtp import digest
 from compact_prepacked_study import archived
 from direct_features import capture, read
+from native_anchor_gate import publish_report
 from native_embedding_parity import embedding_shard
 from native_folded_cost import RANKED
 from native_host_screen import SCREEN
@@ -71,7 +73,11 @@ def prepare(source, target, original, confirmation, short, long, scale, output):
             names.update(tools)
             if len(cases) == 32:
                 break
-    write(output, cases)
+    canonical = (json.dumps(cases, indent=2, allow_nan=False) + "\n").encode()
+    if hashlib.sha256(canonical).hexdigest() != PLAN:
+        raise ValueError("source produced a different pointer holdout")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    publish_report(output, cases)
 
 
 def collect(engine, direct, target, plan, output):

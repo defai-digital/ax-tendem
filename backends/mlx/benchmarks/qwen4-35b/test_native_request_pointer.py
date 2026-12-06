@@ -21,8 +21,9 @@ class RequestPointerTests(unittest.TestCase):
 
     def test_padded_keys_never_compete_with_class_zero(self):
         model = Pointer()
-        for param in model.parameters():
-            param.data.zero_()
+        with torch.no_grad():
+            for param in model.parameters():
+                param.zero_()
         logits = model(
             torch.zeros(2, 256),
             torch.ones(2, 2, 128),
@@ -59,3 +60,50 @@ class RequestPointerTests(unittest.TestCase):
         self.assertTrue(np.array_equal(features[1], decode(words[1], scales[1])))
         with self.assertRaises(ValueError):
             decode(words.astype(np.float32), scales)
+
+    def test_direct_feature_capture_recognizes_both_engine_output_schemas(self):
+        from direct_features import validate_direct_rows
+
+        validate_direct_rows([{"mtp": None}, {"stats": None}], 2)
+        for batch in (
+            [],
+            [{}],
+            [{"stats": {}}],
+            [{"mtp": None, "stats": {"accepted": 1}}],
+        ):
+            with self.subTest(batch=batch), self.assertRaises(ValueError):
+                validate_direct_rows(batch, 1)
+
+    def test_saving_labels_match_independent_forward_replay(self):
+        from itertools import product
+        from native_request_pointer import CALL_MS
+
+        costs = [31, 26, 18]
+        # Exhaust short trajectories with abstentions, correct and incorrect cheap proposals.
+        for choices in product((None, 0, 3), repeat=4):
+            path = [(token, 0) for token in choices] + [(None, None)]
+            cap = 6
+
+            def remaining(pos):
+                total = 0
+                while pos < len(path):
+                    token, gold = path[pos]
+                    if token is None or pos + 2 >= cap:
+                        total += costs[2]
+                        pos += 1
+                    elif token == gold:
+                        total += costs[0]
+                        pos += 2
+                    else:
+                        total += costs[1]
+                        pos += 1
+                return total
+
+            expected = [
+                token is None
+                and gold is not None
+                and i + 2 < cap
+                and costs[0] + CALL_MS + remaining(i + 2) < remaining(i)
+                for i, (token, gold) in enumerate(path)
+            ]
+            self.assertEqual(saving_mask([(cap, path)], costs).tolist(), expected)

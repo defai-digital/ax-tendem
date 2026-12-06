@@ -72,6 +72,15 @@ def read(root, split, plan=None):
     return groups(rows, meta["output_ids"], plan)
 
 
+def validate_direct_rows(rows, count):
+    if len(rows) != count:
+        raise ValueError("incomplete direct capture")
+    for row in rows:
+        fields = [row[key] for key in ("mtp", "stats") if key in row]
+        if not fields or any(value is not None for value in fields):
+            raise ValueError("expected direct target")
+
+
 def capture(engine, target, output, plans=None):
     if digest(target / "model.safetensors.index.json") != INDEX:
         raise ValueError("expected the pinned Qwen4 MXFP4 target")
@@ -97,8 +106,7 @@ def capture(engine, target, output, plans=None):
             if proc.returncode:
                 raise RuntimeError(proc.stderr[-1600:])
             rows = [json.loads(line) for line in proc.stdout.splitlines()]
-            if any(r["mtp"] is not None for r in rows):
-                raise ValueError("expected direct target")
+            validate_direct_rows(rows, len(plan))
             meta = {
                 "target_index": INDEX,
                 "engine": engine_sha,
