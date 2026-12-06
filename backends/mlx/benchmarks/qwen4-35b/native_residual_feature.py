@@ -1,13 +1,13 @@
 """Train and screen independent feature encoders on native Qwen4 tool trajectories."""
 
 import argparse
-from collections import Counter
 import json
-from pathlib import Path
 import shutil
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import torch
-from safetensors.torch import load_file, save_file
 from chat_scale_student import dataset, fit, traces
 from compact_prepacked_study import archived
 from direct_features import EOS
@@ -16,6 +16,7 @@ from native_parameter_slot import TRAIN
 from native_tool_candidates import fragment_ids, transitions
 from native_tool_panel import functions
 from repository_edits import TOKENIZER
+from safetensors.torch import load_file, save_file
 from suffix_precedence import RECEIPTS, SUFFIX
 from suffix_student import digest
 from toolcall_panel import SOURCE
@@ -45,6 +46,9 @@ def base_schedules(receipt, items, tokenizer, table):
 
 
 def subset(data, schedules):
+    labels = [None if y in EOS else y for y in data["gold"].tolist()]
+    if labels != [gold for _, steps in schedules for _, gold in steps]:
+        raise ValueError("training row labels differ from the pinned teacher")
     mask, sizes = [], []
     for cap, steps in schedules:
         selected = [
@@ -91,7 +95,7 @@ def screen(schedules, predictions, margin, costs):
             elif tok is None and margin is not None:
                 totals["calls"] += 1
                 _, _, proposed, gap = neural[i]
-                if gap >= margin:
+                if proposed not in EOS and gap >= margin:
                     tok, extra = proposed, True
             hit = tok is not None and tok == gold
             totals["accepted" if hit else "empty" if tok is None else "rejected"] += 1
@@ -110,6 +114,16 @@ def screen(schedules, predictions, margin, costs):
 
 
 def run(model, parent, target, source, capture, timing, output):
+    if output.exists():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        staged = Path(tmp) / "fit"
+        train_and_evaluate(model, parent, target, source, capture, timing, staged)
+        staged.rename(output)
+
+
+def train_and_evaluate(model, parent, target, source, capture, timing, output):
     from transformers import AutoTokenizer
 
     if digest(source) != SOURCE or digest(target / "tokenizer.json") != TOKENIZER:
@@ -198,14 +212,14 @@ def run(model, parent, target, source, capture, timing, output):
     )
     write(
         output / "screen.json",
-        dict(
-            costs_ms=costs,
-            neural_cost_ms=0.4,
-            training=training,
-            thresholds=thresholds,
-            panels=summary,
-            passed=passed,
-        ),
+        {
+            "costs_ms": costs,
+            "neural_cost_ms": 0.4,
+            "training": training,
+            "thresholds": thresholds,
+            "panels": summary,
+            "passed": passed,
+        },
     )
 
 

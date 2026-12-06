@@ -1,6 +1,6 @@
 import unittest
-import torch
 
+import torch
 from native_residual_feature import screen, subset
 from native_tool_gaps import region
 
@@ -38,6 +38,34 @@ class ResidualTests(unittest.TestCase):
         residual = subset(data, schedules)
         self.assertEqual(residual["gold"].tolist(), [1, 248044])
         self.assertEqual(residual["x"].flatten().tolist(), [0, 3])
+
+    def test_reject_shifted_training_labels_and_charge_wrong_neural_candidate(self):
+        with self.assertRaisesRegex(ValueError, "training row labels"):
+            subset(
+                {"gold": torch.tensor([4, 3]), "x": torch.zeros(2, 1)},
+                [(5, [(None, 3), (None, 4)])],
+            )
+        base = [(3, [(None, 1), (None, 7)])]
+        predictions = [(3, [(1, None, 0, 64), (7, None, 7, 100)])]
+        result = screen(base, predictions, 64, [30, 27, 18])
+        self.assertEqual(
+            (result["calls"], result["rejected"], result["empty"]), (1, 1, 1)
+        )
+        self.assertAlmostEqual(result["modeled_ms"], 45.4)
+
+    def test_neural_terminal_nomination_abstains_and_still_charges_call(self):
+        for stop in (248044, 248046):
+            got = screen(
+                [(6, [(None, None)])],
+                [(6, [(stop, None, stop, 100)])],
+                64,
+                [30, 27, 18],
+            )
+            self.assertEqual(
+                (got["calls"], got["extra"], got["empty"], got["rejected"]),
+                (1, 0, 1, 0),
+            )
+            self.assertAlmostEqual(got["modeled_ms"], 18.4)
 
     def test_gap_regions_are_classified_before_next_token(self):
         head = "<tool_call>\n<function=f>\n"
