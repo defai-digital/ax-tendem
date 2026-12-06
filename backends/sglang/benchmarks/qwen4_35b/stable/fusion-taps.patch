@@ -1,0 +1,43 @@
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -3092,6 +3092,28 @@
+             else:
+                 # The draft KV goes to the slots the target prefill just wrote.
+                 draft_cache_loc = self._draft_write_ids(iteration_ids)
++            sampler = self._draft_sampler
++            if (getattr(sampler, "ax_trace_dir", None) and len(batch.reqs) == 1
++                    and batch.reqs[0].rid.startswith("axverify-")):
++                import hashlib
++                from pathlib import Path
++                from safetensors.torch import save_file
++
++                rid = batch.reqs[0].rid
++                prompt = batch.reqs[0].origin_input_ids
++                taps = logits_output.hidden_states
++                if (list(batch.prefix_lens) != [0] or list(batch.extend_lens) != [len(prompt)]
++                        or taps.shape != (len(prompt), 10240) or taps.dtype != torch.bfloat16
++                        or batch.input_ids.tolist() != list(prompt) or next_token_ids.numel() != 1):
++                    raise ValueError("fusion capture requires one complete unpadded prompt")
++                folder = Path(sampler.ax_trace_dir).parent / "prefixes"
++                folder.mkdir(exist_ok=True)
++                path = folder / (hashlib.sha256(rid.encode()).hexdigest() + ".safetensors")
++                if path.exists():
++                    raise ValueError("duplicate fusion prefill")
++                save_file({"ids": batch.input_ids.cpu().contiguous(), "taps": taps.cpu().contiguous(),
++                           "anchor": next_token_ids.flatten().cpu().contiguous()}, str(path),
++                          metadata={"rid": rid})
+             self._append_target_hidden_to_draft_kv_by_loc(
+                 target_hidden=logits_output.hidden_states,
+                 cache_loc=draft_cache_loc,
+@@ -3707,6 +3729,11 @@
+                 # Row n consumed the last accepted input and predicted the bonus.
+                 # Its features become available to the NEXT drafting round.
+                 tensors["verified_ple"] = ple_layer.ax_ple_rows[int(accept_len[0])]
++            target_taps = logits_output.hidden_states
++            if (target_taps is None or target_taps.shape != (8, 10240)
++                    or target_taps.dtype != torch.bfloat16):
++                raise ValueError("unexpected deployed target fusion input")
++            tensors["committed_taps"] = target_taps[:1 + int(accept_len[0])]
+             path = Path(sampler.ax_trace_dir) / f"{sampler.ax_trace_seq:08d}.safetensors"
+             save_file({k: v.cpu().contiguous() for k, v in tensors.items()}, str(path),
+                       metadata={"rid": batch.reqs[0].rid})

@@ -729,3 +729,45 @@ A live width experiment is needed to determine throughput. [Counts and costs](wi
 ```sh
 python "$BENCH/stable/width_budget.py" --capture ./norm-capture --clocks ./stage-clock-nvfp4.json
 ```
+
+### Can the drafter use the verified PLE contribution directly?
+
+On the RTX PRO 6000, two target-specific captures each used 48 multilingual
+requests for fitting and 12 held out. For the last committed input of each
+round, the runtime saved the layer-two hidden state before PLE, its additive
+contribution after the gate and convolution, and the resulting hidden state.
+Each of these three vectors averages the hyper-connection streams.
+Only the *next* round of the same request can use that observation. The first
+round is excluded. Each probe reorders the same 16 first-slot candidates.
+Counts are correct first proposals on already recorded prefixes.
+
+| Target | Eligible rounds | Frozen | PLE contribution, seeds 42 / 43 | Shuffled contribution | Draft hidden control |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BF16 | 365 | 169 | 171 / 170 | 168 / 167 | 173 / 167 |
+| NVFP4 experts | 385 | 162 | 161 / 160 | 156 / 155 | 166 / 167 |
+
+The aligned contribution beat shuffled features on both targets. Against
+the deployed selector, it gained one or two hits on BF16 and lost one or
+two on NVFP4. Keep the deployed selector. This comparison tests the extra
+predictive value of the feature for this reranker. The target's own PLE
+stayed active in every arm. [BF16 per-request results](ple-features-bf16-result.json) ·
+[NVFP4 per-request results](ple-features-nvfp4-result.json)
+
+To study the five downstream taps together, apply `fusion-taps.patch` after
+`verify-norm-trace.patch` and `verified-ple-trace.patch` on the pinned SGLang
+tree. Use `capture_verify_norm.py --verified-ple` with a fresh capture
+directory. With pinned SpecForge and AX Quant on PYTHONPATH, run:
+
+```sh
+python "$BENCH/stable/fusion_replay.py" --canonical "$CANONICAL" --target "$TARGET" \
+    --draft "$W4A16" --capture "$CAPTURE" --calibration "$CALIBRATION" \
+    --seed 42 --output ./fusion-seed42
+```
+
+The replay checks prompt IDs, anchors, accepted rows, checkpoint identity
+and finite features. It reconstructs all 15 deployed W4A16 MLP matrices
+and freezes them. A rank-eight update to the existing fusion projection
+is folded into its BF16 weights. Evaluation uses both the original nominees
+and a freshly computed full-head top 16. Prefix counts end at the first
+error or the last available reference position. Request-level serving
+comparisons are needed to measure actual acceptance and latency.
