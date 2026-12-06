@@ -39,6 +39,15 @@ THRESHOLDS = (None, 0.95, 0.85, 0.70, 0.50, 0.30)
 CALL_MS = 0.134
 
 
+def validate_tokenizer(target):
+    if (
+        digest(target / "tokenizer.json") != TOKENIZER
+        or digest(target / "tokenizer_config.json")
+        != "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    ):
+        raise ValueError("unexpected pointer tokenizer or special-token configuration")
+
+
 def candidate_pool(prompt, user, fragments, special):
     sources = (set(prompt), set(user), {i for row in fragments for i in row})
     ids = sorted(set.union(*sources) - set(special) - set(EOS))
@@ -147,16 +156,20 @@ class Projected:
 def project(data, encoder, shard):
     # Embeddings are target-owned and independent of the split's output labels.
     ids = data.ids[data.ids >= 0].unique(sorted=True)
-    raw = embedding_rows(shard, ids.tolist())
     h, e = encoder.float().split(WIDTH, dim=0)
     scale = math.sqrt(128)
-    keys = scale * F.normalize(norm(raw) @ e, dim=1)
-    indices = torch.searchsorted(ids, data.ids.clamp_min(0)).clamp_max(len(ids) - 1)
+    if len(ids):
+        raw = embedding_rows(shard, ids.tolist())
+        projected = scale * F.normalize(norm(raw) @ e, dim=1)
+        indices = torch.searchsorted(ids, data.ids.clamp_min(0)).clamp_max(len(ids) - 1)
+        keys = projected[indices]
+    else:
+        keys = e.new_zeros((*data.ids.shape, e.shape[1]))
     hidden, anchor = data.state.split(WIDTH, dim=1)
     query = scale * torch.cat(
         (F.normalize(hidden @ h, dim=1), F.normalize(anchor @ e, dim=1)), dim=1
     )
-    return Projected(query, keys[indices], data)
+    return Projected(query, keys, data)
 
 
 def saving_mask(base, costs):
@@ -204,13 +217,13 @@ def fit(data, seed, hidden, labels):
 def predictions(model, data, hidden):
     p = data.data
     sequence = []
+    classes_to_tokens = F.pad(p.ids, (1, 0), value=EOS[0])
     for idx in torch.arange(len(p.gold)).split(64):
         probs = data.score(model, idx, hidden).softmax(1)
         if not probs.isfinite().all():
             raise ValueError("nonfinite pointer probabilities")
         confidence, classes = probs.max(1)
-        token = p.ids[p.request_index[idx], (classes - 1).clamp_min(0)]
-        token = torch.where(classes == 0, EOS[0], token)
+        token = classes_to_tokens[p.request_index[idx], classes]
         sequence.extend(
             zip(p.gold[idx].tolist(), token.tolist(), confidence.tolist(), strict=True)
         )
@@ -266,12 +279,8 @@ def experiment(target, source, model, capture, extra, plan, release, output):
     from transformers import AutoTokenizer
 
     shard = embedding_shard(target)
-    if (
-        digest(target / "tokenizer_config.json")
-        != "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
-        or digest(target / "tokenizer.json") != TOKENIZER
-        or digest(source) != SOURCE
-    ):
+    validate_tokenizer(target)
+    if digest(source) != SOURCE:
         raise ValueError("unexpected source")
     tk = AutoTokenizer.from_pretrained(target, local_files_only=True)
     items = json.loads(source.read_bytes())

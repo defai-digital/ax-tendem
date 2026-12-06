@@ -12,10 +12,10 @@ from compact_prepack import ORIGINAL_PACKED_Q4
 from compact_prepacked_study import archived
 from native_anchor_live import FROZEN_PAIRS, predicted_counts
 from native_pair import write
-from native_request_pointer_holdout import PLAN
+from native_request_pointer import validate_tokenizer
+from native_request_pointer_holdout import PLAN, check_direct_tokens
 from native_tool_candidates import fragment_ids
 from native_tool_panel import functions
-from repository_edits import TOKENIZER
 from suffix_abstention import COUNTERS
 from suffix_comparators import crossover
 from suffix_precedence import SUFFIX
@@ -47,25 +47,25 @@ def run(engine, comparator, target, public, four, model, source, plan, receipt, 
     if output.exists():
         raise FileExistsError(output)
     validate_target(target)
+    validate_tokenizer(target)
     if (
         digest(public / "model.safetensors") != PARENT
         or digest(public / "config.json") != CONFIG
         or digest(four / "mtp.safetensors") != ORIGINAL_PACKED_Q4
         or digest(source) != SOURCE
-        or digest(target / "tokenizer.json") != TOKENIZER
     ):
         raise ValueError("unmatched target, tool data or comparator")
     cases = archived(plan, PLAN)
     rec = json.loads(receipt.read_bytes())
     if (
         rec["plan"] != PLAN
-        or rec["direct"] != digest(engine)
         or rec["ids"] != [c["id"] for c in cases]
         or rec["requests"] != [c["request"] for c in cases]
     ):
         raise ValueError(
             "new references do not match the frozen plan and direct engine"
         )
+    check_direct_tokens(rec["output_ids"])
     items = json.loads(source.read_bytes())
     tk = AutoTokenizer.from_pretrained(target, local_files_only=True)
     table = {tuple(k): v for k, v in archived(model, SUFFIX)["entries"]}

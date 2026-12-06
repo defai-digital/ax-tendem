@@ -22,13 +22,13 @@ from native_request_pointer import (
     panel,
     predictions,
     project,
+    validate_tokenizer,
 )
 from native_residual_feature import screen
 from native_tool_context import LONG_PLAN
 from native_tool_panel import native_requests
 from native_tool_replication import PANEL
 from native_tool_scale_data import FRESH_PLAN, TRAIN_PLAN
-from repository_edits import TOKENIZER
 from safetensors.torch import load_file
 from suffix_precedence import SUFFIX
 from toolcall_panel import CONFIRMATION, SOURCE, eligible, load_plan
@@ -36,6 +36,14 @@ from trained_feature_manifest import export
 
 PLAN = "aa5ab4d6f3c3010b367a36fd06e74c34e8ac013902d4703fb57e3a425950adc0"
 FIT_REPORT = "d017dd034633078cb3d898cf606026db09804b9d3139d997ecf2c7492bd167ad"
+CAPTURE_FEATURES = "a6ffbbb2b9c6bfd795d094cc6b7e25764c99719d72c8a91664821842be93f811"
+DIRECT_TOKENS = "7d3d1b4685480f4f84ddffd38a694c77a10b0066c18a9589fd9074dd34da9597"
+
+
+def check_direct_tokens(ids):
+    raw = json.dumps(ids, separators=(",", ":")).encode()
+    if hashlib.sha256(raw).hexdigest() != DIRECT_TOKENS:
+        raise ValueError("direct tokens differ from the confirmed capture")
 
 
 def prepare(source, target, original, confirmation, short, long, scale, output):
@@ -43,7 +51,8 @@ def prepare(source, target, original, confirmation, short, long, scale, output):
 
     if output.exists():
         raise FileExistsError(output)
-    if digest(source) != SOURCE or digest(target / "tokenizer.json") != TOKENIZER:
+    validate_tokenizer(target)
+    if digest(source) != SOURCE:
         raise ValueError("unexpected source or tokenizer")
     used = [c for cases in load_plan(original).values() for c in cases]
     for path, sha in (
@@ -91,6 +100,9 @@ def collect(engine, direct, target, plan, output):
         capture(engine, target, dest, {"features": requests})
         meta = json.loads((dest / "features.json").read_bytes())
         read(dest, "features", requests)
+        if meta["sha256"] != CAPTURE_FEATURES:
+            raise ValueError("target features differ from the confirmed capture")
+        check_direct_tokens(meta["output_ids"])
         check = invoke(direct, target, ["direct"], requests, False)
         if meta["output_ids"] != [x["token_ids"] for x in check]:
             raise ValueError("capture diverges from independent direct decoding")
@@ -111,6 +123,7 @@ def collect(engine, direct, target, plan, output):
 def evaluate(target, source, model, plan, capture_dir, fit, release):
     from transformers import AutoTokenizer
 
+    validate_tokenizer(target)
     cases = archived(plan, PLAN)
     rec = json.loads((capture_dir / "receipt.json").read_bytes())
     meta = json.loads((capture_dir / "features.json").read_bytes())
@@ -121,9 +134,11 @@ def evaluate(target, source, model, plan, capture_dir, fit, release):
         or rec["output_ids"] != meta["output_ids"]
         or rec["features"] != meta["sha256"]
         or digest(source) != SOURCE
-        or digest(target / "tokenizer.json") != TOKENIZER
     ):
         raise ValueError("unmatched holdout receipt or tokenizer")
+    if rec["features"] != CAPTURE_FEATURES:
+        raise ValueError("unmatched holdout feature bytes")
+    check_direct_tokens(rec["output_ids"])
     fitted = archived(fit / "report.json", FIT_REPORT)
     costs = archived(release / "fit/screen.json", SCREEN)["costs_ms"]
     tk = AutoTokenizer.from_pretrained(target, local_files_only=True)

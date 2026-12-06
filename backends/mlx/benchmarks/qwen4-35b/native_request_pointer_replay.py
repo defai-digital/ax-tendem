@@ -14,13 +14,19 @@ from feature_student import norm
 from native_anchor_gate import verified_receipt
 from native_embedding_parity import EMBEDDING, decode, embedding_shard
 from native_folded_cost import RANKED, control_positions, summarize
-from native_request_pointer import THRESHOLDS, Pointer, candidate_pool, panel, project
+from native_request_pointer import (
+    THRESHOLDS,
+    Pointer,
+    candidate_pool,
+    panel,
+    project,
+    validate_tokenizer,
+)
 from native_request_pointer import predictions as batch_predictions
 from native_residual_feature import base_schedules, screen
 from native_tool_candidates import fragment_ids
 from native_tool_panel import functions
 from native_tool_scale_fit import with_anchors
-from repository_edits import TOKENIZER
 from safetensors import safe_open
 from safetensors.torch import load_file
 from suffix_precedence import RECEIPTS, SUFFIX
@@ -77,7 +83,8 @@ class RequestReadout:
 def run(target, source, model, capture, release, fit):
     from transformers import AutoTokenizer
 
-    if digest(source) != SOURCE or digest(target / "tokenizer.json") != TOKENIZER:
+    validate_tokenizer(target)
+    if digest(source) != SOURCE:
         raise ValueError("unexpected source or tokenizer")
     rec = verified_receipt(model, capture, "validation", RECEIPTS["validation"])
     items = json.loads(source.read_bytes())

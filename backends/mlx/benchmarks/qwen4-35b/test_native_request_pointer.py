@@ -36,6 +36,26 @@ class RequestPointerTests(unittest.TestCase):
         )
         self.assertTrue(logits.softmax(1).isfinite().all())
 
+    def test_empty_candidate_panel_replays_singleton_abstention(self):
+        from direct_features import WIDTH
+        from native_request_pointer import Panel, predictions, project
+
+        panel = Panel(
+            state=torch.zeros(1, WIDTH * 2),
+            gold=torch.tensor([0]),
+            base=[(4, [(None, 0)])],
+            ids=torch.empty((1, 0), dtype=torch.long),
+            roles=torch.empty(1, 0, 3),
+            request_index=torch.tensor([0]),
+            labels=torch.tensor([0]),
+            eligible=torch.tensor([True]),
+        )
+        features = project(panel, torch.zeros(WIDTH * 2, 128), None)
+        self.assertEqual(
+            predictions(Pointer(), features, True),
+            [(4, [(0, None, EOS[0], 1.0)])],
+        )
+
     def test_saving_mask_accounts_for_accepted_successor_cap_and_eos(self):
         # At position zero the cheap policy would accept at one then skip two.
         # Accepting now instead lands on the expensive rejection at two.
@@ -81,6 +101,7 @@ class RequestPointerTests(unittest.TestCase):
 
         costs = [31, 26, 18]
         cap = 6
+
         def remaining(path, pos):
             total = 0
             while pos < len(path):
