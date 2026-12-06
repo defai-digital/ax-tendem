@@ -1,0 +1,116 @@
+{
+  "matched_requests": 8,
+  "matched_round_prefixes": 41,
+  "widths": {
+    "4": {
+      "all_per_launch": [
+        {
+          "rounds": 215,
+          "mean_ms": {
+            "draft_setup": 0.17215880917948345,
+            "draft_forward": 1.2885228628335996,
+            "verify_setup": 0.016073674418378706,
+            "target_forward": 6.9241993039153344,
+            "commit_and_update": 0.15280908027360607
+          },
+          "target_forward_fraction": 0.8094915316784327
+        },
+        {
+          "rounds": 215,
+          "mean_ms": {
+            "draft_setup": 0.17592081864212836,
+            "draft_forward": 1.304680488830389,
+            "verify_setup": 0.016123237213942893,
+            "target_forward": 6.92364473786465,
+            "commit_and_update": 0.15358050285383712
+          },
+          "target_forward_fraction": 0.80752102719921
+        }
+      ],
+      "matched_per_launch": [
+        {
+          "rounds": 41,
+          "mean_ms": {
+            "draft_setup": 0.17150517098787355,
+            "draft_forward": 1.2831320937086896,
+            "verify_setup": 0.016184975597553136,
+            "target_forward": 6.90709228050418,
+            "commit_and_update": 0.15321131813816907
+          },
+          "target_forward_fraction": 0.8096343215311491
+        },
+        {
+          "rounds": 41,
+          "mean_ms": {
+            "draft_setup": 0.17544585430040593,
+            "draft_forward": 1.2968234143606046,
+            "verify_setup": 0.01628331703747191,
+            "target_forward": 6.906539754169743,
+            "commit_and_update": 0.15374126921339734
+          },
+          "target_forward_fraction": 0.8078926400945232
+        }
+      ]
+    },
+    "8": {
+      "all_per_launch": [
+        {
+          "rounds": 175,
+          "mean_ms": {
+            "draft_setup": 0.17542674226420266,
+            "draft_forward": 1.3586477674756732,
+            "verify_setup": 0.01964544018464429,
+            "target_forward": 8.208400467463902,
+            "commit_and_update": 0.15748589745589664
+          },
+          "target_forward_fraction": 0.8274925644156199
+        },
+        {
+          "rounds": 175,
+          "mean_ms": {
+            "draft_setup": 0.17594441090311322,
+            "draft_forward": 1.3612597029549736,
+            "verify_setup": 0.015272594424230712,
+            "target_forward": 8.207702116285052,
+            "commit_and_update": 0.15862912084375108
+          },
+          "target_forward_fraction": 0.8274887629094884
+        }
+      ],
+      "matched_per_launch": [
+        {
+          "rounds": 41,
+          "mean_ms": {
+            "draft_setup": 0.17658848697092475,
+            "draft_forward": 1.3619668222055203,
+            "verify_setup": 0.015456780654991545,
+            "target_forward": 8.25700212106472,
+            "commit_and_update": 0.15790517046684172
+          },
+          "target_forward_fraction": 0.8282745406188432
+        },
+        {
+          "rounds": 41,
+          "mean_ms": {
+            "draft_setup": 0.1751219506670789,
+            "draft_forward": 1.3599063448789643,
+            "verify_setup": 0.015396683158852705,
+            "target_forward": 8.256223283162932,
+            "commit_and_update": 0.1581838054627907
+          },
+          "target_forward_fraction": 0.8285361185594582
+        }
+      ]
+    }
+  },
+  "sha256": {
+    "ranked-0-w4.json": "9763590a2e9d8b497e9540e9f3d4ff662694a191284cb4aa01362c3e7ab431e1",
+    "ranked-0-w4.log": "344b3eae7f9cbf1d7c99dcf2dcc72b1f8a7256b149fb84eb08672f2ce1777ac3",
+    "ranked-1-w8.json": "ce67f00cd0000576d268c1589f38620bc045b3d2f21d10320f3c00f2fa008514",
+    "ranked-1-w8.log": "a4ce12acac72c7c1c3429b322dccbe05aefd664def3226115b4cd6fc20b1b05b",
+    "ranked-2-w8.json": "a80d07ac0c2784685dda07a1c8388cc133d189ce8d771c5615d85d65ade6849b",
+    "ranked-2-w8.log": "ac8e37d2c8039d7b2da9a7bc7830654f22028715445a1ac1fda9cdd89c4a4a27",
+    "ranked-3-w4.json": "f8f24d5116392caaa51bbc9cf6776e4606f65778fdb46c755088a20491e424cc",
+    "ranked-3-w4.log": "80e1990abebb4006acf25c9ffcc516d7f3d35188c38727871116fa432362283f"
+  }
+}

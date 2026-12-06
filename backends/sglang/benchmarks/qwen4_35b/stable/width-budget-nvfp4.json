@@ -1,0 +1,70 @@
+{
+  "target": "nvfp4_experts",
+  "capture_sha256": "baadae763a7047615eb96d2b4788e86ffd83186eb4710d096115f67745fadf90",
+  "width4_verify_modeled_round_ms": 8.617079039569944,
+  "width8_measured_round_ms": 9.96687572434681,
+  "previous_acceptance_threshold": 1,
+  "splits": {
+    "train": {
+      "always_four": {
+        "rounds": 1142,
+        "short_rounds": 1142,
+        "logged_commits": 2496,
+        "retained_commits": 2194,
+        "modeled_gain_percent": 1.6695751738988962
+      },
+      "always_eight": {
+        "rounds": 1142,
+        "short_rounds": 0,
+        "logged_commits": 2496,
+        "retained_commits": 2496,
+        "modeled_gain_percent": 4.440892098500626e-14
+      },
+      "previous_acceptance": {
+        "rounds": 1142,
+        "short_rounds": 859,
+        "logged_commits": 2496,
+        "retained_commits": 2368,
+        "modeled_gain_percent": 5.6323124469889185
+      },
+      "hindsight": {
+        "rounds": 1142,
+        "short_rounds": 1029,
+        "logged_commits": 2496,
+        "retained_commits": 2496,
+        "modeled_gain_percent": 13.898815593552971
+      }
+    },
+    "validation": {
+      "always_four": {
+        "rounds": 397,
+        "short_rounds": 397,
+        "logged_commits": 660,
+        "retained_commits": 647,
+        "modeled_gain_percent": 13.385967917482521
+      },
+      "always_eight": {
+        "rounds": 397,
+        "short_rounds": 0,
+        "logged_commits": 660,
+        "retained_commits": 660,
+        "modeled_gain_percent": 0.0
+      },
+      "previous_acceptance": {
+        "rounds": 397,
+        "short_rounds": 336,
+        "logged_commits": 660,
+        "retained_commits": 651,
+        "modeled_gain_percent": 11.405605997354007
+      },
+      "hindsight": {
+        "rounds": 397,
+        "short_rounds": 386,
+        "logged_commits": 660,
+        "retained_commits": 660,
+        "modeled_gain_percent": 15.164365001792945
+      }
+    }
+  },
+  "clock_sha256": "c3163369fe9f5b24f2344f5d7f9b301cbc3a102e62398c923d19292a85343e24"
+}

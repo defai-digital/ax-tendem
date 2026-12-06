@@ -691,3 +691,41 @@ gating. Token quality, verification rounds and serving speed require a live
 target comparison. The score describes these reached rows, and the observed
 extrema and per-request figures are included in the receipt.
 [Raw metrics](ple-table-precision.json) · [AX Quant reproduction script](https://github.com/defai-digital/ax-quant/blob/6e7023e/scripts/measure_qwen4_ple_precision.py)
+
+### Stage times at matched verifier prefixes
+
+Four independent launches per configuration alternated widths 4/8/8/4 on the
+eight development prompts. All reported rounds reproduced the returned tokens
+and acceptance histogram. The table uses the intersection of identical
+request prefix and first four target input IDs across all four launches.
+Each entry averages the two launch means. BF16 uses the BF16 drafter and
+nomination. NVFP4 experts use W4A16 drafter MLPs and FP8 nomination.
+
+| Target | Width | Common prefixes | Draft forward ms | Target forward ms | Target share of measured stage time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BF16 | 4 | 157 | 1.488 | 8.897 | 83.0% |
+| BF16 | 8 | 157 | 1.572 | 11.740 | 86.0% |
+| NVFP4 experts | 4 | 41 | 1.290 | 6.907 | 80.9% |
+| NVFP4 experts | 8 | 41 | 1.361 | 8.257 | 82.8% |
+
+Workload composition changes with width. Each width-four launch needed 207
+rounds on BF16 and 215 on NVFP4, compared with 169 and 175 at width eight.
+The intervals measured by CUDA events omit prefill, HTTP time and the
+sampling overhead of the instrument. [BF16 stage times](stage-clock-bf16.json) ·
+[NVFP4 stage times](stage-clock-nvfp4.json)
+
+On the separate recorded NVFP4 calibration trajectories, we held the measured
+width-eight draft and other stage costs fixed and substituted the measured
+width-four target time when a round was shortened. A threshold fitted on 48
+training requests shortens verification after at most one accepted proposal
+in the preceding round, including the initial round. On 12 held-out multilingual
+requests it retains 651/660 logged commits and estimates an 11.41% gain over
+the full width-eight Tendem route. Always shortening retains 647 and estimates
+13.39%. A hindsight choice on these same logged rounds retains all 660 and
+estimates 15.16%. These are conditional cost-model estimates on the original
+prefixes. They omit changed later histories, scheduling overhead, and HTTP.
+A live width experiment is needed to determine throughput. [Counts and costs](width-budget-nvfp4.json)
+
+```sh
+python "$BENCH/stable/width_budget.py" --capture ./norm-capture --clocks ./stage-clock-nvfp4.json
+```
