@@ -1,0 +1,58 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -26,6 +26,8 @@
+ pub struct NativeMtpStats {
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub copied: Option<usize>,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub direct_suffix_steps: Option<usize>,
+     pub rounds: usize,
+     pub proposed: usize,
+     pub accepted: usize,
+@@ -515,7 +517,10 @@
+         let mut anchor = greedy_id(logits.data_f32())?;
+         let mut history = request.token_ids.clone();
+         let mut ids = Vec::new();
+-        let mut stats = NativeMtpStats { copied: Some(0), ..Default::default() };
++        let direct_suffix = tools.is_none()
++            && self.suffixes.as_ref().is_some_and(|table| table.min_override_width.is_none());
++        let mut stats = NativeMtpStats { copied: Some(0), direct_suffix_steps: direct_suffix.then_some(0),
++            ..Default::default() };
+         let mut copied_count = 0;
+         while !end.contains(&anchor) {
+             ids.push(anchor);
+@@ -538,6 +543,17 @@
+             copied_count += usize::from(copied);
+             stats.draft_us += started.elapsed().as_micros() as u64;
+             let verify = std::time::Instant::now();
++            if draft.is_none() && let Some(steps) = &mut stats.direct_suffix_steps {
++                output = qwen4_exp::forward_with_rows(&self.target, &[anchor], &output.state,
++                    0, ProjectionBatchPolicy::Shared, LogitRows::Last)?;
++                let logits = astype(&output.logits, MlxDtype::Float32, None);
++                try_eval(&[&logits])?;
++                anchor = greedy_id(logits.data_f32())?;
++                stats.verify_us += verify.elapsed().as_micros() as u64;
++                stats.rounds += 1;
++                *steps += 1;
++                continue;
++            }
+             let step = crate::model::qwen4_exp_mtp::verify_one(&self.target, &output.state, 0,
+                 anchor, draft.unwrap_or(0), if draft.is_some() { remaining } else { 1 }, &end)?;
+             let verify_us = verify.elapsed().as_micros() as u64;
+--- a/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_35b_infer.rs
+@@ -149,10 +149,13 @@
+                             ax_engine_mlx::feature_student_probe::FeatureStudent::open_released_copy(root, primary_dir)?
+                                 .generate(&request)?
+                         };
+-                        let draft = serde_json::json!({
++                        let mut draft = serde_json::json!({
+                             "rounds": stats.rounds, "proposed": stats.proposed,
+                             "copied": stats.copied, "accepted": stats.accepted,
+                         });
++                        if let Some(steps) = stats.direct_suffix_steps {
++                            draft["direct_suffix_steps"] = serde_json::json!(steps);
++                        }
+                         return Ok(serde_json::json!({"token_ids": ids, "draft": draft}));
+                     }
+                     if matches!(route, "compact-mtp" | "prepacked-mtp" | "mtp-512-affine4") {

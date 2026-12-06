@@ -1,0 +1,70 @@
+--- a/crates/ax-engine-mlx/src/native_mtp_probe.rs
++++ b/crates/ax-engine-mlx/src/native_mtp_probe.rs
+@@ -483,6 +483,7 @@
+     Feature(&'a crate::feature_student_probe::FeatureStudent),
+     Suffix(&'a SuffixTable),
+     SuffixChain(&'a SuffixTable),
++    DirectSuffix(&'a SuffixTable),
+     Tool(&'a SuffixTable, &'a ToolCandidates),
+ }
+
+@@ -607,6 +608,11 @@
+     pub fn generate(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
+         generate_copy(&self.target, request, self.mask, self.span_width, self.defer_second,
+             self.suffixes.as_ref().map(|table| if self.learned_chain { CopyFallback::SuffixChain(table) } else { CopyFallback::Suffix(table) }))
++    }
++
++    pub fn generate_direct_suffix(&self, request: &Qwen4MoeRequest) -> Result<(Vec<u32>, NativeMtpStats), String> {
++        let table = self.suffixes.as_ref().ok_or("suffix table is required")?;
++        generate_copy(&self.target, request, self.mask, None, false, Some(CopyFallback::DirectSuffix(table)))
+     }
+
+     pub fn generate_tools(&self, request: &Qwen4MoeRequest, fragments: &[Vec<u32>]) -> Result<(Vec<u32>, NativeMtpStats), String> {
+@@ -670,7 +676,7 @@
+             crate::feature_student_probe::prefix_copy(&history, mask)
+         } else { None };
+         let (draft, copies) = if remaining > 1 && span.is_none()
+-            && let Some(CopyFallback::Suffix(table)) = &fallback
++            && let Some(CopyFallback::Suffix(table) | CopyFallback::DirectSuffix(table)) = &fallback
+         {
+             let (token, copied) = table.propose(&history, local_copy);
+             (token, usize::from(copied))
+@@ -720,7 +726,7 @@
+             anchor = next;
+             continue;
+         }
+-        if draft.is_none() && matches!(&fallback, Some(CopyFallback::Gated(_, _))) {
++        if draft.is_none() && matches!(&fallback, Some(CopyFallback::Gated(_, _) | CopyFallback::DirectSuffix(_))) {
+             // No candidate is pending. Advance the same request state as direct decoding.
+             output = qwen4_exp::forward_with_rows(
+                 target, &[anchor], &output.state, 0, ProjectionBatchPolicy::Shared, LogitRows::Last,
+--- a/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
++++ b/crates/ax-engine-mlx/src/bin/qwen4_expert_precision.rs
+@@ -16,6 +16,7 @@
+     SpanCost(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     SpanAudit(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     TargetCopy(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
++    DirectSuffix(ax_engine_mlx::native_mtp_probe::TargetCopyProbe),
+     Gated(ax_engine_mlx::feature_student_probe::FeatureStudent, f32),
+     Feature(ax_engine_mlx::feature_student_probe::FeatureStudent),
+ }
+@@ -92,6 +93,8 @@
+         [target, mode, bundle] if mode == "schema-control" || mode == "schema-tools" => Session::Tool(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(Path::new(target), Path::new(bundle))?,
+             mode == "schema-tools"),
++        [target, mode, bundle] if mode == "suffix-direct-step" => Session::DirectSuffix(
++            ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_suffix(Path::new(target), Path::new(bundle))?),
+         [target, mode, bundle] if mode == "suffix-chain" => Session::TargetCopy(
+             ax_engine_mlx::native_mtp_probe::TargetCopyProbe::open_learned_chain(Path::new(target), Path::new(bundle))?),
+         [target, mode, bundle] if mode == "suffix-copy" => Session::TargetCopy(
+@@ -214,6 +217,10 @@
+                 println!("{}",model.audit_span(&request)?);
+                 continue;
+             }
++            Session::DirectSuffix(model) => {
++                let (ids, stats) = model.generate_direct_suffix(&request)?;
++                (ids, started.elapsed().as_nanos(), Some(stats))
++            }
+             Session::TargetCopy(model) => {
+                 let (ids, stats) = model.generate(&request)?;
+                 (ids, started.elapsed().as_nanos(), Some(stats))

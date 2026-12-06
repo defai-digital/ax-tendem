@@ -9,7 +9,8 @@ from compact_prepack import ORIGINAL_PACKED_Q4
 from compact_prepacked_study import archived
 from native_pair import invoke, write
 from native_task_crossover import validate_comparators
-from native_tool_panel import native_requests
+from native_tool_candidates import fragment_ids, simulate, transitions
+from native_tool_panel import functions, native_requests
 from native_tool_replication import PANEL, grade
 from suffix_comparators import crossover
 from suffix_precedence import SUFFIX
@@ -88,6 +89,33 @@ def bench(
         measure_memory=True,
     )
     grade(output, source, target, model, plan_sha=LONG_PLAN)
+
+    schema_replay(target, model, source, output)
+
+
+def schema_replay(target, model, source, study):
+    """Apply the already selected v0.3.42 schema rule on the new direct histories."""
+    from transformers import AutoTokenizer
+
+    if digest(source) != SOURCE:
+        raise ValueError("unexpected tool source")
+    cases = archived(study / "plan.json", LONG_PLAN)
+    refs = json.loads((study / "reference.json").read_bytes())
+    table = {tuple(k): v for k, v in archived(model, SUFFIX)["entries"]}
+    tokenizer = AutoTokenizer.from_pretrained(target, local_files_only=True)
+    items = json.loads(source.read_bytes())
+    results = []
+    for case, ids in zip(cases, refs, strict=True):
+        fragments = fragment_ids(functions(items[int(case["id"])]), tokenizer)
+        steps = transitions(case["request"], ids, table, fragments)
+        results.append(
+            {
+                "id": case["id"],
+                "baseline": simulate(*steps, 0),
+                "schema": simulate(*steps, 4),
+            }
+        )
+    write(study / "schema-replay.json", results)
 
 
 if __name__ == "__main__":
