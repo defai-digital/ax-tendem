@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Tendem development experiment
 
+The request-conditioned pointer recovered correct tokens outside the fixed 4,207-token readout. On 32 new longer tool requests, 93 of 160 missing successor tokens were available from the request. The two state-conditioned models ranked 34 and 32 of those tokens first, including the option to abstain. The gains in modeled decode time varied by training seed. On the same 32 requests, the existing independent drafter served 35.74 tokens/s on M2 Ultra, against 30.26 for DFlash2, 34.94 for direct decoding and 36.20 for native Qwen MTP. The new pointer remains experimental. [Training, results and reproduction](native-request-pointer.md)
+
 On M2 Ultra, direct access to the target’s packed input embeddings brought the independent readout to 0.134 and 0.131 ms per call for two trained checkpoints at the cheap policy’s abstentions. The earlier all-MLX measurement was 0.392 ms for the first checkpoint. The four known panels do not support enabling this readout by default. [Results and reproduction](native-host-cost.md)
 
 On M2 Ultra, the neural readout averaged 0.392 ms at positions where the cheap drafter needed help. The two trained encoders needed at most 0.122 and 0.157 ms per call to break even on validation. Both found more correct tokens on every evaluated panel. The serving default stays with the existing policy. [Matched training and timing](native-tool-ranking.md)

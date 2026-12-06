@@ -45,7 +45,7 @@ SpecForge applies the main token objective even when the reference is missing fr
 
 Before fitting another selector, we compared the actual top token from the frozen fixed-vocabulary head with the actual top token from the frozen request pointer at the same verified position. We measured their individual and joint ceilings with free, perfect admission. This retrospective diagnostic uses the panel already opened above. The difference between the joint ceiling and the better single head measures the maximum additional value of choosing between their two outputs. The earlier two-prefix tap replay also shows why any new multi-layer input first needs parity with the serving runtime. [Training feature replay](README.md#training-feature-replay)
 
-On this retrospective diagnostic, the better individual top-one head was the fixed head at 1.98% and 1.88% for the two seeds. Perfect routing between its prediction and the request pointer raised those bounds to 2.78% and 2.79%. This leaves only 0.81 and 0.91 percentage points for routing above the stronger single head, before charging for either evaluation. Candidate generation and richer target features merit investigation ahead of a router. The next comparison should isolate the effect of adding a predecessor × hidden interaction to first-token scoring on the same candidates and training budget, track covered-token ranking and missing-token rates separately, then test with two seeds on newly reserved prompts. A reranking improvement on these previously measured requests alone cannot qualify a runtime change.
+On this retrospective diagnostic, the better individual top-one head was the fixed head at 1.98% and 1.88% for the two seeds. Perfect routing between its prediction and the request pointer raised those bounds to 2.78% and 2.79%. This leaves only 0.81 and 0.91 percentage points for routing above the stronger single head, before charging for either evaluation. Candidate generation and richer target features merit investigation ahead of a router. The matched experiment below isolates the effect of adding a predecessor × hidden interaction to first-token scoring on the same candidates and training budget and tracks covered-token ranking and missing-token rates separately. Independent qualification requires a new panel. A reranking improvement on these previously measured requests alone cannot qualify a runtime change.
 
 ## Reproduction
 
@@ -72,10 +72,43 @@ The scoring module adds a 128-output linear query over the projected hidden and 
 
 Separately time the existing schema-and-anchor drafter, public RadixArk DFlash2, native Qwen affine4 MTP and direct decoding on the 32 new requests. Use the same quantized target and the direct reference from the feature capture. Run all four routes and then their reverse, with mirrored request order, one warm-up per launch and one request at a time. Report end-to-end tokens per second including prefill, paired request-level confidence intervals, and exact token matches for every arm. Check every independent drafter's scheduling counter against replay. These timings establish the current serving baseline for evaluating future independent models.
 
+| Serving route | Output tokens/s | Exact direct outputs (pass 1, pass 2) | p50 / p95 request time (ms) |
+| --- | ---: | ---: | ---: |
+| Direct decoding | 34.94 | 32/32, 32/32 | 1,759 / 1,995 |
+| Public DFlash2 | 30.26 | 32/32, 32/32 | 2,015 / 2,340 |
+| Independent schema-and-anchor drafter | 35.74 | 32/32, 32/32 | 1,709 / 1,949 |
+| Qwen native MTP (affine4) | 36.20 | 32/32, 32/32 | 1,699 / 1,927 |
+
+With the existing schema-and-anchor policy, throughput changed by +2.29% (paired 95% interval +1.32% to +3.25%) versus direct, +18.11% (paired 95% interval +16.88% to +19.30%) versus public DFlash2 and -1.27% (paired 95% interval -1.96% to -0.54%) versus native Qwen MTP. These measurements include prefill and decode on one M2 Ultra at concurrency one. The new pointer did not qualify for serving measurement.
+
+The direct target produced 3/32 strict reference matches and 4/32 ordered call matches after allowing leading narrative. 27/32 hit the 64-token limit. Two reference answers could not be scored under the declared tool schemas. All four routes had the same grading counts on both passes.
+
+```sh
+python "$B/native_pointer_baselines.py" --engine "$RUNTIME" --comparator "$DFLASH_BIN" \
+  --target "$TARGET" --public "$PUBLIC_DFLASH2" --four "$AFFINE4_MTP" \
+  --model "$MODEL/suffix.json" --source "$TOOLACE" --plan unseen.json \
+  --receipt unseen-capture/receipt.json --output baselines
+```
+
+The [serving measurements and per-route tool grades](https://github.com/defai-digital/ax-tendem/releases/download/v0.3.50/qwen4-35b-native-pointer-serving.tar.gz) contain 56,146 bytes. SHA-256 is `dd5d35acb4243b33a8cb48c6a70acdbd8468d8babdbe9fcf6064f3fa6dcb7a28`.
+
 The [v0.3.50 pointer checkpoints and verified direct capture](https://github.com/defai-digital/ax-tendem/releases/download/v0.3.50/qwen4-35b-native-request-pointer.tar.gz) contain 14,547,541 bytes. SHA-256 is `d879311978961357e7cc93380177323de700401b396a725daa0a6076692c3088`. Model parents are in the v0.3.48 archive.
 
-### Matched first-proposal experiment
+## Matched first-proposal experiment
 
 Compare a zero-initialized 128-channel residual in the pointer query. The control scales the projected hidden state per channel. The experimental arm scales its elementwise product with the projected, verified anchor embedding. Both retain the additive query, the same request keys, ordinary successor labels, 33,156 original parameters and 128 new parameters. Use the v0.3.50 data, seeds, fit budget, optimizer, initial weights and threshold selection unchanged. The residual starts at zero so both arms give the original scores before training. The experiment measures prediction at a verified prefix. It introduces no new target taps or second proposed token.
 
 Compare both arms to the previously fitted ordinary state model, counting total scheduled time on all three known evaluation panels at 0.134 ms per eligible call. Require the interaction to beat both controls and the cheap policy on every panel for both seeds before collecting additional qualification data. Report include/exclude counts for the request pool separately from top-one hits. Live cost and throughput require their own measurement if the screen passes.
+
+| Model and seed | Validation cutoff | Test time | Confirmation time | Known v0.3.47 time | Top-one hits on known v0.3.47 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| state-7351 | disabled | +0.000% | +0.000% | +0.000% | 91 |
+| hidden-7351 | 0.85 | +0.080% | +0.023% | +0.079% | 91 |
+| interaction-7351 | 0.85 | +0.098% | +0.023% | +0.062% | 89 |
+| state-7352 | 0.85 | +0.063% | +0.114% | -0.004% | 101 |
+| hidden-7352 | 0.85 | +0.018% | +0.114% | -0.065% | 102 |
+| interaction-7352 | 0.85 | +0.063% | +0.114% | -0.021% | 102 |
+
+The time columns show modeled change against the cheap policy at 0.134 ms per invocation. Both new arms use 33,284 parameters per seed. All four singleton replays agreed with the batch proposal and all five confidence decisions at 1,764 validation positions each. On the known v0.3.47 panel the correct token occurred in the request pool at 247 of 371 baseline abstentions. All models shared that pool. The predecessor interaction missed the two-seed gate. This experiment gives no basis for adding it to the serving path.
+
+Fit this comparison with the same training command above and add `--compare-residuals`, using a separate output directory. Pass the resulting fit directory to the singleton replay. The [matched interaction checkpoints and verified replay](https://github.com/defai-digital/ax-tendem/releases/download/v0.3.50/qwen4-35b-native-pointer-interaction.tar.gz) have SHA-256 `fb960ec7fcc5a53b1088cfae4dc5555ec6c87b9f93c5a1adec636109c8b4b370`.
