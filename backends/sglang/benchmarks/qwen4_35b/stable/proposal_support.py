@@ -30,6 +30,12 @@ def support_counts(pool, reached, proposed, gold, teacher_ids, teacher_logp):
     lower = (prob[:, :, :-1] * overlap).sum(-1)
     unseen_ids = pool.shape[-1] - overlap.sum(-1)
     upper = lower + torch.minimum(unseen_ids * prob[:, :, -2], prob[:, :, -1])
+    chosen = teacher_ids.eq(proposed[:, :, None])
+    known_prob = (prob[:, :, :-1] * chosen).sum(-1)
+    chosen_upper = torch.where(
+        chosen.any(-1), known_prob, prob[:, :, [-2, -1]].amin(-1)
+    )
+    twice_chosen = prob[:, :, 0] >= 2 * chosen_upper
     return Counter(
         rounds=rows,
         reached=int(reached.sum()),
@@ -39,6 +45,15 @@ def support_counts(pool, reached, proposed, gold, teacher_ids, teacher_logp):
         only_in_other_pool=int((miss & ~local_hit & any_hit).sum()),
         in_neighbor_but_not_own=int((miss & ~local_hit & adjacent_hit).sum()),
         outside_all_pools=int((miss & ~any_hit).sum()),
+        first_rejections_with_target_at_least_twice_chosen=int(
+            (miss & twice_chosen).sum()
+        ),
+        inside_own_pool_with_target_at_least_twice_chosen=int(
+            (miss & local_hit & twice_chosen).sum()
+        ),
+        first_rejections_with_chosen_outside_teacher_top32=int(
+            (miss & ~chosen.any(-1)).sum()
+        ),
         rejected_pool_mass_lower_sum=float(lower[miss].sum()),
         rejected_pool_mass_upper_sum=float(upper[miss].sum()),
     )

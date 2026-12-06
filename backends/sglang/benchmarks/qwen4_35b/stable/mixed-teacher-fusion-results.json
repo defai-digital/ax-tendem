@@ -1,0 +1,178 @@
+{
+  "bf16": {
+    "training_positions": 6936,
+    "train_requests": 128,
+    "validation_requests": 24,
+    "target_index_sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+    "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+    "capture_sha256": "38cc6039e2b1a7c051778dc1e81b48d030561d36fdf81dce9408d5db538dd1fc",
+    "draft_sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
+    "frozen": {
+      "slots": 1327,
+      "rounds": 361,
+      "fixed_correct": 1056,
+      "fresh_correct": 1056,
+      "fresh_prefix_correct": 1049,
+      "fixed_served_agreement": 1316,
+      "fresh_served_agreement": 1315,
+      "fresh_covered": 1253,
+      "hidden_mean_cosine": 0.9999055040897781
+    },
+    "folded": {
+      "hard-42": {
+        "slots": 1327,
+        "rounds": 361,
+        "fixed_correct": 1060,
+        "fresh_correct": 1060,
+        "fresh_prefix_correct": 1052,
+        "fixed_served_agreement": 1314,
+        "fresh_served_agreement": 1313,
+        "fresh_covered": 1253,
+        "hidden_mean_cosine": 0.9998965069775125
+      },
+      "hard-43": {
+        "slots": 1327,
+        "rounds": 361,
+        "fixed_correct": 1057,
+        "fresh_correct": 1057,
+        "fresh_prefix_correct": 1047,
+        "fixed_served_agreement": 1312,
+        "fresh_served_agreement": 1312,
+        "fresh_covered": 1254,
+        "hidden_mean_cosine": 0.9999013090816403
+      },
+      "soft-42": {
+        "slots": 1327,
+        "rounds": 361,
+        "fixed_correct": 1058,
+        "fresh_correct": 1058,
+        "fresh_prefix_correct": 1053,
+        "fixed_served_agreement": 1315,
+        "fresh_served_agreement": 1314,
+        "fresh_covered": 1253,
+        "hidden_mean_cosine": 0.9998549907927955
+      },
+      "soft-43": {
+        "slots": 1327,
+        "rounds": 361,
+        "fixed_correct": 1060,
+        "fresh_correct": 1060,
+        "fresh_prefix_correct": 1055,
+        "fixed_served_agreement": 1315,
+        "fresh_served_agreement": 1314,
+        "fresh_covered": 1254,
+        "hidden_mean_cosine": 0.999868136379354
+      },
+      "soft_branch-42": {
+        "slots": 1327,
+        "rounds": 361,
+        "fixed_correct": 1059,
+        "fresh_correct": 1059,
+        "fresh_prefix_correct": 1054,
+        "fixed_served_agreement": 1311,
+        "fresh_served_agreement": 1309,
+        "fresh_covered": 1254,
+        "hidden_mean_cosine": 0.9996686350966901
+      },
+      "soft_branch-43": {
+        "slots": 1327,
+        "rounds": 361,
+        "fixed_correct": 1058,
+        "fresh_correct": 1058,
+        "fresh_prefix_correct": 1053,
+        "fixed_served_agreement": 1310,
+        "fresh_served_agreement": 1310,
+        "fresh_covered": 1254,
+        "hidden_mean_cosine": 0.9997633671347325
+      }
+    }
+  },
+  "nvfp4": {
+    "training_positions": 7233,
+    "train_requests": 128,
+    "validation_requests": 24,
+    "target_index_sha256": "63968d98280650ad301730b766d7b188eb6ae55100a58df08ddffc1187c9996e",
+    "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+    "capture_sha256": "53ad2c6cc70166c0cffece7948072fcca859bae46760cd1b40e0e92969e447ac",
+    "draft_sha256": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
+    "frozen": {
+      "slots": 1374,
+      "rounds": 375,
+      "fixed_correct": 1085,
+      "fresh_correct": 1085,
+      "fresh_prefix_correct": 1075,
+      "fixed_served_agreement": 1365,
+      "fresh_served_agreement": 1365,
+      "fresh_covered": 1304,
+      "hidden_mean_cosine": 0.9998974762802735
+    },
+    "folded": {
+      "hard-42": {
+        "slots": 1374,
+        "rounds": 375,
+        "fixed_correct": 1081,
+        "fresh_correct": 1081,
+        "fresh_prefix_correct": 1066,
+        "fixed_served_agreement": 1359,
+        "fresh_served_agreement": 1359,
+        "fresh_covered": 1305,
+        "hidden_mean_cosine": 0.9997347580293381
+      },
+      "hard-43": {
+        "slots": 1374,
+        "rounds": 375,
+        "fixed_correct": 1084,
+        "fresh_correct": 1083,
+        "fresh_prefix_correct": 1066,
+        "fixed_served_agreement": 1358,
+        "fresh_served_agreement": 1359,
+        "fresh_covered": 1305,
+        "hidden_mean_cosine": 0.9997791303037036
+      },
+      "soft-42": {
+        "slots": 1374,
+        "rounds": 375,
+        "fixed_correct": 1084,
+        "fresh_correct": 1084,
+        "fresh_prefix_correct": 1073,
+        "fixed_served_agreement": 1357,
+        "fresh_served_agreement": 1356,
+        "fresh_covered": 1304,
+        "hidden_mean_cosine": 0.9993607168027581
+      },
+      "soft-43": {
+        "slots": 1374,
+        "rounds": 375,
+        "fixed_correct": 1085,
+        "fresh_correct": 1085,
+        "fresh_prefix_correct": 1071,
+        "fixed_served_agreement": 1357,
+        "fresh_served_agreement": 1356,
+        "fresh_covered": 1306,
+        "hidden_mean_cosine": 0.9994058315323603
+      },
+      "soft_branch-42": {
+        "slots": 1374,
+        "rounds": 375,
+        "fixed_correct": 1081,
+        "fresh_correct": 1081,
+        "fresh_prefix_correct": 1060,
+        "fixed_served_agreement": 1353,
+        "fresh_served_agreement": 1352,
+        "fresh_covered": 1304,
+        "hidden_mean_cosine": 0.998992456402494
+      },
+      "soft_branch-43": {
+        "slots": 1374,
+        "rounds": 375,
+        "fixed_correct": 1079,
+        "fresh_correct": 1079,
+        "fresh_prefix_correct": 1060,
+        "fixed_served_agreement": 1352,
+        "fresh_served_agreement": 1351,
+        "fresh_covered": 1305,
+        "hidden_mean_cosine": 0.9992362096406834
+      }
+    }
+  }
+}

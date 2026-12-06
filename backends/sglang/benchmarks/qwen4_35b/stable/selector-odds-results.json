@@ -1,0 +1,412 @@
+{
+  "strongest": {
+    "bf16": {
+      "frozen": {
+        "slots": 1327,
+        "correct": 1059,
+        "prefix_correct": 1059,
+        "same_as_served": 1327,
+        "recovered": 0,
+        "lost": 0,
+        "mean_request_pair_kl": 0.33661918497333926
+      },
+      "train_frozen": {
+        "slots": 6936,
+        "correct": 5405,
+        "prefix_correct": 5405,
+        "same_as_served": 6929,
+        "recovered": 3,
+        "lost": 0,
+        "mean_request_pair_kl": 0.36230196264659753
+      },
+      "rivals": "strongest",
+      "seeds": {
+        "42": {
+          "slots": 1327,
+          "correct": 1058,
+          "prefix_correct": 1051,
+          "same_as_served": 1305,
+          "recovered": 9,
+          "lost": 10,
+          "mean_request_pair_kl": 0.3377164173871279,
+          "train": {
+            "slots": 6936,
+            "correct": 5431,
+            "prefix_correct": 5392,
+            "same_as_served": 6734,
+            "recovered": 73,
+            "lost": 44,
+            "mean_request_pair_kl": 0.3428233589074807
+          },
+          "weight_sha256": "38f4bbaf731656e272e9f64e9b6d77b96c2be6520e47fa3ed18057ef64a389b0"
+        },
+        "43": {
+          "slots": 1327,
+          "correct": 1055,
+          "prefix_correct": 1048,
+          "same_as_served": 1299,
+          "recovered": 9,
+          "lost": 13,
+          "mean_request_pair_kl": 0.3352580939730008,
+          "train": {
+            "slots": 6936,
+            "correct": 5436,
+            "prefix_correct": 5383,
+            "same_as_served": 6713,
+            "recovered": 83,
+            "lost": 49,
+            "mean_request_pair_kl": 0.33965442508633714
+          },
+          "weight_sha256": "d1be18291006a88d9f669e62ccee657d55ec0bcc6a2240a045d9cab7e7f3ac6c"
+        }
+      },
+      "target": "bf16",
+      "draft_sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "38cc6039e2b1a7c051778dc1e81b48d030561d36fdf81dce9408d5db538dd1fc"
+    },
+    "nvfp4": {
+      "frozen": {
+        "slots": 1374,
+        "correct": 1085,
+        "prefix_correct": 1081,
+        "same_as_served": 1368,
+        "recovered": 1,
+        "lost": 2,
+        "mean_request_pair_kl": 0.3816790323083599
+      },
+      "train_frozen": {
+        "slots": 7233,
+        "correct": 5628,
+        "prefix_correct": 5628,
+        "same_as_served": 7229,
+        "recovered": 1,
+        "lost": 0,
+        "mean_request_pair_kl": 0.35429053910047514
+      },
+      "rivals": "strongest",
+      "seeds": {
+        "42": {
+          "slots": 1374,
+          "correct": 1078,
+          "prefix_correct": 1060,
+          "same_as_served": 1338,
+          "recovered": 8,
+          "lost": 16,
+          "mean_request_pair_kl": 0.37842514102036756,
+          "train": {
+            "slots": 7233,
+            "correct": 5639,
+            "prefix_correct": 5578,
+            "same_as_served": 7038,
+            "recovered": 59,
+            "lost": 47,
+            "mean_request_pair_kl": 0.33577568011241965
+          },
+          "weight_sha256": "9d69bbfe3251a33dbbca7ea0461141aff435926a1bf9c6ca9e5eab540de47885"
+        },
+        "43": {
+          "slots": 1374,
+          "correct": 1084,
+          "prefix_correct": 1071,
+          "same_as_served": 1353,
+          "recovered": 6,
+          "lost": 8,
+          "mean_request_pair_kl": 0.3786750190580885,
+          "train": {
+            "slots": 7233,
+            "correct": 5648,
+            "prefix_correct": 5620,
+            "same_as_served": 7095,
+            "recovered": 46,
+            "lost": 25,
+            "mean_request_pair_kl": 0.3389750947462744
+          },
+          "weight_sha256": "5c01844fd7a7ca47d493a4cd993c3e58000eca85b3fbe53173e80be52b4e2070"
+        }
+      },
+      "target": "nvfp4_experts",
+      "draft_sha256": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "53ad2c6cc70166c0cffece7948072fcca859bae46760cd1b40e0e92969e447ac"
+    }
+  },
+  "all": {
+    "bf16": {
+      "frozen": {
+        "slots": 1327,
+        "correct": 1059,
+        "prefix_correct": 1059,
+        "same_as_served": 1327,
+        "recovered": 0,
+        "lost": 0,
+        "mean_request_pair_kl": 0.06270831997001854
+      },
+      "train_frozen": {
+        "slots": 6936,
+        "correct": 5405,
+        "prefix_correct": 5405,
+        "same_as_served": 6929,
+        "recovered": 3,
+        "lost": 0,
+        "mean_request_pair_kl": 0.06887872080505986
+      },
+      "rivals": "all",
+      "seeds": {
+        "42": {
+          "slots": 1327,
+          "correct": 1058,
+          "prefix_correct": 1053,
+          "same_as_served": 1320,
+          "recovered": 1,
+          "lost": 2,
+          "mean_request_pair_kl": 0.06266638095257804,
+          "train": {
+            "slots": 6936,
+            "correct": 5406,
+            "prefix_correct": 5404,
+            "same_as_served": 6893,
+            "recovered": 14,
+            "lost": 10,
+            "mean_request_pair_kl": 0.06705048333515151
+          },
+          "weight_sha256": "598a037f8460ca0d3e891db952bf711fd360b9fc01cab217ec6555519f061609"
+        },
+        "43": {
+          "slots": 1327,
+          "correct": 1057,
+          "prefix_correct": 1052,
+          "same_as_served": 1315,
+          "recovered": 3,
+          "lost": 5,
+          "mean_request_pair_kl": 0.06256424018647522,
+          "train": {
+            "slots": 6936,
+            "correct": 5412,
+            "prefix_correct": 5401,
+            "same_as_served": 6882,
+            "recovered": 21,
+            "lost": 11,
+            "mean_request_pair_kl": 0.06636322314443532
+          },
+          "weight_sha256": "d6e5ecc1bd4239d7cd73d2ee80bdf3b12ef93c0e6c86a5c9051dcf95a51dc271"
+        }
+      },
+      "target": "bf16",
+      "draft_sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "38cc6039e2b1a7c051778dc1e81b48d030561d36fdf81dce9408d5db538dd1fc"
+    },
+    "nvfp4": {
+      "frozen": {
+        "slots": 1374,
+        "correct": 1085,
+        "prefix_correct": 1081,
+        "same_as_served": 1368,
+        "recovered": 1,
+        "lost": 2,
+        "mean_request_pair_kl": 0.07252319562636937
+      },
+      "train_frozen": {
+        "slots": 7233,
+        "correct": 5628,
+        "prefix_correct": 5628,
+        "same_as_served": 7229,
+        "recovered": 1,
+        "lost": 0,
+        "mean_request_pair_kl": 0.06590167989043039
+      },
+      "rivals": "all",
+      "seeds": {
+        "42": {
+          "slots": 1374,
+          "correct": 1085,
+          "prefix_correct": 1080,
+          "same_as_served": 1358,
+          "recovered": 3,
+          "lost": 4,
+          "mean_request_pair_kl": 0.07248566827426355,
+          "train": {
+            "slots": 7233,
+            "correct": 5635,
+            "prefix_correct": 5609,
+            "same_as_served": 7155,
+            "recovered": 25,
+            "lost": 17,
+            "mean_request_pair_kl": 0.06355807661066137
+          },
+          "weight_sha256": "577b4dcafb09f7784184ff6fc1792a18085b2762b9e6a00a45b8660a424cd549"
+        },
+        "43": {
+          "slots": 1374,
+          "correct": 1084,
+          "prefix_correct": 1079,
+          "same_as_served": 1359,
+          "recovered": 2,
+          "lost": 4,
+          "mean_request_pair_kl": 0.07245115371188149,
+          "train": {
+            "slots": 7233,
+            "correct": 5629,
+            "prefix_correct": 5613,
+            "same_as_served": 7173,
+            "recovered": 16,
+            "lost": 14,
+            "mean_request_pair_kl": 0.06356457918764136
+          },
+          "weight_sha256": "c656fecc10a1adc5f242f004c2b9a064b859a9b21e18036d461a59644cd7c3a0"
+        }
+      },
+      "target": "nvfp4_experts",
+      "draft_sha256": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "53ad2c6cc70166c0cffece7948072fcca859bae46760cd1b40e0e92969e447ac"
+    }
+  },
+  "prefix": {
+    "bf16": {
+      "frozen": {
+        "slots": 1327,
+        "correct": 1059,
+        "prefix_correct": 1059,
+        "same_as_served": 1327,
+        "recovered": 0,
+        "lost": 0,
+        "mean_request_expected_prefix": 3.323529747625192,
+        "mean_request_pair_kl": 0.33661918497333926
+      },
+      "train_frozen": {
+        "slots": 6936,
+        "correct": 5405,
+        "prefix_correct": 5405,
+        "same_as_served": 6929,
+        "recovered": 3,
+        "lost": 0,
+        "mean_request_expected_prefix": 2.851019339635968,
+        "mean_request_pair_kl": 0.36230196264659753
+      },
+      "rivals": "strongest",
+      "objective": "prefix",
+      "seeds": {
+        "42": {
+          "slots": 1327,
+          "correct": 1048,
+          "prefix_correct": 1043,
+          "same_as_served": 1292,
+          "recovered": 4,
+          "lost": 15,
+          "mean_request_expected_prefix": 3.3265233586231866,
+          "mean_request_pair_kl": 0.35048413478458923,
+          "train": {
+            "slots": 6936,
+            "correct": 5396,
+            "prefix_correct": 5334,
+            "same_as_served": 6740,
+            "recovered": 57,
+            "lost": 63,
+            "mean_request_expected_prefix": 2.9019100945442915,
+            "mean_request_pair_kl": 0.3669753930080333
+          },
+          "weight_sha256": "cffd5cddc98d964e04b2e5b67452f4ed32e2fa11a38453e013bc0610dcef8558"
+        },
+        "43": {
+          "slots": 1327,
+          "correct": 1051,
+          "prefix_correct": 1050,
+          "same_as_served": 1300,
+          "recovered": 2,
+          "lost": 10,
+          "mean_request_expected_prefix": 3.3370377024014792,
+          "mean_request_pair_kl": 0.34510436343650025,
+          "train": {
+            "slots": 6936,
+            "correct": 5405,
+            "prefix_correct": 5361,
+            "same_as_served": 6776,
+            "recovered": 48,
+            "lost": 45,
+            "mean_request_expected_prefix": 2.8962578186765313,
+            "mean_request_pair_kl": 0.36567964481946547
+          },
+          "weight_sha256": "82b5b051f3e24932b06f168c20ad0dcdceec8187338ce833b525380be80a6172"
+        }
+      },
+      "target": "bf16",
+      "draft_sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "38cc6039e2b1a7c051778dc1e81b48d030561d36fdf81dce9408d5db538dd1fc"
+    },
+    "nvfp4": {
+      "frozen": {
+        "slots": 1374,
+        "correct": 1085,
+        "prefix_correct": 1081,
+        "same_as_served": 1368,
+        "recovered": 1,
+        "lost": 2,
+        "mean_request_expected_prefix": 3.1084055130680404,
+        "mean_request_pair_kl": 0.3816790323083599
+      },
+      "train_frozen": {
+        "slots": 7233,
+        "correct": 5628,
+        "prefix_correct": 5628,
+        "same_as_served": 7229,
+        "recovered": 1,
+        "lost": 0,
+        "mean_request_expected_prefix": 2.8145317030139267,
+        "mean_request_pair_kl": 0.35429053910047514
+      },
+      "rivals": "strongest",
+      "objective": "prefix",
+      "seeds": {
+        "42": {
+          "slots": 1374,
+          "correct": 1078,
+          "prefix_correct": 1055,
+          "same_as_served": 1339,
+          "recovered": 5,
+          "lost": 13,
+          "mean_request_expected_prefix": 3.1138174210985503,
+          "mean_request_pair_kl": 0.39020085893571377,
+          "train": {
+            "slots": 7233,
+            "correct": 5638,
+            "prefix_correct": 5609,
+            "same_as_served": 7096,
+            "recovered": 47,
+            "lost": 36,
+            "mean_request_expected_prefix": 2.854011029470712,
+            "mean_request_pair_kl": 0.3560397414767067
+          },
+          "weight_sha256": "850dc338ec2c51fe8d0ccbb443e96ce94370334c82b7c7b622e1147a8aefc889"
+        },
+        "43": {
+          "slots": 1374,
+          "correct": 1080,
+          "prefix_correct": 1057,
+          "same_as_served": 1341,
+          "recovered": 4,
+          "lost": 10,
+          "mean_request_expected_prefix": 3.1127434819936752,
+          "mean_request_pair_kl": 0.39018738145629567,
+          "train": {
+            "slots": 7233,
+            "correct": 5635,
+            "prefix_correct": 5604,
+            "same_as_served": 7077,
+            "recovered": 48,
+            "lost": 40,
+            "mean_request_expected_prefix": 2.854434182867408,
+            "mean_request_pair_kl": 0.356853177647281
+          },
+          "weight_sha256": "f1cdd18a958f8945486ab8aa004a2eb674b3548b661415a35d49662920d2198c"
+        }
+      },
+      "target": "nvfp4_experts",
+      "draft_sha256": "9fdd116be15fa7caf7e6d0aa813147a770ad3f437ff642e27b5de42a8fe5bd49",
+      "calibration_sha256": "fd796ffd89f2889b9d089ef722ade59a4134746e024f137c232182a829622044",
+      "capture_sha256": "53ad2c6cc70166c0cffece7948072fcca859bae46760cd1b40e0e92969e447ac"
+    }
+  }
+}

@@ -13,6 +13,35 @@ can_replay = all(
 
 @unittest.skipUnless(can_replay, "requires AX Quant and pinned SpecForge")
 class TestFusionReplay(unittest.TestCase):
+    def test_prefix_objective_censors_unobserved_slots_and_stops_at_missing_gold(self):
+        import torch
+        from stable.distill_selector import expected_prefix_length
+
+        reached = torch.tensor([[True, True, False], [True, True, True]])
+        pool = torch.tensor([[1, 2]] * 5)
+        row = {"pool": pool, "reached": reached, "gold": torch.tensor([1, 1, 1, 9, 1])}
+        logits = torch.zeros(5, 2, requires_grad=True)
+        value = expected_prefix_length(logits, row)
+        self.assertAlmostEqual(value.item(), (0.5 + 0.25 + 0.5) / 2)
+        value.backward()
+        self.assertEqual(logits.grad[-1].abs().sum().item(), 0.0)
+
+    def test_selector_teacher_odds_use_the_tail_and_rank_cutoff_for_missing_rivals(
+        self,
+    ):
+        import torch
+        from stable.distill_selector import rival_target
+
+        ids = torch.tensor([[1, 3]] * 3)
+        prob = torch.tensor([[0.55, 0.30, 0.15], [0.55, 0.30, 0.15], [0.55, 0.2, 0.25]])
+        targets, known = rival_target(prob.log(), ids, torch.tensor([[3], [4], [5]]))
+        self.assertEqual(known.flatten().tolist(), [True, False, False])
+        self.assertTrue(
+            torch.allclose(
+                targets.flatten(), torch.tensor([0.55 / 0.85, 0.55 / 0.70, 0.55 / 0.75])
+            )
+        )
+
     def test_proposal_support_counts_reached_positions_and_bounds_unknown_mass(self):
         import torch
         from stable.proposal_support import support_counts
@@ -33,6 +62,12 @@ class TestFusionReplay(unittest.TestCase):
         self.assertEqual(counts["in_neighbor_but_not_own"], 1)
         self.assertEqual(counts["rejected_pool_mass_lower_sum"], 0)
         self.assertAlmostEqual(counts["rejected_pool_mass_upper_sum"], 0.2)
+        self.assertEqual(
+            counts["first_rejections_with_target_at_least_twice_chosen"], 1
+        )
+        self.assertEqual(
+            counts["first_rejections_with_chosen_outside_teacher_top32"], 1
+        )
 
     def test_branch_sampling_matches_budget_and_excludes_unavailable_rows(self):
         import torch

@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import math
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -54,6 +55,7 @@ def analyze(directory, controls):
     reports = []
     first_pass = {}
     identical = 0
+    profiles = []
     for trace_id, baseline_id in ((0, 1), (1, 2)):
         run = load(directory, f"ranked-{trace_id}-w8")
         baseline = load(controls, f"ranked-{baseline_id}-w8")
@@ -76,6 +78,20 @@ def analyze(directory, controls):
             for event, ref in zip(events, other, strict=True):
                 if any(event[k] != ref[k] for k in ("accepted", "draft", "bonus")):
                     raise ValueError(f"{rid} changed draft or verifier decisions")
+                if "cuda_activity_us_by_name" in event:
+                    activity = event["cuda_activity_us_by_name"]
+                    if any(not math.isfinite(t) or t < 0 for t in activity.values()):
+                        raise ValueError("invalid CUDA activity duration")
+                    profiles.append(
+                        {
+                            "pass": trace_id,
+                            "rid": rid,
+                            "draft": event["draft"],
+                            "accepted": event["accepted"],
+                            "baseline_target_ms": ref["ms"][3],
+                            "cuda_activity_us_by_name": activity,
+                        }
+                    )
                 ids = np.frombuffer(
                     base64.b64decode(event["routed_experts_u8"], validate=True),
                     dtype=np.uint8,
@@ -104,6 +120,7 @@ def analyze(directory, controls):
         "passes": reports,
         "identical_expert_and_token_traces": identical,
         "requests": len(first_pass),
+        "profiled_rounds": profiles,
     }
 
 

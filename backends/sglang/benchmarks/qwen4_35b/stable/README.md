@@ -993,3 +993,56 @@ accepted prefix plus its anchor. A row can add computation while reusing
 weights already selected by another row. These counts describe the work
 submitted to the verifier. Measuring DRAM traffic or predicting the speed
 of a different verifier requires separate hardware measurements.
+The expert trace clears the capture buffer to a sentinel before each target
+forward. On the first measured round of each pass it also records CUDA
+activity durations by name with PyTorch's profiler. The corresponding
+uninstrumented target wall time comes from the control trace. CUDA activities
+can overlap; their sum cannot be interpreted as wall time or DRAM bytes.
+
+### Mixed-domain distributional training
+
+Both captures used 128 training and 24 held-out coding, math and chat requests.
+On the held-out BF16 prefixes, 195 of 268 first rejections had the correct
+token in the deployed shortlist. On NVFP4, 218 of 288 did. At least 173 of
+those 195 and 191 of those 218 had teacher odds of at least two to one over
+the selected proposal. Across all misses, including missing candidates,
+pooling candidates from other positions could supply at most another 13
+and 14 target tokens respectively. [Counts and teacher mass by domain](mixed-proposal-support.json)
+
+The RTX PRO 6000 completed twelve rank-eight fusion fits across the two packs.
+With the hard, soft and draft-branch objectives respectively, the two BF16
+seeds gave 1,060/1,057, 1,058/1,060 and 1,059/1,058 correct choices. The
+frozen full-head replay had 1,056 of 1,327. On NVFP4 the pairs were
+1,081/1,083, 1,084/1,085 and 1,081/1,079 against 1,085 of 1,374.
+These choices use fresh full-head nominees at the original reached
+positions. The live comparison uses the prespecified soft fit at seed 42.
+[All twelve replay summaries and checkpoint identifiers](mixed-teacher-fusion-results.json)
+
+The separate `distill_selector.py` screen keeps the captured 16 nominees at
+every reached position. For each covered target token it chooses the highest
+scoring frozen rival and fits a rank-eight update to the hidden projection
+from the teacher's odds for that pair. A rival outside the teacher top 32 has
+a bounded probability; training stops penalizing that pair once its lower
+odds bound is reached. Each seed folds into the original BF16 matrix.
+On the 24 held-out requests, the two fits reduced correct prefix counts from
+1,059 to 1,051/1,048 on BF16, and from 1,081 to 1,060/1,071 on NVFP4.
+Frozen replay reproduced 1,327/1,327 original BF16 choices and 1,368/1,374
+NVFP4 choices. The screen used CPU replay and does not qualify a serving
+checkpoint. [Paired results and folded matrix hashes](selector-odds-results.json)
+
+Repeating the fit with `--rivals all` compares the winner with every other
+nominee at the same positions, averaging the pairwise losses per request.
+Seed 42 reduced training loss from 0.0689 to 0.0671 on BF16 and from 0.0659
+to 0.0636 on NVFP4. Yet correct *training* prefix totals also fell, from
+5,405 to 5,404 and from 5,628 to 5,609. Validation prefixes fell on both
+seeds: 1,053/1,052 versus 1,059 on BF16, and 1,080/1,079 versus 1,081
+on NVFP4. This fit improved its probability objective without improving the
+consecutive token decisions needed by the verifier.
+
+A third objective (`--objective prefix`) maximizes the sum of products of
+the student's conditional probabilities along each known correct prefix.
+Missing nominees and unreached slots end the product. It uses the recorded
+predecessor at reached positions. The continuous score improved on held-out
+requests for both seeds: from 3.324 to 3.327/3.337 on BF16 and from 3.108 to
+3.114/3.113 on NVFP4. Greedy correct prefix counts fell to 1,043/1,050 and
+1,055/1,057 respectively. Retain the original selector for serving.
