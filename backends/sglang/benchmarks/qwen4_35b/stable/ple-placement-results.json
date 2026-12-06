@@ -1,0 +1,129 @@
+{
+  "routes": {
+    "direct": {
+      "gain_percent": -0.6362724298426992,
+      "prompt_bootstrap_95_percent": [
+        -1.069151937231827,
+        -0.3507557474758949
+      ],
+      "pinned": {
+        "tokens_per_second": 145.95458468846468,
+        "rounds": 0,
+        "load_weight_memory_gb_as_logged": [
+          23.4,
+          23.4
+        ],
+        "scheduler_token_capacity": [
+          2774144,
+          2774144
+        ],
+        "repeat_matches": 8
+      },
+      "device": {
+        "tokens_per_second": 145.0259159060006,
+        "rounds": 0,
+        "load_weight_memory_gb_as_logged": [
+          61.48,
+          61.48
+        ],
+        "scheduler_token_capacity": [
+          838144,
+          838144
+        ],
+        "repeat_matches": 8
+      },
+      "exact_between_placements_per_launch": [
+        8,
+        8
+      ]
+    },
+    "stock": {
+      "gain_percent": 0.43415431586810715,
+      "prompt_bootstrap_95_percent": [
+        0.30468046535581106,
+        0.5633756000996915
+      ],
+      "pinned": {
+        "tokens_per_second": 260.8435795168286,
+        "rounds": 334,
+        "load_weight_memory_gb_as_logged": [
+          23.4,
+          23.4
+        ],
+        "scheduler_token_capacity": [
+          2141120,
+          2141120
+        ],
+        "repeat_matches": 8
+      },
+      "device": {
+        "tokens_per_second": 261.97604317496575,
+        "rounds": 334,
+        "load_weight_memory_gb_as_logged": [
+          61.48,
+          61.48
+        ],
+        "scheduler_token_capacity": [
+          583296,
+          583296
+        ],
+        "repeat_matches": 8
+      },
+      "exact_between_placements_per_launch": [
+        8,
+        8
+      ]
+    },
+    "ranked": {
+      "gain_percent": 0.38262721588921966,
+      "prompt_bootstrap_95_percent": [
+        0.11815291040948583,
+        0.794811267705331
+      ],
+      "pinned": {
+        "tokens_per_second": 268.7895455362449,
+        "rounds": 336,
+        "load_weight_memory_gb_as_logged": [
+          23.4,
+          23.4
+        ],
+        "scheduler_token_capacity": [
+          2141120,
+          2141120
+        ],
+        "repeat_matches": 8
+      },
+      "device": {
+        "tokens_per_second": 269.8180074909315,
+        "rounds": 336,
+        "load_weight_memory_gb_as_logged": [
+          61.48,
+          61.48
+        ],
+        "scheduler_token_capacity": [
+          583296,
+          583296
+        ],
+        "repeat_matches": 8
+      },
+      "exact_between_placements_per_launch": [
+        8,
+        8
+      ]
+    }
+  },
+  "capture_sha256": {
+    "direct-00-device.json": "74d716bd4b977bc73faa8f84e52e90bdf0d7a80e3ed2d7cc62c5fecd9dcc79f1",
+    "stock-01-pinned.json": "d9ec29af91cbc962f5be3bb0e5e95362efe2fabce58030829491a392b856a5d4",
+    "ranked-02-device.json": "a11a97a2bc58bbbf3e71d2626d715c269dea5f5e8ee63557e8bf3719e2e25669",
+    "direct-03-pinned.json": "42ad209a54c89f81cf478681b004c0c115bda273371f1978e99f5e01df4cf8ad",
+    "stock-04-device.json": "53b69169f5dd8785a2b4d21e49ffda057db556ca4709f43ff243b73bb608ac40",
+    "ranked-05-pinned.json": "0e2a89e61c261ef4dc0b95054dac65935b2145b5bc30b62e1fa679af4f8f756a",
+    "ranked-06-pinned.json": "2159662356961a241542c9b8e34130ef0cd542b4bb5f6078bd8078de9cad4915",
+    "stock-07-device.json": "a930fe7b656e704167efa2cb257444d467e1fd93ffe94f928088ef4fc135d64c",
+    "direct-08-pinned.json": "e0af8373ab8ef18a5fdba8e9820dc5841a8c95d8e66ecae313565e07a034a8d4",
+    "ranked-09-device.json": "79b078de0cfb56a7349eb90f808d01ace0abfa053d6d56926b0cd2dd7fdc26bb",
+    "stock-10-pinned.json": "5fc72c5b4459022efa9f697e8f426d5a003c356e4645f44441f087b80cf2747a",
+    "direct-11-device.json": "a3320bcded7542000a698a2750e46a7f50e18f724da316c98fd37753d86cc8eb"
+  }
+}

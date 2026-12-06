@@ -347,6 +347,38 @@ choices or a cache of recently used PLE rows.
 The MLX table weights and scales occupy 19.67 GiB in the MXFP4 pack and
 20.82 GiB in the MXFP8 pack. Both counts exclude the other PLE tensors.
 
+### PLE table placement on the RTX PRO 6000
+
+On the same NVFP4-expert target, twelve fresh server launches compared
+pinned host and GPU placement for the identical BF16 table. The first two
+confirmation prompts in each of four domains ran twice per configuration,
+reversing launch and prompt order on the second pass. Rates include prefill and
+HTTP time, with one request at a time and a context limit of 1,024.
+
+| Route | Pinned host tokens/s | GPU tokens/s | Change (paired prompt-bootstrap 95% interval) |
+| --- | ---: | ---: | ---: |
+| Direct | 145.95 | 145.03 | −0.64% (−1.07%, −0.35%) |
+| Public DFlash2 | 260.84 | 261.98 | +0.43% (+0.30%, +0.56%) |
+| Tendem FP8 nomination | 268.79 | 269.82 | +0.38% (+0.12%, +0.79%) |
+
+Every route reproduced all eight token streams across placements in both
+passes. The public route used 334 verification rounds in each placement and
+Tendem used 336. Target weight memory reported by the runtime rose from
+23.40 to 61.48 GB. For both speculative routes the scheduler's token pool
+fell from 2,141,120 to 583,296. Pinned host storage leaves more memory for
+serving. These eight prompts on one GPU measure placement only. The predictive
+value of an explicit layer-two feature for the drafter remains open.
+[Per-route timing, memory and capture hashes](ple-placement-results.json)
+
+With the stable runtime patches above, set `PLAN` to the
+[confirmation panel](../../../../mlx/benchmarks/qwen4-35b/ranked-head-confirmation.json).
+
+```sh
+python "$BENCH/stable/ple_placement.py" --target "$TARGET" --parent "$DRAFT" \
+  --basis "$BASIS" --plan "$PLAN" --output ./ple-placement
+python "$BENCH/stable/analyze_ple.py" ./ple-placement
+```
+
 ### Training on reached verifier decisions
 
 On the deployed NVFP4-expert target, an untimed diagnostic saved the final

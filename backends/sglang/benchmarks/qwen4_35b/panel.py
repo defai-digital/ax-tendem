@@ -187,6 +187,13 @@ def run(
         "bf16",
         "--skip-tokenizer-init",
     ]
+    placement = getattr(args, "ple_placement", None)
+    if placement is not None:
+        flags = {
+            "pinned": "--ple-offload-embedding",
+            "device": "--no-ple-offload-embedding",
+        }
+        cmd.append(flags[placement])
     if lane == "mtp":
         steps = args.mtp_steps
         if steps not in (1, 2, 4):
@@ -314,6 +321,14 @@ def run(
                     generate(base, case)
                 results = [generate(base, case) for case in cases]
             text = path.read_text()
+            if placement is not None:
+                expected_offload = placement == "pinned"
+                if f"'ple_offload_embedding': {expected_offload}," not in text:
+                    raise RuntimeError(
+                        f"{label} did not apply {placement} PLE placement"
+                    )
+                if expected_offload and "'ple_offload_backend': 'pinned'" not in text:
+                    raise RuntimeError(f"{label} did not apply pinned PLE storage")
             if getattr(args, "bf16_target", False):
                 if EXPERT_SCHEME in text:
                     raise RuntimeError(
