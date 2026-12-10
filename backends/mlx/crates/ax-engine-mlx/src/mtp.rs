@@ -132,6 +132,14 @@ pub(crate) fn resolve_mtp_draft_min_confidence(
     .0
 }
 
+/// Gate from the process speculation profile when the caller did not pass one.
+fn profile_draft_min_confidence() -> f32 {
+    resolve_mtp_draft_min_confidence(
+        crate::speculation_profile::speculation_profile_from_env(),
+        None,
+    )
+}
+
 /// Default MTP draft confidence gate, tuned for **throughput** (not for the
 /// maximum accept rate).
 ///
@@ -190,6 +198,75 @@ fn apply_draft_confidence_gate(
         distributions.truncate(keep);
     }
     (tokens, log_probs, distributions, keep, accept3)
+}
+
+/// Gate a draft and drop the MTP cache rows the gate discarded.
+///
+/// `result.3` is the number of KV entries the draft path already appended.
+/// Read it before [`apply_draft_confidence_gate`], which replaces that count
+/// with the kept length. Those tail forwards already wrote their rows, so
+/// leaving them inflates `cache.seq_len()` above the returned `added` and the
+/// next step attends at the wrong offset. Output stays correct either way
+/// (every draft is verified). A refused trim warns and does not fail.
+fn gate_and_trim_draft(
+    cache: &mut MlxKVCache,
+    result: (Vec<u32>, Vec<f32>, Vec<TokenDistribution>, usize, [f32; 3]),
+    min_confidence: f32,
+) -> (Vec<u32>, Vec<f32>, Vec<TokenDistribution>, usize, [f32; 3]) {
+    let appended = result.3;
+    let gated = apply_draft_confidence_gate(result, min_confidence);
+    let dropped = appended.saturating_sub(gated.3);
+    if dropped > 0 {
+        let target = cache.seq_len().saturating_sub(dropped);
+        if !cache.trim_to(target) {
+            tracing::warn!(target, "MTP confidence-gate trim refused");
+        }
+    }
+    gated
+}
+
+type DraftOutput = (Vec<u32>, Vec<f32>, Vec<TokenDistribution>, usize, [f32; 3]);
+
+/// Evaluate `values` together with the cache rows they depend on.
+///
+/// The values come first, then the K/V refs, matching the existing draft and
+/// verify call sites. Dropping the cache refs leaves `slice_update` chains
+/// lazy and the next append reads a stale offset.
+fn eval_with_cache(cache: &MlxKVCache, values: &[&MlxArray]) {
+    let kv_refs = cache.collect_eval_refs();
+    let mut targets = Vec::with_capacity(values.len() + kv_refs.len());
+    targets.extend_from_slice(values);
+    targets.extend(kv_refs);
+    eval(&targets);
+}
+
+/// Token that the tail draft conditions on. An empty prefix keeps `first_token`.
+fn last_forced_token(forced_prefix: &[u32], first_token: u32) -> u32 {
+    forced_prefix.last().copied().unwrap_or(first_token)
+}
+
+/// Zero-length tail: materialise the prefix forwards and report their count.
+///
+/// `added` stays `forced_len` so a later reject can trim those cache rows.
+fn empty_forced_prefix_draft(
+    cache: &MlxKVCache,
+    prev_hidden: &MlxArray,
+    forced_len: usize,
+) -> DraftOutput {
+    eval_with_cache(cache, &[prev_hidden]);
+    (Vec::new(), Vec::new(), Vec::new(), forced_len, [0.0; 3])
+}
+
+/// Count forced-prefix forwards and the tail draft as one `added` total.
+fn finish_forced_prefix_draft(forced_len: usize, tail: DraftOutput) -> DraftOutput {
+    let (draft, log_probs, distributions, tail_added, margins) = tail;
+    (
+        draft,
+        log_probs,
+        distributions,
+        forced_len.saturating_add(tail_added),
+        margins,
+    )
 }
 
 /// Lazy argmax over a `[vocab_size]` f32 logit array.
@@ -282,6 +359,29 @@ fn lazy_random_sample(logits: &MlxArray, temperature: f32, vocab: i32) -> MlxArr
     let inv_temp = MlxArray::from_f32(1.0 / temperature);
     let scaled = multiply(&logits_2d, &inv_temp, None);
     random_categorical(&scaled, None)
+}
+
+/// Temperature used for `q(token)` after a stochastic draw.
+///
+/// A positive temperature is the sampling temperature. Zero or negative falls
+/// back to argmax, whose log-prob is scored at 1.0. Rejection sampling must
+/// use this same value. An earlier `max(T, 1.0)` scored a sharper `q(token)`
+/// than the proposal.
+fn sample_log_prob_temperature(temperature: f32) -> f32 {
+    if temperature > 0.0 { temperature } else { 1.0 }
+}
+
+/// Draw one lazy draft token and the temperature its log-prob must use.
+///
+/// `temperature > 0` samples `random_categorical(logits / T)`. Otherwise the
+/// token is argmax. The returned temperature is [`sample_log_prob_temperature`].
+fn stochastic_draft_draw(logits: &MlxArray, temperature: f32, vocab: i32) -> (MlxArray, f32) {
+    let token = if temperature > 0.0 {
+        lazy_random_sample(logits, temperature, vocab)
+    } else {
+        lazy_argmax_logits(logits)
+    };
+    (token, sample_log_prob_temperature(temperature))
 }
 
 /// Run one recurrent MTP head forward pass for a single decode step.
@@ -1084,6 +1184,46 @@ pub(crate) fn mtp_post_norm_to_logits(
     mlx_reshape(&logits_f32, &[cfg.vocab_size as i32], None)
 }
 
+/// One token id as a length-1 uint32 array.
+///
+/// `from_raw_data` copies into MLX-owned storage before it returns, so the
+/// stack buffer does not have to outlive this call.
+pub(crate) fn scalar_u32_token(token: u32) -> MlxArray {
+    let data = [token];
+    MlxArray::from_raw_data(
+        data.as_ptr() as *const u8,
+        std::mem::size_of::<u32>(),
+        &[1_i32],
+        MlxDtype::Uint32,
+    )
+}
+
+/// Evaluate lazy draft tokens, then lazy log-probs, and read the scalars.
+///
+/// Token arrays are queued before log-prob arrays, matching the historical
+/// inline loops. A draft step may record fewer log-probs than tokens (greedy
+/// with log-probs skipped). The compiled head path stays inline: it also
+/// evaluates the final K and V tensors.
+fn materialise_lazy_draft(
+    lazy_tokens: &[MlxArray],
+    lazy_log_probs: &[MlxArray],
+) -> (Vec<u32>, Vec<f32>, Vec<TokenDistribution>, usize, [f32; 3]) {
+    let mut all_refs: Vec<&MlxArray> = Vec::with_capacity(lazy_tokens.len() + lazy_log_probs.len());
+    all_refs.extend(lazy_tokens);
+    all_refs.extend(lazy_log_probs);
+    eval(&all_refs);
+    let draft_tokens: Vec<u32> = lazy_tokens
+        .iter()
+        .map(|array| array.data_u32()[0])
+        .collect();
+    let draft_log_probs: Vec<f32> = lazy_log_probs
+        .iter()
+        .map(|array| array.data_f32()[0])
+        .collect();
+    let added = draft_tokens.len();
+    (draft_tokens, draft_log_probs, vec![], added, [0.0f32; 3])
+}
+
 /// Prototype primitive: run one MTP head step and return both the post-norm
 /// hidden (to chain into the next depth) and the full draft logits `[vocab]`.
 ///
@@ -1104,9 +1244,7 @@ pub fn mtp_head_step(
     cache: &mut MlxKVCache,
 ) -> Option<(MlxArray, MlxArray)> {
     let head = weights.mtp.as_ref()?;
-    let tok = [prev_token];
-    let prev_token_arr =
-        MlxArray::from_raw_data(tok.as_ptr() as *const u8, 4, &[1_i32], MlxDtype::Uint32);
+    let prev_token_arr = scalar_u32_token(prev_token);
     let new_hidden = mtp_head_forward(
         head,
         main_hidden,
@@ -1256,14 +1394,7 @@ fn build_compiled_mtp_draft(
             let post_norm = mtp_hidden_post_norm(&new_hidden, head_ref, cfg_ref);
             let logits = mtp_post_norm_to_logits(&post_norm, head_ref, weights_ref, cfg_ref);
 
-            let tok = if temperature > 0.0 {
-                let logits_2d = reshape(&logits, &[1_i32, vocab], None);
-                let inv_temp = MlxArray::from_f32(1.0 / temperature);
-                let scaled = multiply(&logits_2d, &inv_temp, None);
-                random_categorical(&scaled, None)
-            } else {
-                lazy_argmax_logits(&logits)
-            };
+            let (tok, _) = stochastic_draft_draw(&logits, temperature, vocab);
 
             outputs.push(post_norm.clone());
             outputs.push(logits);
@@ -1343,13 +1474,7 @@ fn run_compiled_mtp_draft(
         cache.logical_layer_kv(0)?
     };
 
-    let first_token_data = [first_token];
-    let first_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let first_token_arr = scalar_u32_token(first_token);
     // RoPE base offset as an array scalar so the compiled closure is reusable
     // across decode steps without recompilation.
     let offset_val = base_offset as i32;
@@ -1488,10 +1613,7 @@ pub fn mtp_draft_tokens(
         cache,
         max_depth_cap,
         rng,
-        resolve_mtp_draft_min_confidence(
-            crate::speculation_profile::speculation_profile_from_env(),
-            None,
-        ),
+        profile_draft_min_confidence(),
     )
 }
 
@@ -1717,33 +1839,7 @@ pub fn mtp_draft_tokens_gated(
         }
     };
 
-    // `result.3` is the number of MTP KV entries the draft path physically
-    // appended to `cache` (one per head forward). The confidence gate can drop
-    // the low-confidence tail of the draft; those tail forwards already wrote
-    // their entries, so dropping them without trimming leaves stale rows that
-    // inflate `cache.seq_len()` above the returned `added`. That breaks the
-    // invariant the decode loop relies on (MTP `cache.seq_len()` == the running
-    // `mtp_decode_count`): a fully-accepted gated draft (post-verify
-    // `rejected_count == 0`, so the rollback trims nothing) would leave those
-    // rows for the next step's MTP head to attend over at an inflated RoPE
-    // offset, silently degrading draft acceptance. Trim the gated-out tail so
-    // the cache always matches `added`. Output is unaffected either way (every
-    // draft is verified against the target model); this preserves the
-    // speculative acceptance rate.
-    let appended = result.3;
-    let gated = apply_draft_confidence_gate(result, min_confidence);
-    let dropped = appended.saturating_sub(gated.3);
-    if dropped > 0 {
-        let target = cache.seq_len().saturating_sub(dropped);
-        if !cache.trim_to(target) {
-            // The `cache.seq_len() == added` invariant breaks if the trim is
-            // refused; the next step's draft head then attends over gated-out
-            // rows at inflated offsets. Output stays correct (every draft is
-            // verified), so warn rather than fail.
-            tracing::warn!(target, "MTP confidence-gate trim refused");
-        }
-    }
-    gated
+    gate_and_trim_draft(cache, result, min_confidence)
 }
 
 /// Advance the MTP recurrent state through caller-supplied prefix tokens, then
@@ -1770,12 +1866,7 @@ pub(crate) fn mtp_draft_tokens_after_forced_prefix(
     let Some(head) = weights.mtp.as_ref() else {
         return (vec![], vec![], vec![], 0, [0.0; 3]);
     };
-    let min_confidence = min_confidence.unwrap_or_else(|| {
-        resolve_mtp_draft_min_confidence(
-            crate::speculation_profile::speculation_profile_from_env(),
-            None,
-        )
-    });
+    let min_confidence = min_confidence.unwrap_or_else(profile_draft_min_confidence);
     if forced_prefix.is_empty() {
         return mtp_draft_tokens_gated(
             weights,
@@ -1790,13 +1881,7 @@ pub(crate) fn mtp_draft_tokens_after_forced_prefix(
     }
 
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     for &forced_token in forced_prefix {
         let new_hidden = mtp_head_forward(
@@ -1809,42 +1894,26 @@ pub(crate) fn mtp_draft_tokens_after_forced_prefix(
             None,
         );
         prev_hidden = mtp_hidden_post_norm(&new_hidden, head, cfg);
-        let tok_data = [forced_token];
-        prev_token_arr = MlxArray::from_raw_data(
-            tok_data.as_ptr() as *const u8,
-            4,
-            &[1_i32],
-            MlxDtype::Uint32,
-        );
+        prev_token_arr = scalar_u32_token(forced_token);
     }
 
     if max_tail_depth == 0 {
-        let kv_refs = cache.collect_eval_refs();
-        let mut targets: Vec<&MlxArray> = Vec::with_capacity(1 + kv_refs.len());
-        targets.push(&prev_hidden);
-        targets.extend(kv_refs);
-        eval(&targets);
-        return (vec![], vec![], vec![], forced_prefix.len(), [0.0f32; 3]);
+        return empty_forced_prefix_draft(cache, &prev_hidden, forced_prefix.len());
     }
 
-    let last_forced = forced_prefix.last().copied().unwrap_or(first_token);
-    let (draft, log_probs, distributions, tail_added, top2_margins) = mtp_draft_tokens_gated(
-        weights,
-        cfg,
-        &prev_hidden,
-        last_forced,
-        cache,
-        Some(max_tail_depth),
-        rng,
-        min_confidence,
-    );
-
-    (
-        draft,
-        log_probs,
-        distributions,
-        forced_prefix.len().saturating_add(tail_added),
-        top2_margins,
+    let last_forced = last_forced_token(forced_prefix, first_token);
+    finish_forced_prefix_draft(
+        forced_prefix.len(),
+        mtp_draft_tokens_gated(
+            weights,
+            cfg,
+            &prev_hidden,
+            last_forced,
+            cache,
+            Some(max_tail_depth),
+            rng,
+            min_confidence,
+        ),
     )
 }
 
@@ -1888,13 +1957,7 @@ pub(crate) fn mtp_draft_tokens_greedy_async(
     }
     let mut lazy_tokens: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
     for _ in 0..max_depth {
         let new_hidden = mtp_head_forward(
             head,
@@ -1960,13 +2023,7 @@ fn mtp_draft_tokens_greedy(
     let mut lazy_tokens: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut lazy_log_probs: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     // Build the full multi-depth lazy graph: no GPU syncs.
     for _ in 0..max_depth {
@@ -1994,27 +2051,7 @@ fn mtp_draft_tokens_greedy(
         prev_token_arr = lazy_tok;
     }
 
-    // Single batch eval for all depth levels at once — tokens and log-probs together.
-    let mut all_refs: Vec<&MlxArray> = Vec::with_capacity(max_depth * 2);
-    for t in &lazy_tokens {
-        all_refs.push(t);
-    }
-    for lp in &lazy_log_probs {
-        all_refs.push(lp);
-    }
-    eval(&all_refs);
-
-    let draft_tokens: Vec<u32> = lazy_tokens.iter().map(|a| a.data_u32()[0]).collect();
-    let draft_log_probs: Vec<f32> = lazy_log_probs.iter().map(|a| a.data_f32()[0]).collect();
-
-    let added = draft_tokens.len();
-    (
-        draft_tokens,
-        draft_log_probs,
-        vec![], // no distributions for greedy
-        added,
-        [0.0f32; 3],
-    )
+    materialise_lazy_draft(&lazy_tokens, &lazy_log_probs)
 }
 
 /// Fused lazy draft path: argmax selection + GPU log-probs in a single eval.
@@ -2067,13 +2104,7 @@ fn mtp_draft_tokens_sampled(
     let mut lazy_log_probs: Vec<MlxArray> = Vec::with_capacity(max_depth);
 
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     for _ in 0..max_depth {
         let new_hidden = mtp_head_forward(
@@ -2098,20 +2129,7 @@ fn mtp_draft_tokens_sampled(
         prev_token_arr = lazy_tok;
     }
 
-    let mut all_refs: Vec<&MlxArray> = Vec::with_capacity(max_depth * 2);
-    for t in &lazy_tokens {
-        all_refs.push(t);
-    }
-    for lp in &lazy_log_probs {
-        all_refs.push(lp);
-    }
-    eval(&all_refs);
-
-    let draft_tokens: Vec<u32> = lazy_tokens.iter().map(|a| a.data_u32()[0]).collect();
-    let draft_log_probs: Vec<f32> = lazy_log_probs.iter().map(|a| a.data_f32()[0]).collect();
-
-    let added = draft_tokens.len();
-    (draft_tokens, draft_log_probs, vec![], added, [0.0f32; 3])
+    materialise_lazy_draft(&lazy_tokens, &lazy_log_probs)
 }
 
 /// Stochastic MTP draft path: GPU-side `random_categorical` sampling in a fused
@@ -2158,7 +2176,7 @@ fn mtp_draft_tokens_stochastic(
         vocab,
         temperature,
         // Log-prob T must match sample T so rejection sampling sees true q(token).
-        if temperature > 0.0 { temperature } else { 1.0 },
+        sample_log_prob_temperature(temperature),
         true,
     ) {
         return result;
@@ -2169,13 +2187,7 @@ fn mtp_draft_tokens_stochastic(
     let mut lazy_log_probs: Vec<MlxArray> = Vec::with_capacity(max_depth);
 
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     for _ in 0..max_depth {
         let new_hidden = mtp_head_forward(
@@ -2191,14 +2203,8 @@ fn mtp_draft_tokens_stochastic(
         let logits = mtp_post_norm_to_logits(&post_norm_hidden, head, weights, cfg);
 
         // GPU-side stochastic sampling (lazy — no CPU sync).
-        let lazy_tok = if temperature > 0.0 {
-            lazy_random_sample(&logits, temperature, vocab)
-        } else {
-            lazy_argmax_logits(&logits)
-        };
+        let (lazy_tok, log_prob_t) = stochastic_draft_draw(&logits, temperature, vocab);
         lazy_tokens.push(lazy_tok.clone());
-
-        let log_prob_t = if temperature > 0.0 { temperature } else { 1.0 };
         let lazy_lp = gpu_draft_log_prob_lazy(&logits, &lazy_tok, log_prob_t, vocab);
         lazy_log_probs.push(lazy_lp);
 
@@ -2206,21 +2212,7 @@ fn mtp_draft_tokens_stochastic(
         prev_token_arr = lazy_tok;
     }
 
-    // Single batch eval for all depth levels — tokens and log-probs together.
-    let mut all_refs: Vec<&MlxArray> = Vec::with_capacity(max_depth * 2);
-    for t in &lazy_tokens {
-        all_refs.push(t);
-    }
-    for lp in &lazy_log_probs {
-        all_refs.push(lp);
-    }
-    eval(&all_refs);
-
-    let draft_tokens: Vec<u32> = lazy_tokens.iter().map(|a| a.data_u32()[0]).collect();
-    let draft_log_probs: Vec<f32> = lazy_log_probs.iter().map(|a| a.data_f32()[0]).collect();
-
-    let added = draft_tokens.len();
-    (draft_tokens, draft_log_probs, vec![], added, [0.0f32; 3])
+    materialise_lazy_draft(&lazy_tokens, &lazy_log_probs)
 }
 
 // -------------------------------------------------------------------------
@@ -2340,12 +2332,7 @@ pub(crate) fn glm_mtp_draft_tokens_after_forced_prefix(
     let Some(head) = weights.glm_mtp.as_ref() else {
         return (vec![], vec![], vec![], 0, [0.0; 3]);
     };
-    let min_confidence = min_confidence.unwrap_or_else(|| {
-        resolve_mtp_draft_min_confidence(
-            crate::speculation_profile::speculation_profile_from_env(),
-            None,
-        )
-    });
+    let min_confidence = min_confidence.unwrap_or_else(profile_draft_min_confidence);
     if forced_prefix.is_empty() {
         return glm_mtp_draft_tokens_gated(
             weights,
@@ -2360,13 +2347,7 @@ pub(crate) fn glm_mtp_draft_tokens_after_forced_prefix(
     }
 
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     for &forced_token in forced_prefix {
         prev_hidden = glm_mtp_head_forward(
@@ -2378,42 +2359,26 @@ pub(crate) fn glm_mtp_draft_tokens_after_forced_prefix(
             cfg,
             None,
         );
-        let tok_data = [forced_token];
-        prev_token_arr = MlxArray::from_raw_data(
-            tok_data.as_ptr() as *const u8,
-            4,
-            &[1_i32],
-            MlxDtype::Uint32,
-        );
+        prev_token_arr = scalar_u32_token(forced_token);
     }
 
     if max_tail_depth == 0 {
-        let kv_refs = cache.collect_eval_refs();
-        let mut targets: Vec<&MlxArray> = Vec::with_capacity(1 + kv_refs.len());
-        targets.push(&prev_hidden);
-        targets.extend(kv_refs);
-        eval(&targets);
-        return (vec![], vec![], vec![], forced_prefix.len(), [0.0f32; 3]);
+        return empty_forced_prefix_draft(cache, &prev_hidden, forced_prefix.len());
     }
 
-    let last_forced = forced_prefix.last().copied().unwrap_or(first_token);
-    let (draft, log_probs, distributions, tail_added, top2_margins) = glm_mtp_draft_tokens_gated(
-        weights,
-        cfg,
-        &prev_hidden,
-        last_forced,
-        cache,
-        Some(max_tail_depth),
-        rng,
-        min_confidence,
-    );
-
-    (
-        draft,
-        log_probs,
-        distributions,
-        forced_prefix.len().saturating_add(tail_added),
-        top2_margins,
+    let last_forced = last_forced_token(forced_prefix, first_token);
+    finish_forced_prefix_draft(
+        forced_prefix.len(),
+        glm_mtp_draft_tokens_gated(
+            weights,
+            cfg,
+            &prev_hidden,
+            last_forced,
+            cache,
+            Some(max_tail_depth),
+            rng,
+            min_confidence,
+        ),
     )
 }
 
@@ -2483,20 +2448,7 @@ pub(crate) fn glm_mtp_draft_tokens_gated(
         )
     };
 
-    let appended = result.3;
-    let gated = apply_draft_confidence_gate(result, min_confidence);
-    let dropped = appended.saturating_sub(gated.3);
-    if dropped > 0 {
-        let target = cache.seq_len().saturating_sub(dropped);
-        if !cache.trim_to(target) {
-            // The `cache.seq_len() == added` invariant breaks if the trim is
-            // refused; the next step's draft head then attends over gated-out
-            // rows at inflated offsets. Output stays correct (every draft is
-            // verified), so warn rather than fail.
-            tracing::warn!(target, "MTP confidence-gate trim refused");
-        }
-    }
-    gated
+    gate_and_trim_draft(cache, result, min_confidence)
 }
 
 /// Greedy GLM MTP draft: lazy argmax across all depths, single batch eval.
@@ -2521,13 +2473,7 @@ fn glm_mtp_draft_tokens_greedy(
     let mut lazy_tokens: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut lazy_log_probs: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     for _ in 0..max_depth {
         let new_hidden = glm_mtp_head_forward(
@@ -2548,19 +2494,7 @@ fn glm_mtp_draft_tokens_greedy(
         prev_token_arr = lazy_tok;
     }
 
-    let mut all_refs: Vec<&MlxArray> = Vec::with_capacity(max_depth * 2);
-    for t in &lazy_tokens {
-        all_refs.push(t);
-    }
-    for lp in &lazy_log_probs {
-        all_refs.push(lp);
-    }
-    eval(&all_refs);
-
-    let draft_tokens: Vec<u32> = lazy_tokens.iter().map(|a| a.data_u32()[0]).collect();
-    let draft_log_probs: Vec<f32> = lazy_log_probs.iter().map(|a| a.data_f32()[0]).collect();
-    let added = draft_tokens.len();
-    (draft_tokens, draft_log_probs, vec![], added, [0.0f32; 3])
+    materialise_lazy_draft(&lazy_tokens, &lazy_log_probs)
 }
 
 /// Stochastic GLM MTP draft: GPU-side `random_categorical` sampling.
@@ -2586,13 +2520,7 @@ fn glm_mtp_draft_tokens_stochastic(
     let mut lazy_tokens: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut lazy_log_probs: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     for _ in 0..max_depth {
         let new_hidden = glm_mtp_head_forward(
@@ -2605,33 +2533,15 @@ fn glm_mtp_draft_tokens_stochastic(
             None,
         );
         let logits = glm_mtp_hidden_to_logits(&new_hidden, head, cfg);
-        let lazy_tok = if temperature > 0.0 {
-            lazy_random_sample(&logits, temperature, vocab)
-        } else {
-            lazy_argmax_logits(&logits)
-        };
+        let (lazy_tok, log_prob_t) = stochastic_draft_draw(&logits, temperature, vocab);
         lazy_tokens.push(lazy_tok.clone());
-        // Match sample temperature (not max(T,1.0)) so q(token) is exact.
-        let log_prob_t = if temperature > 0.0 { temperature } else { 1.0 };
         let lazy_lp = gpu_draft_log_prob_lazy(&logits, &lazy_tok, log_prob_t, vocab);
         lazy_log_probs.push(lazy_lp);
         prev_hidden = new_hidden;
         prev_token_arr = lazy_tok;
     }
 
-    let mut all_refs: Vec<&MlxArray> = Vec::with_capacity(max_depth * 2);
-    for t in &lazy_tokens {
-        all_refs.push(t);
-    }
-    for lp in &lazy_log_probs {
-        all_refs.push(lp);
-    }
-    eval(&all_refs);
-
-    let draft_tokens: Vec<u32> = lazy_tokens.iter().map(|a| a.data_u32()[0]).collect();
-    let draft_log_probs: Vec<f32> = lazy_log_probs.iter().map(|a| a.data_f32()[0]).collect();
-    let added = draft_tokens.len();
-    (draft_tokens, draft_log_probs, vec![], added, [0.0f32; 3])
+    materialise_lazy_draft(&lazy_tokens, &lazy_log_probs)
 }
 
 // -------------------------------------------------------------------------
@@ -2904,10 +2814,7 @@ pub(crate) fn deepseek_v4_mtp_draft_tokens(
         cache,
         max_depth_cap,
         rng,
-        resolve_mtp_draft_min_confidence(
-            crate::speculation_profile::speculation_profile_from_env(),
-            None,
-        ),
+        profile_draft_min_confidence(),
         draft_temperature,
     )
 }
@@ -2937,12 +2844,7 @@ pub(crate) fn deepseek_v4_mtp_draft_tokens_after_forced_prefix(
     let Some(nextn) = weights.deepseek_v4_nextn.as_ref() else {
         return (vec![], vec![], vec![], 0, [0.0; 3]);
     };
-    let min_confidence = min_confidence.unwrap_or_else(|| {
-        resolve_mtp_draft_min_confidence(
-            crate::speculation_profile::speculation_profile_from_env(),
-            None,
-        )
-    });
+    let min_confidence = min_confidence.unwrap_or_else(profile_draft_min_confidence);
     if forced_prefix.is_empty() {
         return deepseek_v4_mtp_draft_tokens_gated(
             weights,
@@ -2958,13 +2860,7 @@ pub(crate) fn deepseek_v4_mtp_draft_tokens_after_forced_prefix(
     }
 
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     for &forced_token in forced_prefix {
         prev_hidden = deepseek_v4_mtp_head_forward(
@@ -2976,26 +2872,16 @@ pub(crate) fn deepseek_v4_mtp_draft_tokens_after_forced_prefix(
             cfg,
             None,
         );
-        let tok_data = [forced_token];
-        prev_token_arr = MlxArray::from_raw_data(
-            tok_data.as_ptr() as *const u8,
-            4,
-            &[1_i32],
-            MlxDtype::Uint32,
-        );
+        prev_token_arr = scalar_u32_token(forced_token);
     }
 
     if max_tail_depth == 0 {
-        let kv_refs = cache.collect_eval_refs();
-        let mut targets: Vec<&MlxArray> = Vec::with_capacity(1 + kv_refs.len());
-        targets.push(&prev_hidden);
-        targets.extend(kv_refs);
-        eval(&targets);
-        return (vec![], vec![], vec![], forced_prefix.len(), [0.0f32; 3]);
+        return empty_forced_prefix_draft(cache, &prev_hidden, forced_prefix.len());
     }
 
-    let last_forced = forced_prefix.last().copied().unwrap_or(first_token);
-    let (draft, log_probs, distributions, tail_added, top2_margins) =
+    let last_forced = last_forced_token(forced_prefix, first_token);
+    finish_forced_prefix_draft(
+        forced_prefix.len(),
         deepseek_v4_mtp_draft_tokens_gated(
             weights,
             cfg,
@@ -3006,14 +2892,7 @@ pub(crate) fn deepseek_v4_mtp_draft_tokens_after_forced_prefix(
             rng,
             min_confidence,
             draft_temperature,
-        );
-
-    (
-        draft,
-        log_probs,
-        distributions,
-        forced_prefix.len().saturating_add(tail_added),
-        top2_margins,
+        ),
     )
 }
 
@@ -3073,18 +2952,7 @@ pub(crate) fn deepseek_v4_mtp_draft_tokens_gated(
         )
     };
 
-    let appended = result.3;
-    let gated = apply_draft_confidence_gate(result, min_confidence);
-    let dropped = appended.saturating_sub(gated.3);
-    if dropped > 0 {
-        let target = cache.seq_len().saturating_sub(dropped);
-        if !cache.trim_to(target) {
-            // Same contract as the GLM path: output stays correct (every
-            // draft is verified), so warn rather than fail.
-            tracing::warn!(target, "MTP confidence-gate trim refused");
-        }
-    }
-    gated
+    gate_and_trim_draft(cache, result, min_confidence)
 }
 
 /// Greedy V4 nextn draft: lazy argmax across all depths, single batch eval.
@@ -3105,13 +2973,7 @@ fn deepseek_v4_mtp_draft_tokens_greedy(
     let mut lazy_tokens: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut lazy_log_probs: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     for _ in 0..max_depth {
         let new_hidden = deepseek_v4_mtp_head_forward(
@@ -3132,19 +2994,65 @@ fn deepseek_v4_mtp_draft_tokens_greedy(
         prev_token_arr = lazy_tok;
     }
 
-    let mut all_refs: Vec<&MlxArray> = Vec::with_capacity(max_depth * 2);
-    for t in &lazy_tokens {
-        all_refs.push(t);
-    }
-    for lp in &lazy_log_probs {
-        all_refs.push(lp);
-    }
-    eval(&all_refs);
+    materialise_lazy_draft(&lazy_tokens, &lazy_log_probs)
+}
 
-    let draft_tokens: Vec<u32> = lazy_tokens.iter().map(|a| a.data_u32()[0]).collect();
-    let draft_log_probs: Vec<f32> = lazy_log_probs.iter().map(|a| a.data_f32()[0]).collect();
-    let added = draft_tokens.len();
-    (draft_tokens, draft_log_probs, vec![], added, [0.0f32; 3])
+#[cfg(test)]
+mod lazy_draft_materialise_tests {
+    use super::{materialise_lazy_draft, scalar_u32_token};
+    use mlx_sys::{MlxArray, MlxDtype};
+
+    fn scalar_f32(value: f32) -> MlxArray {
+        let data = [value];
+        MlxArray::from_raw_data(
+            data.as_ptr() as *const u8,
+            std::mem::size_of::<f32>(),
+            &[1_i32],
+            MlxDtype::Float32,
+        )
+    }
+
+    #[test]
+    fn scalar_u32_token_roundtrips() {
+        let array = scalar_u32_token(17);
+        mlx_sys::eval(&[&array]);
+        assert_eq!(array.data_u32(), &[17]);
+    }
+
+    #[test]
+    fn scalar_u32_tokens_keep_independent_copies() {
+        let first = scalar_u32_token(1);
+        let second = scalar_u32_token(2);
+        let third = scalar_u32_token(3);
+        mlx_sys::eval(&[&first, &second, &third]);
+        assert_eq!(first.data_u32(), &[1]);
+        assert_eq!(second.data_u32(), &[2]);
+        assert_eq!(third.data_u32(), &[3]);
+    }
+
+    #[test]
+    fn materialise_keeps_a_shorter_log_prob_list() {
+        let tokens = [scalar_u32_token(3), scalar_u32_token(9)];
+        let log_probs = [scalar_f32(0.25)];
+        let (draft_tokens, draft_log_probs, distributions, added, margins) =
+            materialise_lazy_draft(&tokens, &log_probs);
+        assert_eq!(draft_tokens, vec![3, 9]);
+        assert_eq!(draft_log_probs, vec![0.25]);
+        assert!(distributions.is_empty());
+        assert_eq!(added, 2);
+        assert_eq!(margins, [0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn materialise_allows_tokens_without_log_probs() {
+        let tokens = [scalar_u32_token(4)];
+        let (draft_tokens, draft_log_probs, distributions, added, _) =
+            materialise_lazy_draft(&tokens, &[]);
+        assert_eq!(draft_tokens, vec![4]);
+        assert!(draft_log_probs.is_empty());
+        assert!(distributions.is_empty());
+        assert_eq!(added, 1);
+    }
 }
 
 #[cfg(test)]
@@ -3444,13 +3352,7 @@ fn deepseek_v4_mtp_draft_tokens_stochastic(
     let mut lazy_tokens: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut lazy_log_probs: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut prev_hidden = first_hidden.clone();
-    let first_token_data = [first_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        4,
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(first_token);
 
     for _ in 0..max_depth {
         let new_hidden = deepseek_v4_mtp_head_forward(
@@ -3463,34 +3365,15 @@ fn deepseek_v4_mtp_draft_tokens_stochastic(
             None,
         );
         let logits = deepseek_v4_mtp_hidden_to_logits(&new_hidden, nextn, weights, cfg);
-        let lazy_tok = if temperature > 0.0 {
-            lazy_random_sample(&logits, temperature, vocab)
-        } else {
-            lazy_argmax_logits(&logits)
-        };
+        let (lazy_tok, log_prob_t) = stochastic_draft_draw(&logits, temperature, vocab);
         lazy_tokens.push(lazy_tok.clone());
-        // Log-prob must use the same temperature as sampling so q(token) matches
-        // the proposal distribution used for rejection sampling (was max(T,1.0)).
-        let log_prob_t = if temperature > 0.0 { temperature } else { 1.0 };
         let lazy_lp = gpu_draft_log_prob_lazy(&logits, &lazy_tok, log_prob_t, vocab);
         lazy_log_probs.push(lazy_lp);
         prev_hidden = new_hidden;
         prev_token_arr = lazy_tok;
     }
 
-    let mut all_refs: Vec<&MlxArray> = Vec::with_capacity(max_depth * 2);
-    for t in &lazy_tokens {
-        all_refs.push(t);
-    }
-    for lp in &lazy_log_probs {
-        all_refs.push(lp);
-    }
-    eval(&all_refs);
-
-    let draft_tokens: Vec<u32> = lazy_tokens.iter().map(|a| a.data_u32()[0]).collect();
-    let draft_log_probs: Vec<f32> = lazy_log_probs.iter().map(|a| a.data_f32()[0]).collect();
-    let added = draft_tokens.len();
-    (draft_tokens, draft_log_probs, vec![], added, [0.0f32; 3])
+    materialise_lazy_draft(&lazy_tokens, &lazy_log_probs)
 }
 
 /// Result of sequential greedy DeepSeek V4 MTP verification.
@@ -3555,14 +3438,7 @@ pub(crate) fn sequential_greedy_deepseek_v4_mtp_verify(
     );
     cache.advance(1);
     let pred_arr = argmax(&logits, None);
-    {
-        let kv_refs = cache.collect_eval_refs();
-        let mut targets: Vec<&MlxArray> = Vec::with_capacity(2 + kv_refs.len());
-        targets.push(&pred_arr);
-        targets.push(&packed);
-        targets.extend(kv_refs);
-        eval(&targets);
-    }
+    eval_with_cache(cache, &[&pred_arr, &packed]);
     let mut next_tok = pred_arr.data_u32().first().copied().unwrap_or(0);
     predicted.push(next_tok);
     let mut draft_hidden = slice_packed_hidden_row(&packed, 0, draft_hidden_width);
@@ -3582,14 +3458,7 @@ pub(crate) fn sequential_greedy_deepseek_v4_mtp_verify(
         );
         cache.advance(1);
         let pred_arr = argmax(&logits, None);
-        {
-            let kv_refs = cache.collect_eval_refs();
-            let mut targets: Vec<&MlxArray> = Vec::with_capacity(2 + kv_refs.len());
-            targets.push(&pred_arr);
-            targets.push(&packed);
-            targets.extend(kv_refs);
-            eval(&targets);
-        }
+        eval_with_cache(cache, &[&pred_arr, &packed]);
         next_tok = pred_arr.data_u32().first().copied().unwrap_or(0);
         predicted.push(next_tok);
         draft_hidden = slice_packed_hidden_row(&packed, 0, draft_hidden_width);
@@ -3667,9 +3536,7 @@ pub(crate) fn deepseek_v4_mtp_warmup_cache(
             None,
         );
         let packed_row = reshape(&packed_row, &[1, 1, width], None);
-        let tok = [token];
-        let prev_token_arr =
-            MlxArray::from_raw_data(tok.as_ptr() as *const u8, 4, &[1_i32], MlxDtype::Uint32);
+        let prev_token_arr = scalar_u32_token(token);
         let _ = deepseek_v4_mtp_head_forward(
             nextn,
             &packed_row,
@@ -3679,6 +3546,85 @@ pub(crate) fn deepseek_v4_mtp_warmup_cache(
             cfg,
             Some(rope_offset + i),
         );
+    }
+}
+
+#[cfg(test)]
+mod forced_prefix_draft_tests {
+    use super::{
+        empty_forced_prefix_draft, finish_forced_prefix_draft, last_forced_token, scalar_u32_token,
+    };
+    use crate::kv_cache::MlxKVCache;
+
+    #[test]
+    fn last_forced_token_uses_the_prefix_tail() {
+        assert_eq!(last_forced_token(&[4, 5], 1), 5);
+        assert_eq!(last_forced_token(&[], 1), 1);
+    }
+
+    #[test]
+    fn finish_forced_prefix_counts_prefix_and_tail() {
+        let (tokens, log_probs, distributions, added, margins) =
+            finish_forced_prefix_draft(2, (vec![7], vec![0.5], vec![], 1, [0.1, 0.2, 0.3]));
+        assert_eq!(tokens, vec![7]);
+        assert_eq!(log_probs, vec![0.5]);
+        assert!(distributions.is_empty());
+        assert_eq!(added, 3);
+        assert_eq!(margins, [0.1, 0.2, 0.3]);
+    }
+
+    #[test]
+    fn finish_forced_prefix_saturates_the_added_count() {
+        let (_, _, _, added, _) =
+            finish_forced_prefix_draft(usize::MAX, (vec![], vec![], vec![], 1, [0.0; 3]));
+        assert_eq!(added, usize::MAX);
+    }
+
+    #[test]
+    fn empty_forced_prefix_reports_the_prefix_length() {
+        let cache = MlxKVCache::new_contiguous(0);
+        let hidden = scalar_u32_token(1);
+        let (tokens, log_probs, distributions, added, margins) =
+            empty_forced_prefix_draft(&cache, &hidden, 4);
+        assert!(tokens.is_empty());
+        assert!(log_probs.is_empty());
+        assert!(distributions.is_empty());
+        assert_eq!(added, 4);
+        assert_eq!(margins, [0.0; 3]);
+    }
+}
+
+#[cfg(test)]
+mod stochastic_draft_draw_tests {
+    use super::{sample_log_prob_temperature, stochastic_draft_draw};
+    use mlx_sys::{MlxArray, MlxDtype};
+
+    #[test]
+    fn sample_log_prob_temperature_keeps_a_positive_temperature() {
+        assert_eq!(sample_log_prob_temperature(0.7), 0.7);
+    }
+
+    #[test]
+    fn sample_log_prob_temperature_uses_one_when_not_sampling() {
+        assert_eq!(sample_log_prob_temperature(0.0), 1.0);
+        assert_eq!(sample_log_prob_temperature(-0.5), 1.0);
+    }
+
+    #[test]
+    fn nonpositive_temperature_draws_the_argmax() {
+        let data = [1.0_f32, 3.0, 2.0];
+        let logits = MlxArray::from_raw_data(
+            data.as_ptr().cast::<u8>(),
+            std::mem::size_of_val(&data),
+            &[3_i32],
+            MlxDtype::Float32,
+        );
+        for temperature in [0.0_f32, -0.5] {
+            let (token, log_prob_t) = stochastic_draft_draw(&logits, temperature, 3);
+            mlx_sys::eval(&[&token]);
+            assert_eq!(token.data_u32(), &[1]);
+            assert_eq!(log_prob_t, 1.0);
+        }
     }
 }
 
@@ -3751,6 +3697,46 @@ mod confidence_gate_tests {
             apply_draft_confidence_gate((vec![1, 2, 3], log_probs, vec![], 0, [0.0; 3]), 0.90);
         assert_eq!(toks, vec![1]);
         assert_eq!(added, 1);
+    }
+
+    #[test]
+    fn gate_and_trim_drops_only_the_discarded_tail() {
+        let mut cache = MlxKVCache::new_contiguous(0);
+        cache.set_seq_len(3);
+        let (tokens, log_probs, _distributions, added, _margins) = gate_and_trim_draft(
+            &mut cache,
+            (
+                vec![1, 2, 3],
+                vec![0.99_f32.ln(), 0.10_f32.ln(), 0.95_f32.ln()],
+                vec![],
+                3,
+                [0.0; 3],
+            ),
+            0.90,
+        );
+        assert_eq!(tokens, vec![1]);
+        assert_eq!(log_probs.len(), 1);
+        assert_eq!(added, 1);
+        assert_eq!(cache.seq_len(), 1);
+    }
+
+    #[test]
+    fn gate_and_trim_leaves_the_cache_when_the_gate_keeps_every_row() {
+        let mut cache = MlxKVCache::new_contiguous(0);
+        cache.set_seq_len(3);
+        let (_tokens, _log_probs, _distributions, added, _margins) = gate_and_trim_draft(
+            &mut cache,
+            (
+                vec![1, 2, 3],
+                vec![0.99_f32.ln(), 0.97_f32.ln(), 0.96_f32.ln()],
+                vec![],
+                3,
+                [0.0; 3],
+            ),
+            0.90,
+        );
+        assert_eq!(added, 3);
+        assert_eq!(cache.seq_len(), 3);
     }
 }
 
@@ -3827,13 +3813,7 @@ mod deepseek_v4_mtp_tests {
     }
 
     fn token_arr(token: u32) -> MlxArray {
-        let data = [token];
-        MlxArray::from_raw_data(
-            data.as_ptr() as *const u8,
-            std::mem::size_of_val(&data),
-            &[1_i32],
-            MlxDtype::Uint32,
-        )
+        scalar_u32_token(token)
     }
 
     fn test_v4_config() -> crate::model::DeepseekV4Config {

@@ -87,7 +87,7 @@ use crate::mtp::{
     deepseek_v4_mtp_draft_tokens_after_forced_prefix, deepseek_v4_mtp_draft_tokens_gated,
     deepseek_v4_mtp_warmup_cache, glm_mtp_draft_tokens_after_forced_prefix,
     glm_mtp_draft_tokens_gated, mtp_draft_tokens_after_forced_prefix, mtp_draft_tokens_gated,
-    sequential_greedy_deepseek_v4_mtp_verify,
+    scalar_u32_token, sequential_greedy_deepseek_v4_mtp_verify,
 };
 use crate::mtp_adaptive_gate::{
     AdaptiveStepSignals, MtpAdaptiveGateState, adaptive_gate_enabled_from_env,
@@ -14451,13 +14451,7 @@ impl MlxRunner {
                     // arrays: the whole build overlaps the draft head's
                     // still-running GPU forward, and one eval batch
                     // materialises both.
-                    let first_tok_data = [verify_input[0]];
-                    let first_arr = MlxArray::from_raw_data(
-                        first_tok_data.as_ptr() as *const u8,
-                        4,
-                        &[1_i32],
-                        MlxDtype::Uint32,
-                    );
+                    let first_arr = scalar_u32_token(verify_input[0]);
                     let mut parts: Vec<&MlxArray> = Vec::with_capacity(1 + lazy.tokens.len());
                     parts.push(&first_arr);
                     for tok in &lazy.tokens {
@@ -19494,13 +19488,7 @@ fn gemma4_assistant_draft_token_lazy_multi_depth(
     let mut lazy_tokens: Vec<MlxArray> = Vec::with_capacity(max_depth);
     let mut lazy_confs: Vec<MlxArray> = Vec::with_capacity(max_depth);
 
-    let first_token_data = [last_token];
-    let mut prev_token_arr = MlxArray::from_raw_data(
-        first_token_data.as_ptr() as *const u8,
-        std::mem::size_of_val(&first_token_data),
-        &[1_i32],
-        MlxDtype::Uint32,
-    );
+    let mut prev_token_arr = scalar_u32_token(last_token);
     let mut cur_hidden = last_backbone_hidden.clone();
 
     for d in 0..max_depth {

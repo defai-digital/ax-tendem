@@ -26,6 +26,11 @@ use super::{MlxRunner, MlxRunnerError, MtpDraftSource, RequestState, apply_decod
 
 const TARGET_MARGIN: f32 = 0.125;
 
+/// An experiment switch is on only when the variable is exactly `1`.
+fn experiment_enabled(name: &str) -> bool {
+    std::env::var_os(name).is_some_and(|value| value == "1")
+}
+
 fn continue_after_first_proposal(scores: &[f32], threshold: f32) -> bool {
     let gap = (scores[0] - scores[1]).abs();
     gap.is_finite() && gap >= threshold
@@ -171,6 +176,20 @@ fn fitted_first_margin_includes_threshold_ties_and_narrows_nonfinite_scores() {
     assert!(!continue_after_first_proposal(&[0., f32::NAN], 0.));
 }
 
+#[test]
+fn experiment_enabled_accepts_only_exact_one() {
+    const NAME: &str = "AX_DRAFT_EXPERIMENT_FLAG_HELPER_TEST";
+    unsafe { std::env::remove_var(NAME) };
+    assert!(!experiment_enabled(NAME));
+    for off in ["", "0", "true", "11"] {
+        unsafe { std::env::set_var(NAME, off) };
+        assert!(!experiment_enabled(NAME), "{off}");
+    }
+    unsafe { std::env::set_var(NAME, "1") };
+    assert!(experiment_enabled(NAME));
+    unsafe { std::env::remove_var(NAME) };
+}
+
 pub(super) struct AxDraftRequest {
     fitted_cache: Option<MlxKVCache>,
     fitted_reference: Option<MlxKVCache>,
@@ -180,6 +199,7 @@ pub(super) struct AxDraftRequest {
     fitted_profile_prompt: Option<String>,
     fitted_profile_margins: bool,
     fitted_profile_rivals: bool,
+    fitted_profile_groups: bool,
     fitted_state_dir: Option<std::path::PathBuf>,
     anchor: u32,
     hidden: MlxArray,
@@ -201,8 +221,7 @@ pub(super) fn load_ax_draft(
         return Ok(None);
     };
     let _scope = crate::fastpath::scoped_qwen_linear_mtp_exact(true);
-    let pair_tail_recheck =
-        std::env::var_os("AX_DRAFT_EXPERIMENT_PAIR_TAIL_RECHECK").is_some_and(|value| value == "1");
+    let pair_tail_recheck = experiment_enabled("AX_DRAFT_EXPERIMENT_PAIR_TAIL_RECHECK");
     let mut draft = AxDraft::load(Path::new(&directory), config)
         .and_then(|draft| draft.with_verify_margin(TARGET_MARGIN))
         .and_then(|draft| {
@@ -228,13 +247,11 @@ pub(super) fn load_ax_draft(
     let policy = std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_POLICY");
     let shortlist = std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_SHORTLIST");
     let readout_bits = std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_READOUT_BITS");
-    let mtp_tail =
-        std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_MTP_TAIL").is_some_and(|value| value == "1");
+    let mtp_tail = experiment_enabled("AX_DRAFT_EXPERIMENT_RESIDENT_MTP_TAIL");
     let adapter = std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_ADAPTER");
     let gate = std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_GATE");
     let context_gate = std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_CONTEXT_GATE");
-    draft.context_direct_decode = std::env::var_os("AX_DRAFT_EXPERIMENT_CONTEXT_DIRECT_DECODE")
-        .is_some_and(|value| value == "1");
+    draft.context_direct_decode = experiment_enabled("AX_DRAFT_EXPERIMENT_CONTEXT_DIRECT_DECODE");
     if draft.context_direct_decode && context_gate.is_none() {
         return Err(MlxRunnerError::UnsupportedFeature(
             "AX Draft context direct decode requires the resident context gate".into(),
@@ -250,9 +267,8 @@ pub(super) fn load_ax_draft(
             "resident adapter requires the target's final hidden row without layer taps".into(),
         ));
     }
-    let copy = std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_COPY").is_some_and(|v| v == "1");
-    let exact_copy =
-        std::env::var_os("AX_DRAFT_EXPERIMENT_EXACT_COPY_VERIFY").is_some_and(|v| v == "1");
+    let copy = experiment_enabled("AX_DRAFT_EXPERIMENT_RESIDENT_COPY");
+    let exact_copy = experiment_enabled("AX_DRAFT_EXPERIMENT_EXACT_COPY_VERIFY");
     if exact_copy && !copy {
         return Err(MlxRunnerError::UnsupportedFeature(
             "AX Draft exact copy verification requires resident history copies".into(),
@@ -263,8 +279,8 @@ pub(super) fn load_ax_draft(
     } else {
         WindowArithmetic::Throughput
     });
-    draft.resident_prefix_recheck = std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_PREFIX_RECHECK")
-        .is_some_and(|value| value == "1");
+    draft.resident_prefix_recheck =
+        experiment_enabled("AX_DRAFT_EXPERIMENT_RESIDENT_PREFIX_RECHECK");
     if let Some(path) = std::env::var_os("AX_DRAFT_EXPERIMENT_RESIDENT_DIR") {
         if draft.suffix_table.is_some() {
             return Err(MlxRunnerError::UnsupportedFeature(
@@ -349,11 +365,11 @@ pub(super) fn load_ax_draft(
         {
             return Err(MlxRunnerError::UnsupportedFeature("fitted AX verification requires a bound student, compact readout and final hidden rows".into()));
         }
-        if std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_EXACT_WINDOW").is_some_and(|v| v == "1") {
+        if experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_EXACT_WINDOW") {
             draft.fitted_window = WindowArithmetic::Exact;
         }
         draft.fitted_selective_pair =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_SELECTIVE_PAIR").is_some_and(|v| v == "1");
+            experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_SELECTIVE_PAIR");
         if draft.fitted_selective_pair {
             if depth != 1 || draft.selective_mxfp4_profile().is_none() {
                 return Err(MlxRunnerError::UnsupportedFeature(
@@ -375,17 +391,14 @@ pub(super) fn load_ax_draft(
                 }
             });
         }
-        draft.fitted_serial_core =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_SERIAL_CORE").is_some_and(|v| v == "1");
-        draft.fitted_row_qmv =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_ROW_QMV").is_some_and(|v| v == "1");
+        draft.fitted_serial_core = experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_SERIAL_CORE");
+        draft.fitted_row_qmv = experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_ROW_QMV");
         if draft.fitted_row_qmv && draft.fitted_window == WindowArithmetic::Exact {
             return Err(MlxRunnerError::UnsupportedFeature(
                 "fitted row QMV requires the throughput verify profile".into(),
             ));
         }
-        draft.fitted_oracle =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_ORACLE").is_some_and(|v| v == "1");
+        draft.fitted_oracle = experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_ORACLE");
         if let Some(path) = suffix_readout {
             if depth < 2 || draft.fitted_oracle {
                 return Err(MlxRunnerError::UnsupportedFeature(
@@ -403,8 +416,7 @@ pub(super) fn load_ax_draft(
                 .map_err(MlxRunnerError::UnsupportedFeature)?,
             );
         }
-        draft.fitted_argmax_only =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_ARGMAX_ONLY").is_some_and(|v| v == "1");
+        draft.fitted_argmax_only = experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_ARGMAX_ONLY");
         if let Some(value) = std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_MARGIN") {
             let margin = value
                 .to_str()
@@ -430,20 +442,17 @@ pub(super) fn load_ax_draft(
                     ));
                 }
             };
-        draft.fitted_keep_ties =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_KEEP_TIES").is_some_and(|v| v == "1");
+        draft.fitted_keep_ties = experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_KEEP_TIES");
         draft.fitted_adjacent_margin =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_ADJACENT_MARGIN")
-                .is_some_and(|v| v == "1");
+            experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_ADJACENT_MARGIN");
         if draft.fitted_adjacent_margin && (draft.fitted_argmax_only || depth == 0) {
             return Err(MlxRunnerError::UnsupportedFeature(
                 "adjacent margin requires fitted margin verification".into(),
             ));
         }
         draft.fitted_audit_tie_head =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_AUDIT_TIE_HEAD").is_some_and(|v| v == "1");
-        draft.fitted_trace_margins =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_TRACE_MARGINS").is_some_and(|v| v == "1");
+            experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_AUDIT_TIE_HEAD");
+        draft.fitted_trace_margins = experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_TRACE_MARGINS");
         use crate::ax_draft::fitted_width::WidthRange;
         draft.fitted_adaptive_width =
             match std::env::var("AX_DRAFT_EXPERIMENT_FITTED_ADAPTIVE_WIDTH").as_deref() {
@@ -566,8 +575,7 @@ pub(super) fn load_ax_draft(
             }
         };
         draft.fitted_lead_acceptance =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_LEAD_ACCEPTANCE")
-                .is_some_and(|v| v == "1");
+            experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_LEAD_ACCEPTANCE");
         if draft.fitted_lead_acceptance
             && (!draft.fitted_replay.routes_on_acceptance() || draft.fitted_oracle)
         {
@@ -575,8 +583,7 @@ pub(super) fn load_ax_draft(
                 "lead acceptance needs learned proposals and an acceptance-routed verifier".into(),
             ));
         }
-        draft.fitted_bf16_bonus =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_BF16_BONUS").is_some_and(|v| v == "1");
+        draft.fitted_bf16_bonus = experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_BF16_BONUS");
         if draft.fitted_bf16_bonus && draft.fitted_replay != FittedReplay::CheckpointRoutedConsensus
         {
             return Err(MlxRunnerError::UnsupportedFeature(
@@ -642,12 +649,10 @@ pub(super) fn load_ax_draft(
             ));
         }
         draft.fitted_grouped_replay =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_GROUPED_REPLAY").is_some_and(|v| v == "1");
-        draft.fitted_journal_ffn =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_JOURNAL_FFN").is_some_and(|v| v == "1");
+            experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_GROUPED_REPLAY");
+        draft.fitted_journal_ffn = experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_JOURNAL_FFN");
         draft.fitted_overlap_recovery =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_OVERLAP_RECOVERY")
-                .is_some_and(|v| v == "1");
+            experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_OVERLAP_RECOVERY");
         if draft.fitted_overlap_recovery && !draft.fitted_journal_ffn {
             return Err(MlxRunnerError::UnsupportedFeature(
                 "overlapped recovery requires journal FFN".into(),
@@ -676,8 +681,7 @@ pub(super) fn load_ax_draft(
                 "grouped fitted replay requires prefix reconstruction".into(),
             ));
         }
-        draft.fitted_deferred_fold =
-            std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_DEFERRED_FOLD").is_some_and(|v| v == "1");
+        draft.fitted_deferred_fold = experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_DEFERRED_FOLD");
         if let Ok(value) = std::env::var("AX_DRAFT_EXPERIMENT_FITTED_SERIAL_PREFIX")
             .or_else(|_| std::env::var("AX_DRAFT_EXPERIMENT_FITTED_SERIAL_GDN"))
         {
@@ -898,17 +902,17 @@ impl MlxRunner {
                            "AX Draft request decode profile");
         }
         let audit = fitted
-            && (draft.fitted_oracle
-                || std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_AUDIT").is_some_and(|v| v == "1"));
-        let fitted_profile_rivals = fitted
-            && std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_PROFILE_RIVALS")
-                .is_some_and(|v| v == "1");
-        let fitted_profile_margins = fitted
-            && std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_PROFILE_MARGINS")
-                .is_some_and(|v| v == "1");
-        let fitted_profile_first = fitted
-            && std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_PROFILE_FIRST")
-                .is_some_and(|v| v == "1");
+            && (draft.fitted_oracle || experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_AUDIT"));
+        let fitted_profile_rivals =
+            fitted && experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_PROFILE_RIVALS");
+        let fitted_profile_margins =
+            fitted && experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_PROFILE_MARGINS");
+        let fitted_profile_first =
+            fitted && experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_PROFILE_FIRST");
+        // Captured with the other profile switches. The decode loop must not
+        // read the environment again for a flag that is fixed for the request.
+        let fitted_profile_groups =
+            fitted && experiment_enabled("AX_DRAFT_EXPERIMENT_FITTED_PROFILE_GROUPS");
         let fitted_profile_prompt = (fitted_profile_first || fitted_profile_margins).then(|| {
             use sha2::{Digest, Sha256};
             let mut hash = Sha256::new();
@@ -921,6 +925,7 @@ impl MlxRunner {
             fitted_profile_prompt,
             fitted_profile_margins,
             fitted_profile_rivals,
+            fitted_profile_groups,
             fitted_state_dir: fitted_profile_rivals
                 .then(|| std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_STATE_DIR"))
                 .flatten()
@@ -1079,12 +1084,7 @@ impl MlxRunner {
                         proposed.push(first.clone());
                         (h, first, cache.seq_len())
                     } else {
-                        let token = MlxArray::from_raw_data(
-                            (&anchor as *const u32).cast(),
-                            4,
-                            &[1],
-                            mlx_sys::MlxDtype::Uint32,
-                        );
+                        let token = mtp::scalar_u32_token(anchor);
                         (request.hidden.clone(), token, cache.seq_len() + 1)
                     };
                 let prompt_id = request.fitted_profile_prompt.as_deref();
@@ -1184,6 +1184,10 @@ impl MlxRunner {
                     request.fitted_checkpoint.as_mut(),
                 )?;
                 if request.fitted_profile_margins {
+                    // Margins are only armed when the prompt id was hashed at prefill.
+                    // Return the same class of error as the state export below.
+                    let prompt_id =
+                        prompt_id.ok_or("fitted margin profiling requires a prompt id")?;
                     // This is an untimed diagnostic. Do not read individual logits
                     // while the autoregressive proposal graph is being constructed.
                     let pairs =
@@ -1196,14 +1200,14 @@ impl MlxRunner {
                         .then(|| (combine(&rival_ids), combine(&rival_values)));
                     if let Some((ids, values)) = &rivals {
                         try_eval(&[&pairs, &proposals, ids, values])?;
-                        tracing::info!(prompt = prompt_id.expect("rival trace has prompt id"), offset=expected_offset,
+                        tracing::info!(prompt = prompt_id, offset=expected_offset,
                             ids=?ids.data_u32(), values=?values.data_f32(), "AX fitted draft position rivals");
                     } else {
                         try_eval(&[&pairs, &proposals])?;
                     }
                     let learned = &proposals.data_u32()[..score_pairs.len()];
                     tracing::info!(
-                        prompt = prompt_id.expect("confidence trace has prompt id"), offset = expected_offset,
+                        prompt = prompt_id, offset = expected_offset,
                         remaining, ?learned, accepted = verified.accepted, published = ?verified.tokens,
                         scores = ?pairs.data_f32(), ?terminal_ids, rechecked = verified.rechecked_tail,
                         "AX fitted draft position scores"
@@ -1224,9 +1228,8 @@ impl MlxRunner {
                         .compact_readout
                         .as_ref()
                         .ok_or("first-proposal profiling needs a compact readout")?;
-                    let groups = std::env::var_os("AX_DRAFT_EXPERIMENT_FITTED_PROFILE_GROUPS")
-                        .is_some_and(|v| v == "1");
-                    let profile = readout.profile_first(&hidden, &self.cfg, groups)?;
+                    let profile =
+                        readout.profile_first(&hidden, &self.cfg, request.fitted_profile_groups)?;
                     let label = verified.tokens[0];
                     let hit = verified.accepted > 0;
                     tracing::info!(prompt, offset=expected_offset, anchor, label, hit, ids=?profile.ids, scores=?profile.scores, "AX fitted first-proposal candidates");
