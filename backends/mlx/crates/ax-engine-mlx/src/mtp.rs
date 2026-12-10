@@ -2844,6 +2844,12 @@ pub(crate) fn deepseek_v4_mtp_draft_tokens_after_forced_prefix(
     let Some(nextn) = weights.deepseek_v4_nextn.as_ref() else {
         return (vec![], vec![], vec![], 0, [0.0; 3]);
     };
+    // The pure draft checks these too, but the forced prefix would reach the
+    // head before delegating to it. Check the model's depth, not the tail cap:
+    // a valid head must still append the forced rows when no tail is requested.
+    if nextn.layer.is_none() || deepseek_v4_mtp_max_depth(cfg) == 0 {
+        return (vec![], vec![], vec![], 0, [0.0; 3]);
+    }
     let min_confidence = min_confidence.unwrap_or_else(profile_draft_min_confidence);
     if forced_prefix.is_empty() {
         return deepseek_v4_mtp_draft_tokens_gated(
@@ -4348,6 +4354,82 @@ mod deepseek_v4_mtp_tests {
         assert!(dist.is_empty());
         assert_eq!(added, 0);
         assert_eq!(margins, [0.0; 3]);
+    }
+
+    #[test]
+    fn forced_prefix_skips_unavailable_nextn_without_advancing_cache() {
+        for (has_nextn, has_layer, configured_depth) in [
+            (false, false, Some(1)),
+            (true, false, Some(1)),
+            (true, true, None),
+            (true, true, Some(0)),
+            (true, true, Some(2)),
+        ] {
+            let mut cfg = test_model_config();
+            cfg.deepseek_v4 = configured_depth.map(|depth| {
+                let mut v4 = test_v4_config();
+                v4.num_nextn_predict_layers = depth;
+                v4
+            });
+            let weights = test_model_weights(has_nextn.then(|| {
+                let mut nextn = test_nextn_weights();
+                if !has_layer {
+                    nextn.layer = None;
+                }
+                nextn
+            }));
+            for max_tail_depth in [0, 1] {
+                let mut cache = MlxKVCache::new(deepseek_v4_mtp_cache_layer_count(&cfg));
+                let mut rng = Xorshift64::new(1);
+                let (draft, log_probs, dist, added, margins) =
+                    deepseek_v4_mtp_draft_tokens_after_forced_prefix(
+                        &weights,
+                        &cfg,
+                        &packed_hidden(0.67),
+                        3,
+                        &[4],
+                        &mut cache,
+                        max_tail_depth,
+                        &mut rng,
+                        Some(0.0),
+                        DEEPSEEK_V4_MTP_DRAFT_TEMPERATURE,
+                    );
+                assert!(draft.is_empty());
+                assert!(log_probs.is_empty());
+                assert!(dist.is_empty());
+                assert_eq!(added, 0);
+                assert_eq!(margins, [0.0; 3]);
+                assert_eq!(cache.seq_len(), 0);
+            }
+        }
+    }
+
+    #[test]
+    fn forced_prefix_advances_available_nextn_with_or_without_a_tail() {
+        let cfg = test_model_config();
+        let weights = test_model_weights(Some(test_nextn_weights()));
+        for max_tail_depth in [0, 1] {
+            let mut cache = MlxKVCache::new(deepseek_v4_mtp_cache_layer_count(&cfg));
+            let mut rng = Xorshift64::new(1);
+            let (draft, log_probs, dist, added, _) =
+                deepseek_v4_mtp_draft_tokens_after_forced_prefix(
+                    &weights,
+                    &cfg,
+                    &packed_hidden(0.67),
+                    3,
+                    &[4, 5],
+                    &mut cache,
+                    max_tail_depth,
+                    &mut rng,
+                    Some(0.0),
+                    DEEPSEEK_V4_MTP_DRAFT_TEMPERATURE,
+                );
+            assert_eq!(draft.len(), max_tail_depth);
+            assert_eq!(log_probs.len(), max_tail_depth);
+            assert!(dist.is_empty());
+            assert_eq!(added, 2 + max_tail_depth);
+            assert_eq!(cache.seq_len(), added);
+        }
     }
 
     #[test]
