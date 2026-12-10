@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 import subprocess
+from decimal import Decimal, InvalidOperation
 from functools import cache
 from pathlib import Path
 
@@ -16,12 +17,49 @@ def extract(text):
     return fence[1] if fence else text
 
 
+def _after_fraction_bar(prefix):
+    # A display wrapper can enclose the number inside the denominator.
+    prefix = re.sub(r"(?:\\[A-Za-z]+\s*\{\s*)+$", "", prefix)
+    if re.search(r"[/⁄∕][\s$({\[*]*$", prefix):
+        return True
+    prefix = prefix.rstrip()
+    if not prefix.endswith("{"):
+        return False
+    numerator = prefix[:-1].rstrip()
+    if not numerator.endswith("}"):
+        return False
+    # Find the start of the preceding LaTeX group, including nested braces.
+    depth = 0
+    for index in range(len(numerator) - 1, -1, -1):
+        char = numerator[index]
+        if char == "}":
+            depth += 1
+        elif char == "{":
+            depth -= 1
+            if depth == 0:
+                return bool(re.search(r"\\[dt]?frac\s*$", numerator[:index]))
+    return False
+
+
 def numeric(text, gold):
-    # Only a numeric expression ending the response is eligible, allowing currency and math markup.
-    match = re.search(r"(-?\d[\d,]*(?:\.\d+)?)\s*[$}*\\)\].!\s]*$", text.strip())
-    return bool(
-        match and float(match[1].replace(",", "")) == float(gold.replace(",", ""))
+    # Read one complete decimal literal, allowing closing math markup and punctuation.
+    text = text.strip()
+    match = re.search(
+        r"(?<![\w.+\-−])(?<![\d,],)"
+        r"([+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)"
+        r"(?:[eE][+-]?\d+)?)"
+        r"[$}*\\)\],.!\s]*$",
+        text,
     )
+    if not match:
+        return False
+    # A fraction's denominator is not the final answer on its own.
+    if _after_fraction_bar(text[: match.start()]):
+        return False
+    try:
+        return Decimal(match[1].replace(",", "")) == Decimal(gold.replace(",", ""))
+    except InvalidOperation:
+        return False
 
 
 def main():

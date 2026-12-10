@@ -111,3 +111,33 @@ class ProjectionTest(unittest.TestCase):
         self.assertFalse(numeric("1250 was spent, so the remaining total is", "1250"))
         self.assertFalse(numeric("1250 + 2 = 1252.", "1250"))
         self.assertEqual(extract("```python\ndef f(): return 1"), "def f(): return 1")
+
+    def test_quality_compares_the_whole_final_numeric_literal(self):
+        for answer, gold in [
+            ("The ratio is 1/2.", "2"),
+            ("The ratio is 1 / 2.", "2"),
+            ("The ratio is 1/\u00a02.", "2"),
+            ("The ratio is 1⁄2.", "2"),
+            (r"The ratio is $\frac{1}{2}$.", "2"),
+            (r"The ratio is $\frac{\sqrt{1}}{2}$.", "2"),
+            (r"The ratio is $\frac{1}{\boxed{2}}$.", "2"),
+            ("The result is 1e3.", "3"),
+            ("The amount is $1,25.", "125"),
+            ("The result is .5.", "5"),
+            ("The result is 9007199254740993.", "9007199254740992"),
+            ("The result is 1e999999999999999999999.", "1"),
+        ]:
+            with self.subTest(answer=answer, gold=gold):
+                self.assertFalse(numeric(answer, gold))
+        for answer, gold in [
+            ("Therefore,1250.", "1250"),
+            ("The total is $125,", "125"),
+            ("The total is $+125.", "125"),
+            ("1/2 = 0.5.", "0.5"),
+            ("The result is 9007199254740993.", "9007199254740993"),
+            ("The result is .5.", "0.5"),
+            ("The result is -1.25e3.", "-1250"),
+            (r"The result is **\boxed{-1,250.50}**.", "-1250.5"),
+        ]:
+            with self.subTest(answer=answer, gold=gold):
+                self.assertTrue(numeric(answer, gold))
